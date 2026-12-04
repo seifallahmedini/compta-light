@@ -50,6 +50,16 @@ describe('Money', () => {
     expect(Money.fromString('999').format()).toBe('999,000 DT');
   });
 
+  it('parses amounts as typed in French', () => {
+    expect(Money.parseInput('1 234,5')?.toString()).toBe('1234.500');
+    expect(Money.parseInput('1\u202f234,567 DT')?.toString()).toBe('1234.567');
+    expect(Money.parseInput('1234.5')?.toString()).toBe('1234.500');
+    expect(Money.parseInput('1.234,50')?.toString()).toBe('1234.500');
+    expect(Money.parseInput('')).toBeNull();
+    expect(Money.parseInput('abc')).toBeNull();
+    expect(Money.parseInput('1,2345')).toBeNull();
+  });
+
   it('serialises to JSON as a string', () => {
     expect(JSON.stringify({ a: Money.fromString('1.5') })).toBe('{"a":"1.500"}');
   });

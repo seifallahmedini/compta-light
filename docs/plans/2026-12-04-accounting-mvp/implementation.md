@@ -104,7 +104,7 @@ e2e             Playwright
 
 ## Phase 2: Journals and entries
 
-### Step 13: Entry rules (domain)
+### Step 13: Entry rules (domain) ✅
 
 - Files: `packages/domain/src/entries.ts` (+ test)
 - Change: `validateEntry(draft, ctx)` returns errors: ≥ 2 lines; each line has exactly one of debit/credit > 0; Σdebit = Σcredit; date in an open period; accounts postable and not archived; label required. `reverse(entry)` swaps the sides.

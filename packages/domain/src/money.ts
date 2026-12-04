@@ -34,6 +34,27 @@ export class Money {
     return new Money(sign ? -millimes : millimes);
   }
 
+  /**
+   * Parses an amount as typed in the French UI: spaces (incl. narrow no-break) as thousands
+   * separators, comma or point as decimal mark. Returns null if it is not an amount.
+   */
+  static parseInput(input: string): Money | null {
+    let s = input
+      .trim()
+      .replace(/[\s\u00a0\u202f]/g, '')
+      .replace(/DT$/i, '');
+    if (!s) return null;
+    if (s.includes(',') && s.includes('.')) {
+      // "1.234,50": points are thousands separators.
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else s = s.replace(',', '.');
+    try {
+      return Money.fromString(s);
+    } catch {
+      return null;
+    }
+  }
+
   add(other: Money): Money {
     return new Money(this.millimes + other.millimes);
   }
