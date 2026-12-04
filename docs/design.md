@@ -1,6 +1,6 @@
 # Design direction: Compta-light
 
-_Third pass (2026-12-04). The user picked **dark, premium** after rejecting a ruled-paper look and a light navy-frame look. Every later UI step reads this first and stays consistent with it._
+_Fourth pass (2026-12-04): dark, premium style with a light mode, in ClearCompany's colours (user request). Every later UI step reads this first and stays consistent with it._
 
 ## Subject, audience, job
 
@@ -8,38 +8,40 @@ _Third pass (2026-12-04). The user picked **dark, premium** after rejecting a ru
 - **Audience:** the company owner (not an accountant) and their external accountant (fast, keyboard-first, reads numbers all day).
 - **Job of every screen:** read and enter numbers without mistakes, in an interface that feels like a modern fintech product.
 
-## Direction: dark, premium, one teal light
+## Direction: premium, glass, ClearCompany colours (dark and light)
 
-- **Deep navy-black base** (`--bg`), never flat `#000`/`#111`. Two very soft radial glows (teal top-right, blue bottom-left) give depth behind everything.
-- **Frosted-glass surfaces:** panels, KPI tiles, the sidebar and the sign-in card use translucent fills, a hairline light stroke and `backdrop-filter: blur`. There are no grey drop shadows on panels; only the sign-in card floats with a deep shadow.
-- **One accent, teal, and glow only where it means something:** the primary button, the next TVA due day, the balanced total of an entry, the current nav item and progress. If everything glows, nothing does.
-- **Colour has meaning:** teal = action / key date; green = done, balanced; amber = deadline within 5 days; red = error, imbalance, negative amount.
-- **Accounting conventions kept:** amounts are right-aligned with tabular figures, and a final total sits on a **double rule** (in teal).
-- **Brand moment:** sign-in and sign-up show a real, balanced sales entry (411 / 706 / 4366, 1 190,000 DT) in a glass card, closing on "Équilibrée" and a glowing double rule.
+Colours follow clearcompany.com, taken from a screenshot of the site the user shared: **Armadillo `#37352A`** for dark surfaces (their header and hero), **Coral `#FF7A52`** as the single accent (their buttons, icons and banner), and a **warm cream** for light sections. There is no blue.
+
+- **Dark theme:** a deep Armadillo base (`#2B2920`), the sidebar in Armadillo itself, frosted panels in white tints, warm off-white text.
+- **Light theme:** a warm cream background (`#F7F6F2`), white panels, Armadillo text. The sidebar **stays Armadillo** in light mode, like their dark header over cream sections.
+- **One accent, coral, glowing only where it means something:** the primary button (dark text on coral, as on their "Book a demo"), the TVA due day, the current nav item, progress and the balanced total. If everything glows, nothing does.
+- **Colour has meaning:** coral = action and key date; amber = deadline within 5 days; green = done, balanced; red = error, imbalance, negative amount. Errors also carry text and a border, because red and coral are close.
+- **Accounting conventions kept:** amounts right-aligned with tabular figures; a final total sits on a **double rule** in the accent.
+- **Brand moment:** sign-in and sign-up show a real, balanced sales entry (411 / 706 / 4366, 1 190,000 DT) in a glass card, closing on "Équilibrée".
 
 ## Themes: light and dark
 
 - Three choices in a switch (sidebar, and top-right on sign-in): **Auto** (follows the OS, the default), **Clair**, **Sombre**. The choice is saved in the browser (`localStorage['compta-theme']`) and applied before first paint by an inline script in `index.html`, so there's no flash.
-- All colours are CSS custom properties on `:root` (dark) and `:root[data-theme='light']`. Components never use raw colours; tints use `color-mix()` on the tokens, so a new palette is a change to the two token blocks only.
-- Light mode keeps the same structure (glass panels, one accent) with a darker teal (`#0F766E`) so text and white-on-accent pass AA, and drops text glows, which look smudged on white.
-- **Pending:** the user asked to use clearcompany.com's colours. Only its theme colour (`#37352A`, warm charcoal) could be read from this workspace (its stylesheet is blocked). The accent and neutrals will be swapped in once the palette is confirmed.
+- All colours are CSS custom properties on `:root` (dark) and `:root[data-theme='light']`; the sidebar re-scopes the light tokens to stay dark. Components never use raw colours; tints use `color-mix()` on the tokens.
+- Text glows are dropped in light mode (they look smudged on white).
 
-## Tokens (dark values; light values in `global.css`)
+## Tokens
 
-| Token                          | Value                                          | Use                                |
-| ------------------------------ | ---------------------------------------------- | ---------------------------------- |
-| `--bg`                         | `#070C18`                                      | Page background                    |
-| `--glass` / `--glass-strong`   | `rgba(148,170,210,.06 / .10)`                  | Panel fills, hover                 |
-| `--stroke` / `--stroke-strong` | `rgba(160,185,225,.12 / .22)`                  | Hairline borders, inputs           |
-| `--text`                       | `#E8EEF8`                                      | Primary text                       |
-| `--text-soft` / `--text-faint` | `#94A3BB` / `#8291A9`                          | Secondary / tertiary text          |
-| `--teal`                       | `#2DD4BF` (text on it: `#022C27`)              | Accent                             |
-| `--success`                    | `#4ADE80`                                      | Done, balanced                     |
-| `--amber`                      | `#FBBF24`                                      | Urgent deadline                    |
-| `--danger`                     | `#F87171`                                      | Errors, imbalance                  |
-| Radii                          | 8 (controls) · 12 (small blocks) · 18 (panels) | Larger containers get larger radii |
+| Token                          | Dark                  | Light                 | Use                                                      |
+| ------------------------------ | --------------------- | --------------------- | -------------------------------------------------------- |
+| `--bg`                         | `#2B2920`             | `#F7F6F2`             | Page background                                          |
+| `--sidebar-bg`                 | `#37352A`             | `#37352A`             | Sidebar (Armadillo in both)                              |
+| `--text`                       | `#F7F5EF`             | `#37352A`             | Primary text                                             |
+| `--text-soft` / `--text-faint` | `#C9C5B5` / `#ADA998` | `#5E5B4F` / `#6B685B` | Secondary / tertiary text                                |
+| `--accent` (fills)             | `#FF7A52`             | `#FF7A52`             | Buttons, due day, progress; text on it `#1F1D16` (6.5:1) |
+| `--accent-text`                | `#FF7A52`             | `#B8431F`             | Links, accent text and icons                             |
+| `--deadline`                   | `#FCD34D`             | `#A16207`             | Urgent countdown (5 days or less)                        |
+| `--success`                    | `#6EE7A0`             | `#15803D`             | Done, balanced                                           |
+| `--danger`                     | `#FCA5A5`             | `#B91C1C`             | Errors, imbalance                                        |
+| `--glass`, `--stroke`          | white tints           | Armadillo tints       | Panels, hairlines                                        |
+| Radii                          | 8 · 12 · 18           | same                  | Controls · small blocks · panels                         |
 
-Contrast (checked against `--bg` and glass): text 14.9+:1, soft 6.8+:1, faint 5.4+:1, teal 9.3+:1, danger 6.3+:1, amber 10.4+:1; dark text on teal 8.1:1. All pass AA.
+Contrast (checked): every text colour passes AA on its background in both themes. The lowest are coral text on dark panels (4.6:1) and light `--success` (4.6:1).
 
 ## Type
 
@@ -72,7 +74,7 @@ Sign-in                                          App
 
 ## Interaction
 
-- Keyboard first: 2px teal focus ring; inputs get a soft teal halo on focus (red when invalid).
+- Keyboard first: 2px accent focus ring; inputs get a soft accent halo on focus (red when invalid).
 - Motion only in response to an action (button press, hover, focus). No entrance animations; `prefers-reduced-motion` turns transitions off.
 - Errors say what happened and how to fix it, in French, without apologising. Empty states say what to do next.
 
@@ -83,5 +85,5 @@ Sign-in                                          App
 
 ## Rules for later screens
 
-- Tables: glass panel; rows separated by `--stroke` hairlines; header text `--text-faint`; amounts in Manrope 600, right-aligned; totals row on a teal double rule.
+- Tables: glass panel; rows separated by `--stroke` hairlines; header text `--text-faint`; amounts in Manrope 600, right-aligned; totals row on an accent double rule.
 - Never invent figures for KPIs: show a real value or a clear "to do" state.
