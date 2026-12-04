@@ -45,6 +45,12 @@ export async function accountsRoutes(fastify: FastifyInstance): Promise<void> {
         if (codeError) {
           throw new AppError(400, 'INVALID_ACCOUNT_CODE', CHILD_CODE_MESSAGES[codeError]);
         }
+        if (parent.isPostable && (await repo.hasLines(parent.id))) {
+          throw conflict(
+            'ACCOUNT_HAS_LINES',
+            `Le compte ${parent.code} a déjà des écritures : il ne peut plus recevoir de sous-comptes`,
+          );
+        }
         const inheritedRole = parent.isPostable ? await repo.roleOf(parent.id) : undefined;
         let child;
         try {
@@ -61,7 +67,7 @@ export async function accountsRoutes(fastify: FastifyInstance): Promise<void> {
           throw error;
         }
         // A postable parent becomes a heading account; if the application used it, the new
-        // sub-account takes over that role. Step 14 also refuses this once the parent has entry lines.
+        // sub-account takes over that role.
         if (inheritedRole) await repo.setSystemAccount(inheritedRole, child.id);
         if (parent.isPostable) await repo.setPostable(parent.id, false);
         return { ...child, role: inheritedRole ?? null };
@@ -92,6 +98,12 @@ export async function accountsRoutes(fastify: FastifyInstance): Promise<void> {
             throw conflict(
               'ACCOUNT_IN_USE',
               'Ce compte est utilisé par l’application et ne peut pas être archivé',
+            );
+          }
+          if (await repo.hasLines(account.id)) {
+            throw conflict(
+              'ACCOUNT_HAS_LINES',
+              'Ce compte a des écritures et ne peut pas être archivé',
             );
           }
           if (await repo.hasActiveChildren(account.id)) {

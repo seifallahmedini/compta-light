@@ -110,7 +110,7 @@ e2e             Playwright
 - Change: `validateEntry(draft, ctx)` returns errors: ≥ 2 lines; each line has exactly one of debit/credit > 0; Σdebit = Σcredit; date in an open period; accounts postable and not archived; label required. `reverse(entry)` swaps the sides.
 - Tests: U-013-01..10
 
-### Step 14: Ledger tables + DB invariants
+### Step 14: Ledger tables + DB invariants ✅
 
 - Files: `db/schema/ledger.ts`, `drizzle/0004_ledger.sql`, `drizzle/0005_ledger_triggers.sql`
 - Change: `journals(code, label, type)` seeded with VT/AC/BQ/CA/OD; `journal_entries(id, tenant_id, journal_id, fiscal_year_id, number, entry_date, label, status draft|posted, reverses_entry_id, source_type, source_ref, posted_at, posted_by)`; `entry_lines(id, entry_id, account_id, debit numeric(18,3), credit numeric(18,3), label, partner_id, tax_code, tax_base numeric(18,3))`; CHECK one side > 0; deferred constraint trigger: balanced on post; trigger: block UPDATE/DELETE when posted; trigger: block post into a locked period; numbering via `journal_sequences` row lock on post (gap-free); RLS policies.

@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { SystemAccountRole } from '@compta/domain';
 import type { Tx } from '../../db/withTenant.js';
-import { accounts, systemAccounts } from '../../db/schema/index.js';
+import { accounts, entryLines, systemAccounts } from '../../db/schema/index.js';
 
 export function accountsRepo(tx: Tx) {
   return {
@@ -39,6 +39,15 @@ export function accountsRepo(tx: Tx) {
           .select({ id: accounts.id })
           .from(accounts)
           .where(and(eq(accounts.parentId, id), isNull(accounts.archivedAt)))
+          .limit(1)
+      ).length > 0,
+
+    hasLines: async (id: string) =>
+      (
+        await tx
+          .select({ id: entryLines.id })
+          .from(entryLines)
+          .where(eq(entryLines.accountId, id))
           .limit(1)
       ).length > 0,
 

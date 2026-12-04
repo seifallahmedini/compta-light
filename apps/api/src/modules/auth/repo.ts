@@ -3,6 +3,7 @@ import type { Db } from '../../db/client.js';
 import { memberships, sessions, tenants, users } from '../../db/schema/index.js';
 import type { MemberRole } from '@compta/domain';
 import { seedTenantChart } from '../../seed/chart.js';
+import { seedTenantJournals } from '../../seed/journals.js';
 
 export function authRepo(db: Db) {
   return {
@@ -33,6 +34,7 @@ export function authRepo(db: Db) {
           .insert(memberships)
           .values({ tenantId: tenant!.id, userId: user!.id, role: 'owner' });
         await seedTenantChart(tx, tenant!.id);
+        await seedTenantJournals(tx, tenant!.id);
         return { tenant: tenant!, user: user! };
       });
     },
