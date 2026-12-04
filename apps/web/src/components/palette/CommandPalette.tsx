@@ -53,6 +53,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/'),
       },
       {
+        id: 'p-entries',
+        group: t.pages,
+        label: fr.nav.entries,
+        icon: 'pen',
+        keywords: 'ecritures journal saisie',
+        run: go('/ecritures'),
+      },
+      {
         id: 'p-chart',
         group: t.pages,
         label: fr.nav.chart,
@@ -75,6 +83,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         icon: 'calendar',
         keywords: 'exercices periodes annee',
         run: go('/exercices'),
+      },
+      {
+        id: 'a-new-entry',
+        group: t.actions,
+        label: fr.entries.new,
+        icon: 'plus',
+        keywords: 'nouvelle ecriture saisir saisie',
+        run: go('/ecritures/nouvelle'),
       },
       {
         id: 'a-open-year',
