@@ -1,0 +1,343 @@
+/* Tokens: see docs/design.md */
+:root {
+  --paper: #fbfcfd;
+  --ink: #14213d;
+  --ink-soft: #55627a;
+  --rule: #dce4ea;
+  --sidi: #1f5fa8;
+  --olive: #4e6e31;
+  --red-ink: #b3261e;
+  --wash: #eef3f8;
+
+  --font-ui: 'Public Sans', system-ui, sans-serif;
+  --font-total: 'Source Serif 4', Georgia, serif;
+
+  --fs-small: 0.8333rem; /* 12.5px */
+  --fs-body: 1rem; /* 15px */
+  --fs-h3: 1.2rem; /* 18px */
+  --fs-h2: 1.44rem; /* 21.6px */
+  --fs-h1: 1.7333rem; /* 26px */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+
+  --radius: 4px;
+  --sidebar-width: 220px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0;
+}
+
+a {
+  color: var(--sidi);
+  text-underline-offset: 0.15em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sidi);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+.button-primary {
+  background: var(--sidi);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-4);
+  font-weight: 600;
+  min-height: 2.5rem;
+}
+.button-primary:hover {
+  background: #194f8c;
+}
+.button-primary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.button-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--sidi);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Forms */
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+.field label {
+  font-weight: 500;
+}
+.field-optional,
+.field-hint {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.field-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+.field input {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #b9c6d2;
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  min-height: 2.5rem;
+}
+.field input:focus {
+  background: var(--wash);
+  border-color: var(--sidi);
+}
+.field input[aria-invalid='true'] {
+  border-color: var(--red-ink);
+}
+.field-error,
+.form-error {
+  margin: 0;
+  color: var(--red-ink);
+  font-size: var(--fs-small);
+}
+.form-error {
+  font-size: var(--fs-body);
+  border-left: 3px solid var(--red-ink);
+  padding-left: var(--space-3);
+}
+
+/* Auth pages: a single ledger page, ruled like a registre */
+.auth {
+  min-height: 100vh;
+  padding: var(--space-12) var(--space-6);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2.25rem - 1px),
+    var(--rule) calc(2.25rem - 1px),
+    var(--rule) 2.25rem
+  );
+}
+.auth-page {
+  max-width: 30rem;
+  margin-left: max(var(--space-6), calc(50vw - 30rem));
+  background: var(--paper);
+  padding: var(--space-8);
+  border-left: 3px double var(--red-ink); /* the margin rule of a ledger page */
+}
+.auth-brand {
+  margin: 0 0 var(--space-6);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.auth-page h1 {
+  font-family: var(--font-total);
+  font-weight: 600;
+  font-size: var(--fs-h1);
+}
+.auth-intro {
+  color: var(--ink-soft);
+  margin: var(--space-2) 0 var(--space-6);
+}
+.auth-switch {
+  margin-top: var(--space-6);
+  color: var(--ink-soft);
+}
+
+/* App shell */
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  min-height: 100vh;
+}
+.sidebar {
+  background: var(--wash);
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-4);
+  gap: var(--space-6);
+}
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand {
+  font-weight: 600;
+}
+.menu-toggle {
+  display: none;
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-3);
+  color: var(--ink);
+}
+.sidebar nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.sidebar nav a {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+.sidebar nav a:hover {
+  background: #e2eaf2;
+}
+.sidebar nav a[aria-current='page'] {
+  background: #fff;
+  box-shadow: inset 3px 0 0 var(--sidi);
+  font-weight: 600;
+}
+.sidebar-foot {
+  margin-top: auto;
+  font-size: var(--fs-small);
+}
+.sidebar-user {
+  margin: 0 0 var(--space-1);
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+.workspace {
+  min-width: 0;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-8);
+  border-bottom: 1px solid var(--rule);
+}
+.topbar-company {
+  margin: 0;
+  font-weight: 600;
+}
+.content {
+  padding: var(--space-8);
+  max-width: 1200px;
+}
+.page-title {
+  font-family: var(--font-total);
+  font-weight: 600;
+  font-size: var(--fs-h1);
+  margin-bottom: var(--space-6);
+}
+
+/* Facts list: ruled rows, label left, value right */
+.facts {
+  max-width: 34rem;
+  margin: 0 0 var(--space-8);
+  border-top: 1px solid var(--rule);
+}
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.facts dt {
+  color: var(--ink-soft);
+}
+.facts dd {
+  margin: 0;
+  text-align: right;
+}
+.empty {
+  max-width: 34rem;
+  color: var(--ink-soft);
+}
+.loading {
+  margin: var(--space-8);
+}
+
+@media (max-width: 800px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-3);
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .menu-toggle {
+    display: inline-block;
+  }
+  .sidebar nav,
+  .sidebar-foot {
+    display: none;
+  }
+  .sidebar[data-open='true'] nav,
+  .sidebar[data-open='true'] .sidebar-foot {
+    display: block;
+  }
+  .topbar,
+  .content {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+  .auth-page {
+    margin-left: 0;
+    padding: var(--space-6) var(--space-4);
+  }
+}
