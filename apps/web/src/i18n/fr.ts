@@ -1,6 +1,7 @@
 /** French UI strings. Accounting terms follow docs/design.md (Voice). */
 export const fr = {
   app: { name: 'Compta-light' },
+  theme: { label: 'Thème', system: 'Auto', light: 'Clair', dark: 'Sombre' },
   auth: {
     pitch:
       'La comptabilité de votre société, tenue selon le système comptable tunisien, et votre déclaration de TVA prête chaque mois.',

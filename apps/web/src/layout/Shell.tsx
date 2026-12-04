@@ -4,6 +4,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { meQueryKey, useMe } from '../auth/useMe';
 import { BrandMark } from '../components/BrandMark';
+import { ThemeSwitch } from '../components/ThemeSwitch';
 import { fr } from '../i18n/fr';
 
 const HomeIcon = () => (
@@ -72,6 +73,7 @@ export function Shell() {
               ))}
             </ul>
           </nav>
+          <ThemeSwitch />
           <div className="sidebar-foot">
             <p className="sidebar-user">
               {me?.user.fullName ?? me?.user.email}

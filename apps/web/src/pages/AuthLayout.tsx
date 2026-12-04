@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import { LedgerSample } from '../components/LedgerSample';
+import { ThemeSwitch } from '../components/ThemeSwitch';
 import { fr } from '../i18n/fr';
 
 /** Sign-in and sign-up: the ledger on the left says what the product does; the form sits on the right. */
@@ -15,6 +16,7 @@ export function AuthLayout({
 }) {
   return (
     <div className="auth">
+      <ThemeSwitch className="auth-theme" />
       <aside className="auth-ledger">
         <p className="auth-brand">
           <BrandMark />

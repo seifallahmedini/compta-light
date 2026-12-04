@@ -17,7 +17,14 @@ _Third pass (2026-12-04). The user picked **dark, premium** after rejecting a ru
 - **Accounting conventions kept:** amounts are right-aligned with tabular figures, and a final total sits on a **double rule** (in teal).
 - **Brand moment:** sign-in and sign-up show a real, balanced sales entry (411 / 706 / 4366, 1 190,000 DT) in a glass card, closing on "Équilibrée" and a glowing double rule.
 
-## Tokens
+## Themes: light and dark
+
+- Three choices in a switch (sidebar, and top-right on sign-in): **Auto** (follows the OS, the default), **Clair**, **Sombre**. The choice is saved in the browser (`localStorage['compta-theme']`) and applied before first paint by an inline script in `index.html`, so there's no flash.
+- All colours are CSS custom properties on `:root` (dark) and `:root[data-theme='light']`. Components never use raw colours; tints use `color-mix()` on the tokens, so a new palette is a change to the two token blocks only.
+- Light mode keeps the same structure (glass panels, one accent) with a darker teal (`#0F766E`) so text and white-on-accent pass AA, and drops text glows, which look smudged on white.
+- **Pending:** the user asked to use clearcompany.com's colours. Only its theme colour (`#37352A`, warm charcoal) could be read from this workspace (its stylesheet is blocked). The accent and neutrals will be swapped in once the palette is confirmed.
+
+## Tokens (dark values; light values in `global.css`)
 
 | Token                          | Value                                          | Use                                |
 | ------------------------------ | ---------------------------------------------- | ---------------------------------- |
