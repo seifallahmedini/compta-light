@@ -77,7 +77,7 @@ export function validateEntry(entry: EntryDraft, ctx: EntryContext): EntryError[
 }
 
 /** The mirror lines of a reversal (extourne): each debit becomes a credit and vice versa. */
-export function reverseLines<T extends EntryLineDraft>(lines: T[]): T[] {
+export function reverseLines<T extends { debit: unknown; credit: unknown }>(lines: T[]): T[] {
   return lines.map((l) => ({ ...l, debit: l.credit, credit: l.debit }));
 }
 

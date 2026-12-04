@@ -117,7 +117,7 @@ e2e             Playwright
 - Verify: integration tests that hit the DB directly, bypassing the app.
 - Tests: I-014-01..07
 
-### Step 15: Entries API
+### Step 15: Entries API ✅
 
 - Files: `modules/entries/{routes,service,repo}.ts`
 - Change: `POST /entries` (draft), `PUT /entries/:id` (draft only), `DELETE /entries/:id` (draft only), `POST /entries/:id/post`, `POST /entries/:id/reverse {date}` (creates a posted reversal), `GET /entries` (filters: journal, period, account, status, text). The service runs domain validation first, so the DB triggers are only a backstop.

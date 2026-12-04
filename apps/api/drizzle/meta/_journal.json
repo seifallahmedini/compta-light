@@ -57,6 +57,13 @@
       "when": 1796421745257,
       "tag": "0007_ledger_invariants",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796422001620,
+      "tag": "0008_unaccent",
+      "breakpoints": true
     }
   ]
 }
