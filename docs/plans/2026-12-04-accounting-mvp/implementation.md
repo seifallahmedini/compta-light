@@ -123,7 +123,7 @@ e2e             Playwright
 - Change: `POST /entries` (draft), `PUT /entries/:id` (draft only), `DELETE /entries/:id` (draft only), `POST /entries/:id/post`, `POST /entries/:id/reverse {date}` (creates a posted reversal), `GET /entries` (filters: journal, period, account, status, text). The service runs domain validation first, so the DB triggers are only a backstop.
 - Tests: I-015-01..08
 
-### Step 16: Entry form + list UI
+### Step 16: Entry form + list UI ✅
 
 - Files: `apps/web/src/pages/Entries/{List,Form}.tsx`, `components/AccountPicker.tsx`, `components/MoneyInput.tsx`
 - Change: grid of lines with an account autocomplete; live totals and imbalance indicator; Save draft / Post; keyboard-friendly; list with filters and status badges; Reverse button on posted entries.

@@ -39,11 +39,16 @@
 - `docs/design.md` created at step 7 (ledger-book direction: ruled rows, double rule under final totals, ink blue, red ink for problems, olive for balanced). Olive darkened to `#4E6E31` to pass AA on the sidebar background.
 - Screens reviewed via screenshots; fixed the mobile shell height and a too-faint margin rule.
 
+- **Step 16 (entries UI):** inputs in the lines grid sit flush in their cells (outline on hover/focus) so the grid reads as a ledger; a posted entry's totals sit on a double underline. Amount columns are right-aligned to the same edge in header, inputs and totals.
+- **Step 16 UX:** account picker accepts number or label words (accent-insensitive) and only offers postable, active accounts; an exact number + Tab picks it. A new line is pre-filled with the balancing amount on the right side. Ctrl/⌘ S saves the draft, Ctrl/⌘ Entrée posts. Server 422 errors are shown as a list of French sentences (`fr.entries.errors`). Dashboard step 4 links to the form and, with step 3, is ticked once a posted entry exists.
+
 ## Known issues or follow-ups
+
+- The entries list has no period filter or paging yet; it will need them once a company has a few hundred entries a month (planned with the ledger queries in step 17).
 
 - **Open question 2:** the NC 01 draft chart is seeded, but the accountant still has to confirm the "Comptes clés" (shared sheet). Changing a default later is a settings change per company.
 - Open questions 3–5 block steps 20, 23 and 26.
 
 ## Test results
 
-Unit + integration + web: 97 passed. E2E: 2 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 142 passed. E2E: 3 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

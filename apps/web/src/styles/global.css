@@ -1790,3 +1790,330 @@ kbd {
     width: auto;
   }
 }
+
+/* ── Entries (step 16) ─────────────────────────────────────────────
+   The lines grid is a ledger, not a form: inputs sit flush in their
+   cells and only show an outline on hover and focus. Totals close the
+   table on a rule; a posted entry closes on a double rule. */
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+  text-decoration: none;
+}
+.back-link::before {
+  content: '‹ ';
+}
+.back-link:hover {
+  color: var(--primary-text);
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.button-danger-quiet {
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--danger);
+  background: transparent;
+  border: 0;
+  padding: 0 var(--space-3);
+  min-height: 2.5rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.button-danger-quiet:hover {
+  background: var(--danger-soft);
+}
+.button-danger-quiet:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.entry-head {
+  display: grid;
+  grid-template-columns: 14rem 11rem 1fr;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.entry-head .select,
+.date-input {
+  width: 100%;
+  min-height: 2.75rem;
+}
+.date-input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 0 var(--space-3);
+  box-shadow: var(--shadow-sm);
+  font-variant-numeric: tabular-nums;
+}
+.date-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+
+.entry-lines {
+  max-height: none;
+  overflow: visible;
+}
+.lines-table td {
+  padding-block: var(--space-1);
+}
+.lines-table .col-n {
+  width: 2.5rem;
+  color: var(--text-faint);
+  text-align: right;
+}
+.lines-table .col-account {
+  width: 34%;
+}
+.lines-table th.amount,
+.lines-table td.amount {
+  width: 10rem;
+  text-align: right;
+}
+.lines-table tbody tr:hover td {
+  background: transparent;
+}
+.cell-input,
+.combo-input,
+.money-input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-2);
+  min-height: 2.25rem;
+  transition:
+    border-color 0.12s ease,
+    background 0.12s ease;
+}
+.money-input {
+  text-align: right;
+}
+.cell-input:hover,
+.combo-input:hover,
+.money-input:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.cell-input:focus,
+.combo-input:focus,
+.money-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: var(--surface);
+  box-shadow: var(--focus);
+}
+.combo-input[aria-invalid='true'],
+.money-input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+.combo-input {
+  text-overflow: ellipsis;
+}
+.combo-input::placeholder,
+.cell-input::placeholder {
+  color: var(--text-faint);
+  opacity: 0.7;
+}
+
+.combo {
+  position: relative;
+}
+.combo-list {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 28rem;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+.combo-option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.combo-option[aria-selected='true'] {
+  background: var(--primary-soft);
+}
+.combo-code {
+  min-width: 4.5rem;
+  font-weight: 600;
+  color: var(--primary-text);
+}
+.combo-label {
+  color: var(--text);
+}
+.combo-empty {
+  padding: var(--space-2);
+  color: var(--text-faint);
+}
+
+.lines-table tfoot td {
+  border-top: 1px solid var(--border-strong);
+  padding-block: var(--space-3);
+  background: var(--surface-2);
+}
+.lines-table th.amount,
+.lines-table .total-cell {
+  padding-right: calc(var(--space-3) + var(--space-2) + 1px);
+}
+.lines-table .total-cell {
+  font-weight: 600;
+}
+/* Read-only lines have no input padding, so the plain cell padding applies. */
+.lines-table.read-only th.amount,
+.lines-table.read-only .total-cell {
+  padding-right: var(--space-3);
+}
+/* Accounting convention: a closed total sits on a double underline. */
+.total-cell.final {
+  text-decoration: underline double;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+.add-line {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.balance {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--warning);
+  font-variant-numeric: tabular-nums;
+}
+.balance[data-balanced] {
+  color: var(--success);
+}
+.balanced-label {
+  color: var(--success);
+  font-weight: 600;
+}
+.balanced-label svg {
+  vertical-align: -3px;
+  margin-right: var(--space-1);
+}
+
+.alert-list {
+  align-items: flex-start;
+  margin-bottom: var(--space-4);
+}
+.alert-list p {
+  margin: 0;
+  font-weight: 600;
+}
+.alert-list ul {
+  margin: var(--space-1) 0 0;
+  padding-left: 1.1rem;
+}
+
+.entry-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.entry-status .meta {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+a.tag {
+  text-decoration: none;
+}
+a.tag:hover {
+  border-color: var(--border-strong);
+}
+.entry-view-label {
+  padding: var(--space-4);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+.line-code {
+  font-weight: 600;
+  margin-right: var(--space-1);
+}
+.tag-success {
+  border-color: transparent;
+  background: var(--success-soft);
+  color: var(--success);
+  font-weight: 600;
+}
+.tag-warn {
+  border-color: transparent;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-weight: 600;
+}
+
+.entries-table .row-link {
+  cursor: pointer;
+}
+.entries-table td:first-child {
+  white-space: nowrap;
+}
+.entries-table td:first-child a {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+.entries-table td:first-child a:hover {
+  color: var(--primary-text);
+}
+.entries-table td.amount,
+.entries-table th.amount {
+  text-align: right;
+}
+.entry-label-cell {
+  max-width: 28rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .entry-head {
+    grid-template-columns: 1fr 1fr;
+  }
+  .entry-head .entry-label {
+    grid-column: 1 / -1;
+  }
+  .entry-lines {
+    overflow-x: auto;
+  }
+  .lines-table {
+    min-width: 46rem;
+  }
+}

@@ -62,3 +62,54 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.screenshot({ path: `${dir}/dashboard-mobile-${scheme}.png` });
   });
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`entries (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.request.post('/api/fiscal-years', { data: { year: new Date().getFullYear() } });
+    await page.goto('/ecritures');
+    await page.getByRole('heading', { name: 'Écritures' }).waitFor();
+    await page.screenshot({ path: `${dir}/entries-empty-${scheme}.png` });
+    await page.goto('/ecritures/nouvelle');
+    await page
+      .getByLabel('Libellé', { exact: true })
+      .fill('Facture F-2026-118, Société Dar El Kitab');
+    const line = async (n: number, code: string, side: 'Débit' | 'Crédit', amount: string) => {
+      const account = page.getByRole('combobox', { name: `Compte, Ligne ${n}` });
+      await account.fill(code);
+      await account.press('Tab');
+      const field = page.getByRole('textbox', { name: `${side}, Ligne ${n}` });
+      await field.fill(amount);
+      await field.press('Tab');
+    };
+    await line(1, '4111', 'Débit', '1 191');
+    await line(2, '705', 'Crédit', '1 000');
+    await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
+    await page.getByRole('combobox', { name: 'Compte, Ligne 3' }).fill('tva coll');
+    await page.getByRole('listbox').waitFor();
+    await page.screenshot({ path: `${dir}/entry-picker-${scheme}.png` });
+    await page.getByRole('combobox', { name: 'Compte, Ligne 3' }).press('Enter');
+    await page.getByRole('textbox', { name: 'Crédit, Ligne 3' }).fill('190');
+    await page.getByRole('textbox', { name: 'Crédit, Ligne 3' }).press('Tab');
+    await page.screenshot({ path: `${dir}/entry-unbalanced-${scheme}.png` });
+    await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
+    await page.getByRole('combobox', { name: 'Compte, Ligne 4' }).fill('437');
+    await page.getByRole('combobox', { name: 'Compte, Ligne 4' }).press('Tab');
+    await page.getByText('Équilibrée').waitFor();
+    await page.screenshot({ path: `${dir}/entry-balanced-${scheme}.png` });
+    await page.getByRole('button', { name: 'Comptabiliser' }).click();
+    await page.getByRole('button', { name: 'Extourner' }).waitFor();
+    await page.screenshot({ path: `${dir}/entry-posted-${scheme}.png` });
+    await page.getByRole('button', { name: 'Extourner' }).click();
+    await page.screenshot({ path: `${dir}/entry-reverse-${scheme}.png` });
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Comptabiliser l’extourne' })
+      .click();
+    await page.getByRole('link', { name: /Extourne de/ }).waitFor();
+    await page.getByRole('link', { name: 'Écritures', exact: true }).click();
+    await page.getByRole('table').waitFor();
+    await page.screenshot({ path: `${dir}/entries-list-${scheme}.png` });
+  });
+}

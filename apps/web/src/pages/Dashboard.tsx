@@ -5,6 +5,7 @@ import { useMe } from '../auth/useMe';
 import { Icon } from '../components/Icon';
 import { fr } from '../i18n/fr';
 import { MONTHLY_DUE_DAY, monthName, monthlyDeadline } from '../lib/deadline';
+import { entriesQueryKey, fetchEntries } from './entries/queries';
 import { fetchFiscalYears, fiscalYearsQueryKey } from './fiscal/queries';
 
 interface Company {
@@ -52,9 +53,15 @@ export function Dashboard() {
   const urgent = deadline.daysLeft <= 5;
   const fiscalYears = useQuery({ queryKey: fiscalYearsQueryKey, queryFn: fetchFiscalYears });
   const hasFiscalYear = (fiscalYears.data?.length ?? 0) > 0;
+  const posted = useQuery({
+    queryKey: [...entriesQueryKey, { status: 'posted' }],
+    queryFn: () => fetchEntries({ status: 'posted' }),
+  });
+  const hasEntries = (posted.data?.length ?? 0) > 0;
   const steps = t.setup.map((step, i) => ({
     ...step,
-    done: step.done || (i === 1 && hasFiscalYear),
+    // Checking the chart (step 3) can't be detected: it counts as done once entries are posted.
+    done: step.done || (i === 1 && hasFiscalYear) || ((i === 2 || i === 3) && hasEntries),
   }));
   const doneCount = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
