@@ -174,7 +174,7 @@ button {
   margin-left: max(var(--space-6), calc(50vw - 30rem));
   background: var(--paper);
   padding: var(--space-8);
-  border-left: 3px double var(--red-ink); /* the margin rule of a ledger page */
+  border-left: 5px double var(--red-ink); /* the margin rule of a ledger page */
 }
 .auth-brand {
   margin: 0 0 var(--space-6);
@@ -313,6 +313,7 @@ button {
 @media (max-width: 800px) {
   .shell {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
   }
   .sidebar {
     padding: var(--space-3) var(--space-4);

@@ -29,8 +29,8 @@ export function Signup() {
 
   const signup = useMutation({
     mutationFn: (body: SignupInput) => api('/auth/signup', { method: 'POST', body }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: meQueryKey });
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: meQueryKey });
       navigate('/', { replace: true });
     },
   });

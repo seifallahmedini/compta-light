@@ -22,8 +22,8 @@ export function Login() {
   const login = useMutation({
     mutationFn: (body: { email: string; password: string }) =>
       api('/auth/login', { method: 'POST', body }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: meQueryKey });
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: meQueryKey });
       const from = (location.state as { from?: string } | null)?.from ?? '/';
       navigate(from, { replace: true });
     },

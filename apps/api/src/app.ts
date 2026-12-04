@@ -16,6 +16,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { companyRoutes } from './modules/company/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
+import { testSupportRoutes } from './routes/testSupport.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -72,6 +73,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(healthRoutes);
   await app.register(authRoutes);
   await app.register(companyRoutes);
+  if (config.NODE_ENV === 'test') await app.register(testSupportRoutes);
 
   return app;
 }

@@ -56,3 +56,25 @@ describe('web skeleton', () => {
     await waitFor(() => expect(screen.getAllByText('TitanCore SUARL').length).toBeGreaterThan(0));
   });
 });
+
+describe('sign-in flow', () => {
+  it('goes to the dashboard after a successful login when /auth/me was 401 before', async () => {
+    let loggedIn = false;
+    renderApp('/', (url) => {
+      if (url.endsWith('/auth/login')) {
+        loggedIn = true;
+        return { status: 200, body: { userId: 'u1', tenantId: 't1' } };
+      }
+      if (url.endsWith('/auth/me'))
+        return loggedIn ? { status: 200, body: me } : { status: 401, body: { status: 401 } };
+      if (url.endsWith('/company'))
+        return { status: 200, body: { id: 't1', name: 'TitanCore SUARL', matriculeFiscal: 'X' } };
+      return { status: 404 };
+    });
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Adresse e-mail'), 'seif@titancore.tn');
+    await user.type(screen.getByLabelText('Mot de passe'), 'correct-horse-battery');
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument();
+  });
+});
