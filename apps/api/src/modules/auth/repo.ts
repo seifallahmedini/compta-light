@@ -2,6 +2,7 @@ import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import { memberships, sessions, tenants, users } from '../../db/schema/index.js';
 import type { MemberRole } from '@compta/domain';
+import { seedTenantChart } from '../../seed/chart.js';
 
 export function authRepo(db: Db) {
   return {
@@ -31,6 +32,7 @@ export function authRepo(db: Db) {
         await tx
           .insert(memberships)
           .values({ tenantId: tenant!.id, userId: user!.id, role: 'owner' });
+        await seedTenantChart(tx, tenant!.id);
         return { tenant: tenant!, user: user! };
       });
     },

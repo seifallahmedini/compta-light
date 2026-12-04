@@ -81,7 +81,7 @@ e2e             Playwright
 - Change: `AccountCode` (digits only, 2–10 chars, class = first digit 1–7); `parentOf(code)`; `normalBalance(class)`; `isPostable` (leaf accounts only).
 - Tests: U-009-01..06
 
-### Step 10: Accounts table + SCE seed + system mapping
+### Step 10: Accounts table + SCE seed + system mapping ✅
 
 - Files: `apps/api/src/db/schema/accounts.ts`, `drizzle/0002_accounts.sql` (+RLS), `apps/api/src/seed/sce-chart.csv`, `seed/seedTenantChart.ts`, `db/schema/systemAccounts.ts`
 - Change: `accounts(id, tenant_id, code, label, parent_id, is_postable, archived_at)`, unique (tenant_id, code); seeded at sign-up from the CSV (source: open question 2); `system_accounts(tenant_id, role, account_id)` with roles `CLIENTS, SUPPLIERS, TVA_COLLECTED, TVA_DEDUCTIBLE, RS_PAYABLE, RS_RECEIVABLE, BANK_DEFAULT, STAMP_DUTY, ROUNDING`.
