@@ -75,6 +75,8 @@ describe('sign-in flow', () => {
     await user.type(await screen.findByLabelText('Adresse e-mail'), 'seif@titancore.tn');
     await user.type(screen.getByLabelText('Mot de passe'), 'correct-horse-battery');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
-    expect(await screen.findByRole('heading', { name: 'Tableau de bord' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Bonjour|Tableau de bord/ }),
+    ).toBeInTheDocument();
   });
 });

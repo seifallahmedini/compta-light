@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useMe } from '../auth/useMe';
+import { Icon } from '../components/Icon';
 import { fr } from '../i18n/fr';
 import { MONTHLY_DUE_DAY, monthName, monthlyDeadline } from '../lib/deadline';
 
@@ -10,130 +11,145 @@ interface Company {
   matriculeFiscal: string;
 }
 
-/** The month of the due date, as a strip of days: past days filled, today ringed, the 28th lit. */
-function DeadlineStrip({ today, due }: { today: Date; due: Date }) {
-  const t = fr.dashboard;
-  const year = due.getFullYear();
-  const month = due.getMonth();
-  const days = new Date(year, month + 1, 0).getDate();
-  const sameMonth = today.getFullYear() === year && today.getMonth() === month;
-  // Weekday of the 1st, Monday = 0: used by the 7-column (week) layout on small screens.
-  const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const longDate = (d: Date) =>
+  `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${monthName(d.getMonth())} ${d.getFullYear()}`;
+
+/** The due month as a track: where today is, and the 28th. */
+function MonthTrack({ today, due }: { today: Date; due: Date }) {
+  const daysInMonth = new Date(due.getFullYear(), due.getMonth() + 1, 0).getDate();
+  const sameMonth =
+    today.getFullYear() === due.getFullYear() && today.getMonth() === due.getMonth();
+  const todayPct = sameMonth ? ((today.getDate() - 0.5) / daysInMonth) * 100 : 0;
+  const duePct = ((MONTHLY_DUE_DAY - 0.5) / daysInMonth) * 100;
   return (
-    <>
-      <div className="strip-weekdays" aria-hidden="true">
-        {['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'].map((d) => (
-          <span key={d}>{d}</span>
-        ))}
+    <div className="track" aria-hidden="true">
+      <div className="track-bar">
+        <span className="track-fill" style={{ width: `${todayPct}%` }} />
+        {sameMonth && <span className="track-today" style={{ left: `${todayPct}%` }} />}
+        <span className="track-due" style={{ left: `${duePct}%` }} />
       </div>
-      <ol
-        className="strip"
-        aria-label={t.calendarLabel(monthName(month))}
-        style={{ '--offset': offset } as React.CSSProperties}
-      >
-        {Array.from({ length: days }, (_, i) => {
-          const day = i + 1;
-          const isToday = sameMonth && day === today.getDate();
-          const isDue = day === MONTHLY_DUE_DAY;
-          const isPast = sameMonth && day < today.getDate();
-          return (
-            <li
-              key={day}
-              className="strip-day num"
-              data-past={isPast || undefined}
-              data-today={isToday || undefined}
-              data-due={isDue || undefined}
-              aria-current={isToday ? 'date' : undefined}
-              title={isDue ? t.dueDay : isToday ? t.today : undefined}
-            >
-              {day}
-            </li>
-          );
-        })}
-      </ol>
-    </>
+      <div className="track-labels">
+        <span>1</span>
+        <span className="track-due-label" style={{ left: `${duePct}%` }}>
+          {MONTHLY_DUE_DAY}
+        </span>
+        <span>{daysInMonth}</span>
+      </div>
+    </div>
   );
 }
 
 export function Dashboard() {
   const t = fr.dashboard;
   const me = useMe().data;
-  // Tenant-scoped call: also the session check for this screen.
-  useQuery({ queryKey: ['company'], queryFn: () => api<Company>('/company') });
+  const company = useQuery({ queryKey: ['company'], queryFn: () => api<Company>('/company') });
 
   const today = new Date();
   const deadline = monthlyDeadline(today);
-  const due = deadline.dueDate;
-  const dueShort = `${due.getDate()} ${monthName(due.getMonth())}`;
-  const dueLong = `${dueShort} ${due.getFullYear()}`;
-  const declared = monthName(deadline.declaredMonth.month);
-  const doneCount = t.setup.filter((s) => s.done).length;
+  const urgent = deadline.daysLeft <= 5;
+  const steps = t.setup;
+  const doneCount = steps.filter((s) => s.done).length;
+  const nextIndex = steps.findIndex((s) => !s.done);
   const firstName = me?.user.fullName?.split(' ')[0];
+  const name = company.data?.name ?? me?.tenant.name;
 
   return (
     <div className="dashboard">
       <header className="page-head">
-        <h1 className="page-title">{t.title}</h1>
-        {firstName && <p className="page-sub">{t.greeting(firstName)}</p>}
+        <h1 className="page-title">{firstName ? t.greeting(firstName) : t.title}</h1>
+        <p className="page-sub">
+          {longDate(today)}
+          {name ? `, ${name}` : ''}
+        </p>
       </header>
 
-      <section className="kpis" aria-label="Indicateurs">
-        <article className="kpi kpi-accent" data-urgent={deadline.daysLeft <= 5 || undefined}>
-          <h2 className="kpi-label">{t.kpiDeclaration}</h2>
-          <p className="kpi-value num">{t.kpiDays(deadline.daysLeft)}</p>
-          <p className="kpi-sub">{t.kpiDeclarationSub(declared, dueShort)}</p>
-        </article>
-        <article className="kpi">
-          <h2 className="kpi-label">{t.kpiSetup}</h2>
-          <p className="kpi-value num">
-            {doneCount}
-            <span className="kpi-of">/{t.setup.length}</span>
-          </p>
+      <div className="dash-grid">
+        <section className="card onboarding" aria-labelledby="onboarding-title">
+          <div className="card-head">
+            <h2 id="onboarding-title">{t.onboardingTitle}</h2>
+            <span className="badge">{t.onboardingProgress(doneCount, steps.length)}</span>
+          </div>
           <div
             className="progress"
             role="progressbar"
+            aria-label={t.onboardingTitle}
             aria-valuemin={0}
-            aria-valuemax={t.setup.length}
+            aria-valuemax={steps.length}
             aria-valuenow={doneCount}
-            aria-label={t.kpiSetup}
           >
-            <span style={{ width: `${(doneCount / t.setup.length) * 100}%` }} />
+            <span style={{ width: `${(doneCount / steps.length) * 100}%` }} />
           </div>
-          <p className="kpi-sub">{t.kpiSetupSub(doneCount, t.setup.length)}</p>
-        </article>
-        <article className="kpi">
-          <h2 className="kpi-label">{t.kpiYear}</h2>
-          <p className="kpi-value">{t.kpiYearValue}</p>
-          <p className="kpi-sub">{t.kpiYearSub}</p>
-        </article>
-      </section>
-
-      <div className="dash-grid">
-        <section className="panel deadline" aria-labelledby="deadline-title">
-          <div className="panel-head">
-            <div>
-              <h2 id="deadline-title">{t.deadlineTitle(declared, deadline.declaredMonth.year)}</h2>
-              <p className="panel-sub">{t.deadlineDue(dueLong)}</p>
-            </div>
-            <p className="deadline-count" data-urgent={deadline.daysLeft <= 5 || undefined}>
-              {t.daysLeft(deadline.daysLeft)}
-            </p>
-          </div>
-          <DeadlineStrip today={today} due={due} />
-        </section>
-
-        <section className="panel setup" aria-labelledby="setup-title">
-          <h2 id="setup-title">{t.setupTitle}</h2>
-          <p className="panel-sub">{t.setupIntro}</p>
-          <ol className="setup-list">
-            {t.setup.map((step) => (
-              <li key={step.title} data-done={step.done || undefined}>
-                <span className="setup-title">{step.title}</span>
-                <span className="setup-state">{step.done ? t.done : t.upcoming}</span>
-              </li>
-            ))}
+          <ol className="steps">
+            {steps.map((step, i) => {
+              const state = step.done ? 'done' : i === nextIndex ? 'next' : 'later';
+              return (
+                <li key={step.title} className="step" data-state={state}>
+                  <span className="step-marker" aria-hidden="true">
+                    {step.done ? <Icon name="check" size={14} /> : i + 1}
+                  </span>
+                  <div className="step-body">
+                    <p className="step-title">
+                      {step.title}
+                      <span className="visually-hidden">
+                        {' '}
+                        ({step.done ? t.done : state === 'next' ? t.nextStep : t.upcoming})
+                      </span>
+                    </p>
+                    {state !== 'later' && <p className="step-text">{step.text}</p>}
+                    {state === 'next' && <p className="step-soon">{t.availableSoon}</p>}
+                  </div>
+                  {state === 'done' && <span className="step-tag">{t.done}</span>}
+                  {state === 'next' && <span className="step-tag step-tag-next">{t.nextStep}</span>}
+                </li>
+              );
+            })}
           </ol>
         </section>
+
+        <div className="dash-side">
+          <section
+            className="card tva"
+            data-urgent={urgent || undefined}
+            aria-labelledby="tva-title"
+          >
+            <div className="card-head">
+              <h2 id="tva-title">{t.tvaTitle(monthName(deadline.declaredMonth.month))}</h2>
+              {urgent && <span className="badge badge-warn">{t.tvaUrgent}</span>}
+            </div>
+            <p className="tva-count">
+              <span className="tva-days num">{t.tvaDays(deadline.daysLeft)}</span>
+              <span className="tva-left">{t.tvaLeft(deadline.daysLeft)}</span>
+            </p>
+            <MonthTrack today={today} due={deadline.dueDate} />
+            <p className="tva-due">
+              <Icon name="calendar" size={16} />
+              {t.tvaDue(longDate(deadline.dueDate))}
+            </p>
+          </section>
+
+          <section className="card" aria-labelledby="company-title">
+            <div className="card-head">
+              <h2 id="company-title">{t.companyTitle}</h2>
+            </div>
+            <dl className="facts">
+              <div>
+                <dt>{t.companyName}</dt>
+                <dd>{name}</dd>
+              </div>
+              <div>
+                <dt>{t.companyMf}</dt>
+                <dd className="num">
+                  {company.data?.matriculeFiscal ?? me?.tenant.matriculeFiscal}
+                </dd>
+              </div>
+              <div>
+                <dt>{t.companyRole}</dt>
+                <dd>{me ? t.roles[me.role] : null}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       </div>
     </div>
   );

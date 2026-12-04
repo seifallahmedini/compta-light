@@ -1,0 +1,45 @@
+/** Minimal 20px stroke icons (1.6 stroke), inheriting currentColor. Decorative unless labelled. */
+const PATHS = {
+  home: 'M3.5 9 10 3.5 16.5 9v7.5h-4.5v-5h-4v5H3.5z',
+  chevronDown: 'm5.5 8 4.5 4.5L14.5 8',
+  logout: 'M8 4H4.5v12H8M12.5 6.5 16 10l-3.5 3.5M16 10H8',
+  eye: 'M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10ZM10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  eyeOff:
+    'M3 3l14 14M8.2 5a8.6 8.6 0 0 1 1.8-.2c5 0 8 5.2 8 5.2a14 14 0 0 1-2.4 3M5.4 6.6C3.2 8 2 10 2 10s3 5.2 8 5.2a8 8 0 0 0 3.4-.7M8.3 8.3a2.4 2.4 0 0 0 3.4 3.4',
+  calendar: 'M4 5.5h12v11H4zM4 8.5h12M7 3.5v3M13 3.5v3',
+  check: 'm5 10.5 3.2 3L15 6.5',
+  alert: 'M10 3.5 17.5 16.5h-15zM10 8.5v3.5M10 14.2v.1',
+  building: 'M4.5 16.5V4h7v12.5M11.5 8h4v8.5M2.5 16.5h15M7 7h2M7 10h2M7 13h2',
+  sun: 'M10 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM10 2v1.5M10 16.5V18M2 10h1.5M16.5 10H18M4.3 4.3l1.1 1.1M14.6 14.6l1.1 1.1M4.3 15.7l1.1-1.1M14.6 5.4l1.1-1.1',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({
+  name,
+  size = 20,
+  label,
+}: {
+  name: IconName;
+  size?: number;
+  label?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="icon"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}

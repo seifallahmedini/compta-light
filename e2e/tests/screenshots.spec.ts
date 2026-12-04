@@ -22,8 +22,11 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor();
+    await page.getByRole('heading', { name: /Bonjour|Tableau de bord/ }).waitFor();
     await page.screenshot({ path: `${dir}/dashboard-${scheme}.png` });
+    await page.getByRole('button', { name: 'Mon compte' }).click();
+    await page.screenshot({ path: `${dir}/user-menu-${scheme}.png` });
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: `${dir}/dashboard-mobile-${scheme}.png` });
   });

@@ -4,7 +4,9 @@ import { Link, useNavigate } from 'react-router';
 import { SignupInputSchema, type SignupInput } from '@compta/domain';
 import { api, ApiError } from '../api/client';
 import { meQueryKey } from '../auth/useMe';
+import { Alert } from '../components/Alert';
 import { Field } from '../components/Field';
+import { PasswordField } from '../components/PasswordField';
 import { fr } from '../i18n/fr';
 import { AuthLayout } from './AuthLayout';
 
@@ -64,51 +66,58 @@ export function Signup() {
   return (
     <AuthLayout title={t.title} intro={t.intro}>
       <form onSubmit={onSubmit} noValidate className="form">
-        <Field
-          label={t.companyName}
-          value={form.companyName}
-          onChange={set('companyName')}
-          error={errors.companyName}
-          autoComplete="organization"
-        />
-        <Field
-          label={t.matriculeFiscal}
-          hint={t.matriculeHint}
-          value={form.matriculeFiscal}
-          onChange={set('matriculeFiscal')}
-          error={errors.matriculeFiscal}
-        />
-        <Field
-          label={t.fullName}
-          optionalLabel={t.optional}
-          value={form.fullName}
-          onChange={set('fullName')}
-          error={errors.fullName}
-          autoComplete="name"
-        />
-        <Field
-          label={t.email}
-          type="email"
-          value={form.email}
-          onChange={set('email')}
-          error={errors.email}
-          autoComplete="email"
-        />
-        <Field
-          label={t.password}
-          type="password"
-          hint={t.passwordHint}
-          value={form.password}
-          onChange={set('password')}
-          error={errors.password}
-          autoComplete="new-password"
-        />
-        {serverError && (
-          <p role="alert" className="form-error">
-            {serverError}
-          </p>
-        )}
+        {serverError && <Alert>{serverError}</Alert>}
+        <fieldset className="form-section">
+          <legend>{t.companySection}</legend>
+          <Field
+            label={t.companyName}
+            placeholder={t.companyPlaceholder}
+            value={form.companyName}
+            onChange={set('companyName')}
+            error={errors.companyName}
+            autoComplete="organization"
+            autoFocus
+          />
+          <Field
+            label={t.matriculeFiscal}
+            placeholder={t.matriculePlaceholder}
+            hint={t.matriculeHint}
+            value={form.matriculeFiscal}
+            onChange={set('matriculeFiscal')}
+            error={errors.matriculeFiscal}
+            spellCheck={false}
+          />
+        </fieldset>
+        <fieldset className="form-section">
+          <legend>{t.accountSection}</legend>
+          <Field
+            label={t.fullName}
+            optionalLabel={t.optional}
+            value={form.fullName}
+            onChange={set('fullName')}
+            error={errors.fullName}
+            autoComplete="name"
+          />
+          <Field
+            label={t.email}
+            type="email"
+            value={form.email}
+            onChange={set('email')}
+            error={errors.email}
+            autoComplete="email"
+          />
+          <PasswordField
+            label={t.password}
+            hint={t.passwordHint}
+            value={form.password}
+            onChange={set('password')}
+            error={errors.password}
+            autoComplete="new-password"
+            showStrength
+          />
+        </fieldset>
         <button type="submit" className="button-primary" disabled={signup.isPending}>
+          {signup.isPending && <span className="spinner" aria-hidden="true" />}
           {signup.isPending ? t.submitting : t.submit}
         </button>
       </form>

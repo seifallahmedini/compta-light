@@ -16,7 +16,7 @@ export function Field({ label, hint, error, optionalLabel, ...input }: FieldProp
     <div className="field">
       <label htmlFor={id}>
         {label}
-        {optionalLabel && <span className="field-optional"> ({optionalLabel})</span>}
+        {optionalLabel && <span className="field-optional"> {optionalLabel}</span>}
       </label>
       <input
         id={id}

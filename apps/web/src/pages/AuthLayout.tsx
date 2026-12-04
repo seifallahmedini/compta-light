@@ -4,7 +4,7 @@ import { LedgerSample } from '../components/LedgerSample';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { fr } from '../i18n/fr';
 
-/** Sign-in and sign-up: the ledger on the left says what the product does; the form sits on the right. */
+/** Sign-in and sign-up: the form on the left, what the product does on the right. */
 export function AuthLayout({
   title,
   intro,
@@ -16,22 +16,27 @@ export function AuthLayout({
 }) {
   return (
     <div className="auth">
-      <ThemeSwitch className="auth-theme" />
-      <aside className="auth-ledger">
-        <p className="auth-brand">
-          <BrandMark />
-          {fr.app.name}
-        </p>
-        <p className="auth-pitch">{fr.auth.pitch}</p>
-        <LedgerSample />
-      </aside>
-      <main className="auth-form">
-        <div className="auth-form-inner">
+      <main className="auth-main">
+        <header className="auth-header">
+          <span className="brand">
+            <BrandMark />
+            {fr.app.name}
+          </span>
+          <ThemeSwitch />
+        </header>
+        <div className="auth-form">
           <h1>{title}</h1>
           <p className="auth-intro">{intro}</p>
           {children}
         </div>
       </main>
+      <aside className="auth-aside">
+        <div className="auth-aside-inner">
+          <p className="auth-aside-title">{fr.auth.asideTitle}</p>
+          <p className="auth-aside-text">{fr.auth.asideText}</p>
+          <LedgerSample />
+        </div>
+      </aside>
     </div>
   );
 }
