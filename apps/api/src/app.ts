@@ -15,6 +15,7 @@ import rateLimit from '@fastify/rate-limit';
 import { accountsRoutes } from './modules/accounts/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { companyRoutes } from './modules/company/routes.js';
+import { periodsRoutes } from './modules/periods/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
 import { testSupportRoutes } from './routes/testSupport.js';
@@ -75,6 +76,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(authRoutes);
   await app.register(companyRoutes);
   await app.register(accountsRoutes);
+  await app.register(periodsRoutes);
   if (config.NODE_ENV === 'test') await app.register(testSupportRoutes);
 
   return app;

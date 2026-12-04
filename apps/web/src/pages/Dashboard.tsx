@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { api } from '../api/client';
 import { useMe } from '../auth/useMe';
 import { Icon } from '../components/Icon';
 import { fr } from '../i18n/fr';
 import { MONTHLY_DUE_DAY, monthName, monthlyDeadline } from '../lib/deadline';
+import { fetchFiscalYears, fiscalYearsQueryKey } from './fiscal/queries';
 
 interface Company {
   id: string;
@@ -48,7 +50,12 @@ export function Dashboard() {
   const today = new Date();
   const deadline = monthlyDeadline(today);
   const urgent = deadline.daysLeft <= 5;
-  const steps = t.setup;
+  const fiscalYears = useQuery({ queryKey: fiscalYearsQueryKey, queryFn: fetchFiscalYears });
+  const hasFiscalYear = (fiscalYears.data?.length ?? 0) > 0;
+  const steps = t.setup.map((step, i) => ({
+    ...step,
+    done: step.done || (i === 1 && hasFiscalYear),
+  }));
   const doneCount = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
   const firstName = me?.user.fullName?.split(' ')[0];
@@ -97,7 +104,14 @@ export function Dashboard() {
                       </span>
                     </p>
                     {state !== 'later' && <p className="step-text">{step.text}</p>}
-                    {state === 'next' && <p className="step-soon">{t.availableSoon}</p>}
+                    {state === 'next' &&
+                      ('href' in step && step.href ? (
+                        <Link className="step-action" to={step.href}>
+                          {step.action}
+                        </Link>
+                      ) : (
+                        <p className="step-soon">{t.availableSoon}</p>
+                      ))}
                   </div>
                   {state === 'done' && <span className="step-tag">{t.done}</span>}
                   {state === 'next' && <span className="step-tag step-tag-next">{t.nextStep}</span>}

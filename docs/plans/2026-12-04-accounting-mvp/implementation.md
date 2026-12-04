@@ -94,7 +94,7 @@ e2e             Playwright
 - Change: `GET /accounts` (tree, search), `POST /accounts` (sub-account under an existing parent), `PATCH /accounts/:id` (label, archive if unused), `GET/PUT /settings/system-accounts`; tree view with search and add-sub-account dialog.
 - Tests: I-011-01..05, W-011-01..02
 
-### Step 12: Fiscal years and periods
+### Step 12: Fiscal years and periods ✅
 
 - Files: `packages/domain/src/periods.ts`, `db/schema/periods.ts`, `drizzle/0003_periods.sql`, `modules/periods/*`, `apps/web/src/pages/Settings/FiscalYears.tsx`
 - Change: `POST /fiscal-years {year}` creates the FY + 12 monthly periods (`open`); no overlapping years; `findPeriod(date)`.

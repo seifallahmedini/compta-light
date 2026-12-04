@@ -29,6 +29,11 @@
 - Added tests beyond the spec: atomic sign-up rollback, session token stored only as a hash, cross-tenant insert blocked, `app_user` can't read `users`, post-login redirect regression (web).
 - No `test-writer` subagent exists in this environment, so tests were written first by the main agent, step by step.
 
+- **Step 10:** 16 system roles instead of the 9 in the plan (default revenue and expense, TVA on fixed assets, TVA credit and payable, timbre on both sides, cash). The chart seed runs inside the sign-up transaction, so a company never exists without its chart. The seed is still `sce-chart.draft.csv`, pending the accountant's review; a trigger guarantees every role points to a postable, non-archived account of the same company.
+- **Step 11:** creating a sub-account under a system account (e.g. 53211 BIAT under 5321 Banque) moves the role to the new sub-account instead of refusing, because that is the most common case. Search and class filtering happen in the browser (601 rows). The "parent has entry lines" check is deferred to step 14, when entry lines exist.
+- **Step 12:** the dashboard's setup checklist now reads real data: step 2 ticks itself once a fiscal year exists, and the next step links to its screen.
+- **UI passes:** five visual iterations with the user (see `docs/design.md`); the current direction is "clear ledger" with light and dark themes.
+
 ## Design decisions
 
 - `docs/design.md` created at step 7 (ledger-book direction: ruled rows, double rule under final totals, ink blue, red ink for problems, olive for balanced). Olive darkened to `#4E6E31` to pass AA on the sidebar background.
@@ -36,9 +41,9 @@
 
 ## Known issues or follow-ups
 
-- **Blocked on open question 2:** step 10 needs the SCE chart source and the account numbers for TVA collectée, TVA déductible, RS and timbre.
+- **Open question 2:** the NC 01 draft chart is seeded, but the accountant still has to confirm the "Comptes clés" (shared sheet). Changing a default later is a settings change per company.
 - Open questions 3–5 block steps 20, 23 and 26.
 
 ## Test results
 
-Unit + integration + web: 55 passed. E2E: 2 passed (2 screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 97 passed. E2E: 2 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

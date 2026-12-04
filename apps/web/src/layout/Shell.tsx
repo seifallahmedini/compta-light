@@ -12,6 +12,7 @@ import { UserMenu } from './UserMenu';
 const NAV: { to: string; label: string; end?: boolean; icon: IconName }[] = [
   { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
   { to: '/plan-comptable', label: fr.nav.chart, icon: 'book' },
+  { to: '/exercices', label: fr.nav.fiscalYears, icon: 'calendar' },
 ];
 
 export function Shell() {

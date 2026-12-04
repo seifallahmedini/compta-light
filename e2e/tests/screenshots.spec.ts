@@ -36,6 +36,22 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.keyboard.press('Escape');
     await page.getByRole('tab', { name: 'Comptes de l’application' }).click();
     await page.screenshot({ path: `${dir}/chart-system-${scheme}.png` });
+    await page.getByRole('link', { name: 'Exercices' }).click();
+    await page.getByText('Aucun exercice ouvert').waitFor();
+    await page.screenshot({ path: `${dir}/fiscal-empty-${scheme}.png` });
+    await page
+      .getByRole('button', { name: /Ouvrir l’exercice/ })
+      .first()
+      .click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /Ouvrir l’exercice/ })
+      .click();
+    await page.getByRole('heading', { name: /^Exercice / }).waitFor();
+    await page.screenshot({ path: `${dir}/fiscal-${scheme}.png` });
+    await page.getByRole('link', { name: 'Tableau de bord' }).click();
+    await page.getByRole('link', { name: 'Voir le plan comptable' }).waitFor();
+    await page.screenshot({ path: `${dir}/dashboard-step2-${scheme}.png` });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: `${dir}/dashboard-mobile-${scheme}.png` });
   });
