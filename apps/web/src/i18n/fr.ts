@@ -43,6 +43,16 @@ export const fr = {
   dashboard: {
     title: 'Tableau de bord',
     roles: { owner: 'Gérant', accountant: 'Expert-comptable' },
+    greeting: (name: string) => `Bonjour ${name}`,
+    kpiDeclaration: 'Prochaine déclaration TVA',
+    kpiDeclarationSub: (month: string, date: string) => `${month}, avant le ${date}`,
+    kpiDays: (n: number) => (n === 0 ? 'Aujourd’hui' : n === 1 ? '1 jour' : `${n} jours`),
+    kpiSetup: 'Mise en route',
+    kpiSetupSub: (done: number, total: number) =>
+      `${done} étape sur ${total} terminée${done > 1 ? 's' : ''}`,
+    kpiYear: 'Exercice comptable',
+    kpiYearValue: 'À ouvrir',
+    kpiYearSub: 'Aucun exercice ouvert pour l’instant.',
     deadlineTitle: (month: string, year: number) => `Déclaration de ${month} ${year}`,
     deadlineDue: (date: string) => `À déposer au plus tard le ${date}.`,
     daysLeft: (n: number) =>
