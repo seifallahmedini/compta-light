@@ -12,6 +12,7 @@ import { registerErrorHandling } from './plugins/errors.js';
 import { registerTenantContext } from './plugins/tenant.js';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
+import { accountsRoutes } from './modules/accounts/routes.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { companyRoutes } from './modules/company/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
@@ -73,6 +74,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(healthRoutes);
   await app.register(authRoutes);
   await app.register(companyRoutes);
+  await app.register(accountsRoutes);
   if (config.NODE_ENV === 'test') await app.register(testSupportRoutes);
 
   return app;

@@ -5,6 +5,7 @@ import {
   normalBalance,
   parentOf,
   validateAccountCode,
+  validateChildCode,
 } from './accounts.js';
 
 describe('SCE account codes', () => {
@@ -43,5 +44,15 @@ describe('SCE account codes', () => {
     expect(normalBalance('21')).toBe('debit');
     expect(normalBalance('101')).toBe('credit');
     expect(normalBalance('532')).toBe('debit');
+  });
+});
+
+describe('sub-account codes', () => {
+  it('must extend the parent code', () => {
+    expect(validateChildCode('5321', '53211')).toBeNull();
+    expect(validateChildCode('5321', '532101')).toBeNull();
+    expect(validateChildCode('5321', '5321')).toBe('NOT_UNDER_PARENT');
+    expect(validateChildCode('5321', '5331')).toBe('NOT_UNDER_PARENT');
+    expect(validateChildCode('5321', '5321A')).toBe('NOT_DIGITS');
   });
 });

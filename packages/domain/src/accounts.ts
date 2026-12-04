@@ -42,3 +42,13 @@ export function normalBalance(code: string): BalanceSide {
   const cls = accountClass(code);
   return cls === 1 || cls === 7 ? 'credit' : 'debit';
 }
+
+export type ChildCodeError = AccountCodeError | 'NOT_UNDER_PARENT';
+
+/** A sub-account's code extends its parent's code with one or more digits, e.g. 5321 → 53211. */
+export function validateChildCode(parentCode: string, code: string): ChildCodeError | null {
+  const error = validateAccountCode(code);
+  if (error) return error;
+  if (!code.startsWith(parentCode) || code.length <= parentCode.length) return 'NOT_UNDER_PARENT';
+  return null;
+}

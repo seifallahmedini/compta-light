@@ -10,6 +10,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import type { SystemAccountRole } from '@compta/domain';
 import { tenants } from './core.js';
 
 /** The company's chart of accounts (SCE / NC 01). Only postable (leaf) accounts take entry lines. */
@@ -42,7 +43,7 @@ export const systemAccounts = pgTable(
     tenantId: uuid('tenant_id')
       .notNull()
       .references(() => tenants.id, { onDelete: 'cascade' }),
-    role: text('role').notNull(),
+    role: text('role').$type<SystemAccountRole>().notNull(),
     accountId: uuid('account_id')
       .notNull()
       .references(() => accounts.id),

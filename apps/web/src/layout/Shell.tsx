@@ -11,6 +11,7 @@ import { UserMenu } from './UserMenu';
 /** Only features that exist are listed (see docs/design.md). Later steps add entries here. */
 const NAV: { to: string; label: string; end?: boolean; icon: IconName }[] = [
   { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
+  { to: '/plan-comptable', label: fr.nav.chart, icon: 'book' },
 ];
 
 export function Shell() {

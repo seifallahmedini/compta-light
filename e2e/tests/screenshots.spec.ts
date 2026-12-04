@@ -27,6 +27,15 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: 'Mon compte' }).click();
     await page.screenshot({ path: `${dir}/user-menu-${scheme}.png` });
     await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole('link', { name: 'Plan comptable' }).click();
+    await page.getByRole('table').waitFor();
+    await page.screenshot({ path: `${dir}/chart-${scheme}.png` });
+    await page.getByRole('button', { name: 'Ajouter un sous-compte (5321)' }).click();
+    await page.screenshot({ path: `${dir}/chart-dialog-${scheme}.png` });
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Comptes de l’application' }).click();
+    await page.screenshot({ path: `${dir}/chart-system-${scheme}.png` });
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: `${dir}/dashboard-mobile-${scheme}.png` });
   });

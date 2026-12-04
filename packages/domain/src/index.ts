@@ -2,3 +2,4 @@ export * from './money.js';
 export * from './accounts.js';
 export * from './schemas/auth.js';
 export * from './systemAccounts.js';
+export * from './schemas/accounts.js';

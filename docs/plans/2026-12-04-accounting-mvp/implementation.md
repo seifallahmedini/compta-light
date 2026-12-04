@@ -88,7 +88,7 @@ e2e             Playwright
 - Verify: sign-up then count accounts; mapping complete.
 - Tests: I-010-01..04
 
-### Step 11: Accounts API + UI
+### Step 11: Accounts API + UI ✅
 
 - Files: `modules/accounts/*`, `apps/web/src/pages/ChartOfAccounts.tsx`
 - Change: `GET /accounts` (tree, search), `POST /accounts` (sub-account under an existing parent), `PATCH /accounts/:id` (label, archive if unused), `GET/PUT /settings/system-accounts`; tree view with search and add-sub-account dialog.
