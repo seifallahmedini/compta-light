@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { Account, SystemAccountRole } from '@compta/domain';
 import { api } from '../../api/client';
 import { Icon } from '../../components/Icon';
+import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { accountsQueryKey, fetchSystemAccounts, systemAccountsQueryKey } from './queries';
 
@@ -28,6 +29,7 @@ const ORDER: SystemAccountRole[] = [
 export function SystemAccountsTab({ accounts }: { accounts: Account[] }) {
   const t = fr.chart;
   const queryClient = useQueryClient();
+  const toast = useToast();
   const system = useQuery({ queryKey: systemAccountsQueryKey, queryFn: fetchSystemAccounts });
   const [saved, setSaved] = useState<SystemAccountRole | null>(null);
   const [error, setError] = useState<{ role: SystemAccountRole; message: string } | null>(null);
@@ -44,6 +46,7 @@ export function SystemAccountsTab({ accounts }: { accounts: Account[] }) {
       await queryClient.invalidateQueries({ queryKey: systemAccountsQueryKey });
       await queryClient.invalidateQueries({ queryKey: accountsQueryKey });
       setSaved(role);
+      toast(t.savedRole(t.roles[role]!));
     },
     onError: (e, { role }) => setError({ role, message: e.message }),
   });

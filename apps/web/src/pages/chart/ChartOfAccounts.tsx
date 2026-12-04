@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { fr } from '../../i18n/fr';
 import { AccountsTab } from './AccountsTab';
 import { accountsQueryKey, fetchAccounts } from './queries';
@@ -9,7 +9,10 @@ type Tab = 'accounts' | 'system';
 
 export function ChartOfAccounts() {
   const t = fr.chart;
-  const [tab, setTab] = useState<Tab>('accounts');
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get('onglet') === 'application' ? 'system' : 'accounts';
+  const setTab = (next: Tab) => setParams(next === 'system' ? { onglet: 'application' } : {});
+  const focusCode = params.get('compte');
   const accounts = useQuery({ queryKey: accountsQueryKey, queryFn: fetchAccounts });
   const list = accounts.data ?? [];
 
@@ -45,7 +48,7 @@ export function ChartOfAccounts() {
         {accounts.isPending ? (
           <p className="loading" aria-busy="true" />
         ) : tab === 'accounts' ? (
-          <AccountsTab accounts={list} />
+          <AccountsTab accounts={list} focusCode={focusCode} />
         ) : (
           <SystemAccountsTab accounts={list} />
         )}

@@ -1,6 +1,6 @@
 # Design direction: Compta-light
 
-_Fifth pass (2026-12-04), after user feedback that the earlier looks (ruled paper, navy frame, dark glass, ClearCompany coral on cream) didn't look good. The user allowed colour changes and asked for better UX. Every later UI step reads this first and stays consistent with it._
+_Sixth pass (2026-12-04): new type pairing and UX tools (command bar, toasts, collapsible chart). Fifth pass (2026-12-04), after user feedback that the earlier looks (ruled paper, navy frame, dark glass, ClearCompany coral on cream) didn't look good. The user allowed colour changes and asked for better UX. Every later UI step reads this first and stays consistent with it._
 
 ## Subject, audience, job
 
@@ -14,7 +14,10 @@ The previous passes leaned on effects (glass, glows, gradient halos, big calenda
 
 - **Solid surfaces and crisp 1px lines**, with soft shadows only where something sits above the page (cards slightly, menus and the ledger sample more). No glass, no glow, no gradients.
 - **One confident blue** for action and "where you are" (primary button, current nav item, next step, progress, today). **Coral is reserved for the TVA due date**: one small, meaningful touch of the ClearCompany coral.
-- **Geist** for everything: modern, very legible at small sizes, with tabular figures for amounts.
+- **Type pairing** (sixth pass):
+  - **Instrument Sans** (variable) for the interface and tables: slightly narrow, crisp at 13–15px, with true tabular figures and full French coverage. It fits more of a 601-row chart on screen than Geist did.
+  - **Bricolage Grotesque** (variable, optical sizes) for page titles, the brand, modal and empty-state titles, the TVA countdown and the class rows of the chart. Its slightly ink-trapped, characterful shapes give the app a voice without decoration; titles use tight tracking (-0.025 to -0.04em).
+  - Both were checked for the `tnum` feature, so amounts and account codes align in columns.
 - **Accounting conventions:** amounts right-aligned with tabular figures; a final total sits on a double rule; "Équilibrée" in green.
 - **Density with air:** a 13–15px UI scale, generous card padding, a 1200px content width.
 
@@ -62,6 +65,13 @@ Contrast (checked): all text tokens pass AA on their backgrounds in both themes 
 - **Top bar:** the account menu (avatar initials, name) holding email, role, theme and sign-out. On phones it joins the header row next to the Menu button.
 - **Dashboard:** the setup checklist (left, wider) highlights the **next step** with its explanation; the TVA card shows days left, the due month as a track (today and the 28th), and the exact due date; a company facts card.
 - **Sign-in / sign-up:** split screen. The form is on the left (theme switch in the header); on the right, on a subtle fill, a short promise and a real balanced entry as the product preview.
+
+## Navigation and feedback (sixth pass)
+
+- **Sidebar groups:** "Pilotage" (dashboard) and "Comptabilité" (plan comptable, exercices); later steps add "Fiscalité" and "Paramètres".
+- **Command bar** (top bar button, or Ctrl K / ⌘ K anywhere): jump to a page, an account (by number, label, parent label or application role, so "banque" finds 5321), or run an action (open a fiscal year, change theme). Arrow keys move, Enter opens, Escape closes. Deep links: `/plan-comptable?compte=5321` opens the account's branch and highlights it; `/plan-comptable?onglet=application`; `/exercices?ouvrir=1`.
+- **Toasts** (bottom right, polite live region) confirm actions with the same verb as the button ("Créer le compte" → "Compte 6061 créé."). Success toasts leave after 4.5s; errors stay until closed.
+- **Chart of accounts as a tree:** two-digit accounts open by default (about 320 rows instead of 601); chevrons expand and collapse; "Tout déplier / Tout replier"; a search shows matches with their ancestors; class rows are tinted and set in the display face.
 
 ## UX rules
 

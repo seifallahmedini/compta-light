@@ -42,23 +42,28 @@ function render(onPost?: (body: unknown) => { status: number; body?: unknown }) 
 }
 
 describe('Chart of accounts', () => {
-  it('W-011-01 renders the chart and filters by search and class', async () => {
+  it('W-011-01 renders the chart as a tree, expands branches and filters', async () => {
     render();
     expect(await screen.findByRole('heading', { name: 'Plan comptable' })).toBeInTheDocument();
     const table = await screen.findByRole('table');
-    expect(within(table).getAllByRole('row')).toHaveLength(ACCOUNTS.length + 1);
-    expect(within(table).getByText('Clients', { selector: 'td' })).toBeInTheDocument();
-    expect(within(table).getAllByText('Clients', { selector: '.tag' })).toHaveLength(1);
+    // Two-digit accounts open by default: 41, 411, 60, 606, 70, 705 (4111 is inside 411).
+    expect(within(table).getAllByRole('row')).toHaveLength(7);
+    expect(within(table).queryByText('4111')).toBeNull();
 
     const user = userEvent.setup();
+    await user.click(within(table).getByRole('button', { name: 'Déplier 411' }));
+    expect(within(table).getByText('4111')).toBeInTheDocument();
+    expect(within(table).getByText('Clients', { selector: '.tag' })).toBeInTheDocument();
+
     await user.type(screen.getByRole('searchbox'), 'etudes');
-    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getAllByRole('row')).toHaveLength(3); // 70 (ancestor) + 705
     expect(within(table).getByText('705')).toBeInTheDocument();
 
     await user.clear(screen.getByRole('searchbox'));
     await user.click(screen.getByRole('button', { name: 'Classe 6, Charges' }));
     expect(within(table).getAllByRole('row')).toHaveLength(3);
-    expect(screen.getByText('2 comptes sur 7')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tout replier' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
   });
 
   it('W-011-02 the add dialog checks that the code extends the parent', async () => {

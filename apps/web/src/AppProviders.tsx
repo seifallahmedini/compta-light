@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { UNAUTHORIZED_EVENT } from './api/client';
 import { meQueryKey } from './auth/useMe';
+import { ToastProvider } from './components/toast/Toasts';
 
 function UnauthorizedListener({ queryClient }: { queryClient: QueryClient }) {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export function AppProviders({
   return (
     <QueryClientProvider client={queryClient}>
       <UnauthorizedListener queryClient={queryClient} />
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </QueryClientProvider>
   );
 }

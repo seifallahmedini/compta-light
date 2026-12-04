@@ -31,6 +31,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('link', { name: 'Plan comptable' }).click();
     await page.getByRole('table').waitFor();
     await page.screenshot({ path: `${dir}/chart-${scheme}.png` });
+    await page.goto('/plan-comptable?compte=5321');
     await page.getByRole('button', { name: 'Ajouter un sous-compte (5321)' }).click();
     await page.screenshot({ path: `${dir}/chart-dialog-${scheme}.png` });
     await page.keyboard.press('Escape');
@@ -52,6 +53,11 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('link', { name: 'Tableau de bord' }).click();
     await page.getByRole('link', { name: 'Voir le plan comptable' }).waitFor();
     await page.screenshot({ path: `${dir}/dashboard-step2-${scheme}.png` });
+    await page.keyboard.press('Control+k');
+    await page.getByRole('combobox').fill('banque');
+    await page.getByRole('option').first().waitFor();
+    await page.screenshot({ path: `${dir}/palette-${scheme}.png` });
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 390, height: 800 });
     await page.screenshot({ path: `${dir}/dashboard-mobile-${scheme}.png` });
   });

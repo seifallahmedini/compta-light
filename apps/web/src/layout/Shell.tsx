@@ -1,25 +1,47 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { meQueryKey, useMe } from '../auth/useMe';
 import { BrandMark } from '../components/BrandMark';
 import { Icon, type IconName } from '../components/Icon';
+import { CommandPalette, usePaletteShortcut } from '../components/palette/CommandPalette';
 import { fr } from '../i18n/fr';
 import { UserMenu } from './UserMenu';
 
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+  icon: IconName;
+}
+
 /** Only features that exist are listed (see docs/design.md). Later steps add entries here. */
-const NAV: { to: string; label: string; end?: boolean; icon: IconName }[] = [
-  { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
-  { to: '/plan-comptable', label: fr.nav.chart, icon: 'book' },
-  { to: '/exercices', label: fr.nav.fiscalYears, icon: 'calendar' },
+const NAV: { label: string; items: NavItem[] }[] = [
+  {
+    label: fr.nav.groupOverview,
+    items: [{ to: '/', label: fr.nav.dashboard, end: true, icon: 'home' }],
+  },
+  {
+    label: fr.nav.groupBooks,
+    items: [
+      { to: '/plan-comptable', label: fr.nav.chart, icon: 'book' },
+      { to: '/exercices', label: fr.nav.fiscalYears, icon: 'calendar' },
+    ],
+  },
 ];
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function Shell() {
   const me = useMe().data;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+  usePaletteShortcut(openPalette);
 
   const logout = useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
@@ -60,21 +82,31 @@ export function Shell() {
             </span>
           </div>
           <nav aria-label={fr.nav.label}>
-            <ul>
-              {NAV.map((item) => (
-                <li key={item.to}>
-                  <NavLink to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>
-                    <Icon name={item.icon} size={18} />
-                    {item.label}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
+            {NAV.map((group) => (
+              <div key={group.label} className="nav-group">
+                <p className="nav-group-label">{group.label}</p>
+                <ul>
+                  {group.items.map((item) => (
+                    <li key={item.to}>
+                      <NavLink to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>
+                        <Icon name={item.icon} size={18} />
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
         </div>
       </aside>
       <div className="workspace">
         <header className="topbar">
+          <button type="button" className="palette-trigger" onClick={openPalette}>
+            <Icon name="search" size={16} />
+            <span className="palette-trigger-text">{fr.palette.trigger}</span>
+            <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
+          </button>
           <span className="topbar-spacer" />
           {me && <UserMenu me={me} onLogout={() => logout.mutate()} />}
         </header>
@@ -82,6 +114,7 @@ export function Shell() {
           <Outlet />
         </main>
       </div>
+      <CommandPalette open={paletteOpen} onClose={closePalette} />
     </div>
   );
 }

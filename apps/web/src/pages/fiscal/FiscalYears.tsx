@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { useToast } from '../../components/toast/Toasts';
 import { Icon } from '../../components/Icon';
 import { fr } from '../../i18n/fr';
 import { OpenYearDialog } from './OpenYearDialog';
@@ -8,8 +10,16 @@ import { fetchFiscalYears, fiscalYearsQueryKey, suggestedYear } from './queries'
 export function FiscalYears() {
   const t = fr.fiscal;
   const years = useQuery({ queryKey: fiscalYearsQueryKey, queryFn: fetchFiscalYears });
+  const [params, setParams] = useSearchParams();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const toast = useToast();
+  // The command bar's "Ouvrir un exercice" arrives with ?ouvrir=1.
+  useEffect(() => {
+    if (params.get('ouvrir') === '1') {
+      setDialogOpen(true);
+      setParams({}, { replace: true });
+    }
+  }, [params, setParams]);
   const list = years.data ?? [];
   const next = suggestedYear(list);
 
@@ -29,10 +39,6 @@ export function FiscalYears() {
         </div>
         {list.length > 0 && openButton}
       </header>
-
-      <p className="table-meta" aria-live="polite">
-        {notice}
-      </p>
 
       {years.isPending ? (
         <p className="loading" aria-busy="true" />
@@ -81,7 +87,7 @@ export function FiscalYears() {
           onClose={() => setDialogOpen(false)}
           onOpened={(fy) => {
             setDialogOpen(false);
-            setNotice(t.opened(fy.year));
+            toast(t.opened(fy.year));
           }}
         />
       )}
