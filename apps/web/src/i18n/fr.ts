@@ -1,8 +1,14 @@
 /** French UI strings. Accounting terms follow docs/design.md (Voice). */
 export const fr = {
   app: { name: 'Compta-light' },
+  auth: {
+    pitch:
+      'La comptabilité de votre société, tenue selon le système comptable tunisien, et votre déclaration de TVA prête chaque mois.',
+  },
   nav: {
     label: 'Navigation principale',
+    company: 'Société',
+    matricule: 'MF',
     dashboard: 'Tableau de bord',
     logout: 'Se déconnecter',
   },
@@ -36,12 +42,25 @@ export const fr = {
   },
   dashboard: {
     title: 'Tableau de bord',
-    company: 'Société',
-    matricule: 'Matricule fiscal',
-    role: 'Votre rôle',
     roles: { owner: 'Gérant', accountant: 'Expert-comptable' },
-    empty:
-      'Votre espace est prêt. Les écritures, le plan comptable et la TVA apparaîtront ici au fur et à mesure.',
+    deadlineTitle: (month: string, year: number) => `Déclaration de ${month} ${year}`,
+    deadlineDue: (date: string) => `À déposer au plus tard le ${date}.`,
+    daysLeft: (n: number) =>
+      n === 0 ? 'Dernier jour aujourd’hui' : n === 1 ? 'Il reste 1 jour' : `Il reste ${n} jours`,
+    calendarLabel: (month: string) => `Calendrier de ${month}`,
+    today: 'Aujourd’hui',
+    dueDay: 'Date limite',
+    setupTitle: 'Mise en route',
+    setupIntro: 'Les étapes pour tenir votre comptabilité ici.',
+    setup: [
+      { title: 'Créer l’espace de la société', done: true },
+      { title: 'Ouvrir l’exercice comptable', done: false },
+      { title: 'Vérifier le plan comptable', done: false },
+      { title: 'Saisir ou importer les premières écritures', done: false },
+      { title: 'Inviter votre expert-comptable', done: false },
+    ],
+    done: 'Fait',
+    upcoming: 'À venir',
   },
   errors: {
     generic: 'Une erreur est survenue. Réessayez dans un instant.',
