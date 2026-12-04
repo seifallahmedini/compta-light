@@ -9,9 +9,11 @@ import type pg from 'pg';
 import type { Config } from './config.js';
 import { createDb, type Db } from './db/client.js';
 import { registerErrorHandling } from './plugins/errors.js';
+import { registerTenantContext } from './plugins/tenant.js';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import { authRoutes } from './modules/auth/routes.js';
+import { companyRoutes } from './modules/company/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
 
@@ -65,9 +67,11 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(cookie, { secret: config.SESSION_SECRET });
   await app.register(rateLimit, { global: false });
   registerSessionHook(app);
+  registerTenantContext(app);
 
   await app.register(healthRoutes);
   await app.register(authRoutes);
+  await app.register(companyRoutes);
 
   return app;
 }
