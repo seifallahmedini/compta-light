@@ -77,7 +77,7 @@ Customer #1 is TitanCore SUARL's own books (dogfooding).
 ## Open questions
 
 1. **Main user:** confirm owner-first with the accountant invited (D14). If accountants are primary, we'd add a multi-client dashboard early.
-2. **SCE chart source:** which reference list do we seed (official plan comptable, or your accountant's list)? Which numbers do you use for TVA collectée, TVA déductible, RS and timbre?
+2. **SCE chart source:** _in progress._ A draft from the NC 01 nomenclature (601 accounts) is in `apps/api/src/seed/sce-chart.draft.csv`, with proposed system accounts (TVA collectée 436711, TVA déductible 43666, RS opérées 432, RS subies 4341, timbre facturé 437, arrondis 657). It is waiting for the accountant's review in the shared sheet.
 3. **RS rates:** which retenue rates and thresholds should the MVP support (e.g. fees, purchases ≥ threshold, rents)? Please confirm with your accountant. They will be seeded as data.
 4. **TEIF samples:** can you export 3–5 real supplier TEIF XML files from El Fatoora (anonymised if needed) to use as parser fixtures?
 5. **Bank CSV:** can you share a sample BIAT statement export (anonymised)?

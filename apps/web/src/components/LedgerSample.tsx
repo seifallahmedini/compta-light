@@ -4,8 +4,8 @@
  */
 const LINES = [
   { account: '411', label: 'Clients', debit: '1 190,000', credit: '' },
-  { account: '706', label: 'Prestations de services', debit: '', credit: '1 000,000' },
-  { account: '4366', label: 'TVA collectée 19 %', debit: '', credit: '190,000' },
+  { account: '705', label: 'Études et prestations de services', debit: '', credit: '1 000,000' },
+  { account: '43671', label: 'TVA collectée 19 %', debit: '', credit: '190,000' },
 ];
 
 export function LedgerSample() {
