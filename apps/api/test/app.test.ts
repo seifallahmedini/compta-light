@@ -17,7 +17,11 @@ beforeAll(async () => {
       cb();
     },
   });
-  app = await buildApp({ config: testConfig(t.url), pool: t.pool, logStream: stream });
+  app = await buildApp({
+    config: testConfig(t.url, { LOG_LEVEL: 'info' }),
+    pool: t.pool,
+    logStream: stream,
+  });
   app.post('/__probe', { schema: { body: z.object({ name: z.string().min(2) }) } }, async () => ({
     ok: true,
   }));

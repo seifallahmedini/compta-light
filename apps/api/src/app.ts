@@ -9,6 +9,10 @@ import type pg from 'pg';
 import type { Config } from './config.js';
 import { createDb, type Db } from './db/client.js';
 import { registerErrorHandling } from './plugins/errors.js';
+import cookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
+import { authRoutes } from './modules/auth/routes.js';
+import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
 
 declare module 'fastify' {
@@ -16,6 +20,8 @@ declare module 'fastify' {
     config: Config;
     pool: pg.Pool;
     db: Db;
+    /** Called inside sign-up after the tenant exists (seeds its chart of accounts, journals...). */
+    onTenantCreated: (tenantId: string) => Promise<void>;
   }
 }
 
@@ -53,8 +59,15 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   app.decorate('pool', pool);
   app.decorate('db', createDb(pool));
 
+  app.decorate('onTenantCreated', async (_tenantId: string) => {});
+
   registerErrorHandling(app);
+  await app.register(cookie, { secret: config.SESSION_SECRET });
+  await app.register(rateLimit, { global: false });
+  registerSessionHook(app);
+
   await app.register(healthRoutes);
+  await app.register(authRoutes);
 
   return app;
 }
