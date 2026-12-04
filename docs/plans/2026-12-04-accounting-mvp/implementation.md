@@ -15,56 +15,56 @@ e2e             Playwright
 
 ## Phase 0: Foundation
 
-### Step 1: Monorepo scaffold
+### Step 1: Monorepo scaffold ✅
 
 - Files: `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `.eslintrc.cjs`, `.prettierrc`, `.github/workflows/ci.yml`, empty `apps/api`, `apps/web`, `packages/domain`, `e2e`
 - Change: pnpm workspaces; strict TS (`strict`, `noUncheckedIndexedAccess`); ESLint + Prettier; CI runs lint, typecheck and test on PRs; root scripts `dev`, `test`, `test:e2e`.
 - Verify: `pnpm install && pnpm lint && pnpm typecheck` pass; CI green on an empty PR.
 - Tests: T-001
 
-### Step 2: `Money` value object
+### Step 2: `Money` value object ✅
 
 - Files: `packages/domain/src/money.ts`, `money.test.ts`, `packages/domain/eslint-rules/no-number-money.js`
 - Change: `Money` wraps `bigint` millimes; `fromString("1234.567")`, `toString()` (3 decimals), `add/sub/neg/isZero/compare`, `percentOf(rateBasisPoints)` with half-up rounding to the millime; formatting `1 234,567 DT`. Custom lint rule flags `number`-typed properties named `*amount*|*total*|*price*`.
 - Verify: unit tests.
 - Tests: U-002-01..09
 
-### Step 3: Database + Drizzle + test harness
+### Step 3: Database + Drizzle + test harness ✅
 
 - Files: `docker-compose.yml` (postgres:17), `apps/api/drizzle.config.ts`, `apps/api/src/db/schema/core.ts` (`tenants`, `users`, `memberships`, `sessions`), `apps/api/src/db/client.ts`, `apps/api/drizzle/0000_*.sql`, `apps/api/test/pg.ts` (Testcontainers helper: start PG, run migrations, return a client)
 - Change: pg driver type parser returns `numeric` as string; two DB roles (`app_owner` runs migrations, `app_user` is used at runtime with no BYPASSRLS).
 - Verify: `pnpm --filter api db:migrate` on docker; integration test connects and sees the tables.
 - Tests: I-003-01, I-003-02
 
-### Step 4: Fastify skeleton
+### Step 4: Fastify skeleton ✅
 
 - Files: `apps/api/src/app.ts`, `server.ts`, `config.ts` (Zod-validated env), `plugins/errors.ts`, `routes/health.ts`
 - Change: `buildApp()` factory (testable with `inject`); fastify-type-provider-zod; RFC 7807 error responses; pino logging with redaction of `password` and `cookie`; `GET /health` checks the DB.
 - Verify: `inject` tests.
 - Tests: I-004-01..03
 
-### Step 5: Auth: sign-up, login, logout, sessions
+### Step 5: Auth: sign-up, login, logout, sessions ✅
 
 - Files: `packages/domain/src/schemas/auth.ts`, `apps/api/src/modules/auth/{routes,service,repo}.ts`
 - Change: `POST /auth/signup` (company name, matricule fiscal, email, password) creates tenant + user + owner membership in one transaction; `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`. argon2id hashes; session row + httpOnly SameSite=Lax cookie; rate-limit login (@fastify/rate-limit).
 - Verify: integration tests.
 - Tests: U-005-01..03, I-005-01..07
 
-### Step 6: Tenant context + RLS
+### Step 6: Tenant context + RLS ✅
 
 - Files: `apps/api/src/plugins/tenant.ts`, `apps/api/drizzle/0001_rls.sql`, `apps/api/src/db/withTenant.ts`
 - Change: an `onRequest` hook resolves session → tenant; `withTenant(tenantId, fn)` opens a transaction and runs `set_config('app.tenant_id', $1, true)`; RLS `ENABLE` + `FORCE` on every tenant table with policy `tenant_id = current_setting('app.tenant_id')::uuid`. Convention: every new tenant table in later steps adds its policy in the same migration.
 - Verify: cross-tenant test suite.
 - Tests: I-006-01..04
 
-### Step 7: Web skeleton
+### Step 7: Web skeleton ✅
 
 - Files: `apps/web` (Vite React TS), `src/api/client.ts`, `src/routes/*` (TanStack Router or React Router), `src/pages/{Login,Signup,Dashboard}.tsx`, `vitest.config.ts`, `src/test/setup.ts`
 - Change: API client with cookie credentials and typed responses from the shared Zod schemas; auth guard; French UI strings in `src/i18n/fr.ts`; layout shell (sidebar: Écritures, Plan comptable, Imports, Rapports, TVA, Paramètres).
 - Verify: Vitest + RTL tests; manual run.
 - Tests: W-007-01..03
 
-### Step 8: Playwright harness
+### Step 8: Playwright harness ✅
 
 - Files: `e2e/playwright.config.ts`, `e2e/fixtures/tenant.ts`, `apps/api/src/routes/testSupport.ts` (enabled only when `NODE_ENV=test`), `e2e/tests/auth.spec.ts`
 - Change: `webServer` starts api + web against a docker PG; a fixture creates a fresh tenant per test through `POST /__test/tenants`; CI job for E2E with trace on failure.
@@ -75,7 +75,7 @@ e2e             Playwright
 
 ## Phase 1: Chart of accounts and periods
 
-### Step 9: Account rules (domain)
+### Step 9: Account rules (domain) ✅
 
 - Files: `packages/domain/src/accounts.ts` (+ test)
 - Change: `AccountCode` (digits only, 2–10 chars, class = first digit 1–7); `parentOf(code)`; `normalBalance(class)`; `isPostable` (leaf accounts only).
