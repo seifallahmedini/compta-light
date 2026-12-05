@@ -9,6 +9,7 @@ const me: Me = {
   tenant: { id: 't1', name: 'TitanCore SUARL', matriculeFiscal: 'X' },
   role: 'owner',
   memberships: [],
+  firm: null,
 };
 
 describe('UserMenu', () => {

@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { LoginInputSchema, MeSchema, SignupInputSchema } from '@compta/domain';
 import { AppError, conflict } from '../../errors.js';
 import { attemptLimiter } from './attempts.js';
+import { firmsRepo } from '../firms/repo.js';
 import { authRepo } from './repo.js';
 import { auth, requireAuth, SESSION_COOKIE, startSession } from './session.js';
 
@@ -102,6 +103,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
         tenant: { id: tenant!.id, name: tenant!.name, matriculeFiscal: tenant!.matriculeFiscal },
         role,
         memberships,
+        firm: await firmsRepo(app.db).membershipOf(userId),
       };
     },
   );

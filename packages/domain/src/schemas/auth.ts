@@ -36,5 +36,9 @@ export const MeSchema = z.object({
   memberships: z.array(
     z.object({ tenantId: z.string(), tenantName: z.string(), role: MemberRoleSchema }),
   ),
+  /** The user's accounting firm, if they belong to one. */
+  firm: z
+    .object({ id: z.string(), name: z.string(), role: z.enum(['admin', 'collaborator']) })
+    .nullable(),
 });
 export type Me = z.infer<typeof MeSchema>;

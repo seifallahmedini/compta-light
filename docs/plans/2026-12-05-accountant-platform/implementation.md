@@ -35,7 +35,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration test that `app_user` cannot read the firm tables; the tenancy suite passes.
 - Tests: I-411, I-412
 
-## Step 3: Create a firm, read my firm
+## Step 3: Create a firm, read my firm ✅
 
 - Files:
   - `apps/api/src/modules/firms/repo.ts`

@@ -34,4 +34,5 @@ export const me = {
   tenant: { id: 't1', name: 'TitanCore SUARL', matriculeFiscal: '1234567A/M/A/000' },
   role: 'owner',
   memberships: [{ tenantId: 't1', tenantName: 'TitanCore SUARL', role: 'owner' }],
+  firm: null,
 };
