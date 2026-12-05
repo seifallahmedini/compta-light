@@ -191,3 +191,71 @@ describe('report queries', () => {
     expect(tb.totals.debit).toBe('2975.000');
   });
 });
+
+describe('reports API', () => {
+  const get = (co: Co, url: string) =>
+    app.inject({ method: 'GET', url, headers: { cookie: co.cookie } });
+
+  it('I-018-01 ?format=csv returns an Excel-ready CSV file', async () => {
+    const { co } = await scenario();
+    const res = await get(co, '/reports/trial-balance?from=2027-01-01&to=2027-01-31&format=csv');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toMatch(/^text\/csv/);
+    expect(res.headers['content-disposition']).toBe(
+      'attachment; filename="balance_2027-01-01_2027-01-31.csv"',
+    );
+    const lines = res.body.split('\r\n');
+    expect(lines[0]).toBe(
+      '\uFEFFCompte;Libellé;Solde initial débit;Solde initial crédit;Mouvements débit;Mouvements crédit;Solde final débit;Solde final crédit',
+    );
+    expect(lines).toContain(
+      '4111;Clients - ventes de biens ou de prestations de services;;;1190,000;0,000;1190,000;',
+    );
+    expect(lines.at(-2)).toBe(';Total;0,000;0,000;1785,000;1785,000;1785,000;1785,000');
+  });
+
+  it('general ledger and journal CSVs carry their account or journal code in the file name', async () => {
+    const { co } = await scenario();
+    const gl = await get(
+      co,
+      `/reports/general-ledger?accountId=${co.account('4111')}&from=2027-01-01&to=2027-12-31&format=csv`,
+    );
+    expect(gl.headers['content-disposition']).toContain(
+      'grand-livre-4111_2027-01-01_2027-12-31.csv',
+    );
+    expect(gl.body.split('\r\n')[2]).toBe(
+      '10/01/2027;VT;VT-2027-0001;4111;Facture 1;1190,000;;1190,000',
+    );
+    const jl = await get(
+      co,
+      `/reports/journal?journalId=${co.journal('AC')}&from=2027-01-01&to=2027-12-31&format=csv`,
+    );
+    expect(jl.headers['content-disposition']).toContain('journal-AC_');
+    expect(jl.body).toContain('AC-2027-0001;20/01/2027;Fournitures;606;');
+  });
+
+  it('JSON by default; a bad range or an unknown account is refused', async () => {
+    const { co } = await scenario();
+    const tb = await get(co, '/reports/trial-balance?from=2027-01-01&to=2027-12-31');
+    expect(tb.json().totals.debit).toBe('2975.000');
+    const reversed = await get(co, '/reports/trial-balance?from=2027-02-01&to=2027-01-01');
+    expect(reversed.statusCode).toBe(400);
+    expect(reversed.json().code).toBe('INVALID_RANGE');
+    expect((await get(co, '/reports/trial-balance?from=2027-02-30&to=2027-03-01')).statusCode).toBe(
+      400,
+    );
+    const unknown = await get(
+      co,
+      '/reports/general-ledger?accountId=00000000-0000-0000-0000-000000000000&from=2027-01-01&to=2027-12-31',
+    );
+    expect(unknown.statusCode).toBe(404);
+  });
+
+  it('requires a session', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/reports/trial-balance?from=2027-01-01&to=2027-01-31',
+    });
+    expect(res.statusCode).toBe(401);
+  });
+});

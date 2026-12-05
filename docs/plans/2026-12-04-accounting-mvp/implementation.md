@@ -139,7 +139,7 @@ e2e             Playwright
 - Change: `trialBalance(from, to)`: opening balance (before `from`), movements, closing, per account, with class subtotals; `generalLedger(account, from, to)`: lines with running balance; `journalListing(journal, from, to)`. Posted entries only.
 - Tests: I-017-01..04
 
-### Step 18: Reports API + UI + CSV
+### Step 18: Reports API + UI + CSV ✅
 
 - Files: `modules/reports/routes.ts`, `apps/web/src/pages/Reports/*`, `packages/domain/src/csv.ts`
 - Change: endpoints for the 3 reports + `?format=csv` (`;` separator, `,` decimals, UTF-8 BOM for Excel FR); UI tables with period pickers and drill-down from balance to grand livre to entry.

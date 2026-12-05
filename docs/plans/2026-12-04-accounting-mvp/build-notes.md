@@ -44,6 +44,8 @@
 
 - **Step 17 (report queries):** opening balances count every posted movement before the period for balance sheet accounts (classes 1–5), but only movements since the start of the fiscal year for income and expense accounts (6–7), so a February balance shows January's revenue and a new year starts them at zero. Class subtotals add each column as displayed. A summary account's grand livre (e.g. 411) includes its sub-accounts. Journal listings follow number order, so an entry posted later with an earlier date comes after.
 
+- **Step 18 (reports UI):** three screens under "États": Balance générale, Grand livre, Journaux. The period (`?du=…&au=…`) lives in the URL, defaults to the fiscal year containing today and offers the year or any of its months in one pick. Drill-down: account code in the balance → its grand livre for the same period → the entry. The grand livre accepts a summary account (e.g. 411) and then shows each line's sub-account. Balances read "1 190,000 D / C". CSV export sits in each report's header; files use `;`, comma decimals, CRLF and a BOM so Excel FR opens them directly.
+
 ## Known issues or follow-ups
 
 - No year-end closing entries yet (résultat, à-nouveaux): the result of a closed year is not carried into class 1. Planned with year-end work after the MVP.
@@ -55,4 +57,4 @@
 
 ## Test results
 
-Unit + integration + web: 142 passed. E2E: 3 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 165 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

@@ -30,6 +30,14 @@ const NAV: { label: string; items: NavItem[] }[] = [
       { to: '/exercices', label: fr.nav.fiscalYears, icon: 'calendar' },
     ],
   },
+  {
+    label: fr.nav.groupReports,
+    items: [
+      { to: '/etats/balance', label: fr.nav.trialBalance, icon: 'scale' },
+      { to: '/etats/grand-livre', label: fr.nav.generalLedger, icon: 'ledger' },
+      { to: '/etats/journaux', label: fr.nav.journals, icon: 'list' },
+    ],
+  },
 ];
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);

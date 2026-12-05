@@ -3,6 +3,9 @@ import { RequireAuth } from './auth/RequireAuth';
 import { Shell } from './layout/Shell';
 import { ChartOfAccounts } from './pages/chart/ChartOfAccounts';
 import { Dashboard } from './pages/Dashboard';
+import { GeneralLedgerPage } from './pages/reports/GeneralLedgerPage';
+import { JournalPage } from './pages/reports/JournalPage';
+import { TrialBalancePage } from './pages/reports/TrialBalancePage';
 import { EntriesList } from './pages/entries/EntriesList';
 import { EntryPage, NewEntryPage } from './pages/entries/EntryPage';
 import { FiscalYears } from './pages/fiscal/FiscalYears';
@@ -25,6 +28,9 @@ export function AppRoutes() {
         <Route path="ecritures" element={<EntriesList />} />
         <Route path="ecritures/nouvelle" element={<NewEntryPage />} />
         <Route path="ecritures/:id" element={<EntryPage />} />
+        <Route path="etats/balance" element={<TrialBalancePage />} />
+        <Route path="etats/grand-livre" element={<GeneralLedgerPage />} />
+        <Route path="etats/journaux" element={<JournalPage />} />
         <Route path="plan-comptable" element={<ChartOfAccounts />} />
         <Route path="exercices" element={<FiscalYears />} />
       </Route>

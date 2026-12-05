@@ -17,3 +17,16 @@ export function todayIso(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+/** Like formatAmount, but blank for zero: report columns read better without rows of "0,000". */
+export function formatNonZero(value: string | null | undefined): string {
+  if (!value || Money.fromString(value).isZero()) return '';
+  return formatAmount(value);
+}
+
+/** A signed balance (debit positive) as accountants write it: "1 190,000 D", "250,000 C" or "0,000". */
+export function formatBalance(signed: string): string {
+  const m = Money.fromString(signed);
+  if (m.isZero()) return '0,000';
+  return `${formatAmount(m.abs().toString())} ${m.isPositive() ? 'D' : 'C'}`;
+}

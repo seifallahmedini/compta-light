@@ -113,3 +113,22 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.screenshot({ path: `${dir}/entries-list-${scheme}.png` });
   });
 }
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`reports (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const { seedLedger } = await import('../fixtures/ledger');
+    await seedLedger(page.request);
+    await page.goto('/etats/balance');
+    await page.getByText('Débit et crédit égaux').waitFor();
+    await page.screenshot({ path: `${dir}/report-balance-${scheme}.png`, fullPage: true });
+    await page.getByRole('link', { name: 'Ouvrir le grand livre du compte 4111' }).click();
+    await page.getByText(/^Solde au/).waitFor();
+    await page.screenshot({ path: `${dir}/report-ledger-${scheme}.png` });
+    await page.getByRole('link', { name: 'Journaux' }).click();
+    await page.getByRole('button', { name: 'VT' }).click();
+    await page.getByText('2 écritures').waitFor();
+    await page.screenshot({ path: `${dir}/report-journal-${scheme}.png` });
+  });
+}

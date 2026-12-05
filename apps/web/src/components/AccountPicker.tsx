@@ -10,6 +10,9 @@ interface AccountPickerProps {
   label: string;
   invalid?: boolean;
   autoFocus?: boolean;
+  /** Also offer summary accounts (reports); entry lines only take postable ones. */
+  includeSummary?: boolean;
+  placeholder?: string;
 }
 
 /**
@@ -23,6 +26,8 @@ export function AccountPicker({
   label,
   invalid,
   autoFocus,
+  includeSummary = false,
+  placeholder,
 }: AccountPickerProps) {
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -33,7 +38,7 @@ export function AccountPicker({
   const display = selected ? `${selected.code} ${selected.label}` : '';
 
   const options = useMemo(() => {
-    const postable = accounts.filter((a) => a.isPostable && !a.isArchived);
+    const postable = accounts.filter((a) => (includeSummary || a.isPostable) && !a.isArchived);
     const q = normalize((query ?? '').trim());
     if (!q) return postable.slice(0, 8);
     const words = q.split(/\s+/);
@@ -58,7 +63,9 @@ export function AccountPicker({
   const commitOnLeave = () => {
     if (query === null) return;
     const q = query.trim();
-    const exact = accounts.find((a) => a.code === q && a.isPostable && !a.isArchived);
+    const exact = accounts.find(
+      (a) => a.code === q && (includeSummary || a.isPostable) && !a.isArchived,
+    );
     if (exact) onChange(exact.id);
     else if (q === '') onChange(null);
     setQuery(null);
@@ -76,7 +83,7 @@ export function AccountPicker({
         aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
         aria-invalid={invalid || undefined}
         className="combo-input"
-        placeholder={fr.entries.accountPlaceholder}
+        placeholder={placeholder ?? fr.entries.accountPlaceholder}
         autoComplete="off"
         autoFocus={autoFocus}
         value={open ? query : display}
