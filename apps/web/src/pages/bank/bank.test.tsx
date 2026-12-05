@@ -137,6 +137,6 @@ describe('bank page', () => {
     );
     expect(await screen.findByText('2 opérations importées.')).toBeInTheDocument();
     expect(await screen.findByText('2 opérations à rapprocher')).toBeInTheDocument();
-    expect(await screen.findByText('À rapprocher')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Rapprocher' })).toBeInTheDocument();
   });
 });

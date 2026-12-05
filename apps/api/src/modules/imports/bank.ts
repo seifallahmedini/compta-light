@@ -1,7 +1,13 @@
 import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { BankStatementError, Money, parseBiatStatement, type BankStatement } from '@compta/domain';
-import { accounts, bankAccounts, bankLines, imports } from '../../db/schema/index.js';
+import {
+  accounts,
+  bankAccounts,
+  bankLines,
+  imports,
+  journalEntries,
+} from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { pdfTextItems } from './pdfText.js';
@@ -312,8 +318,12 @@ export async function listBankLines(tx: Tx, bankAccountId: string) {
       amount: bankLines.amount,
       status: bankLines.status,
       entryId: bankLines.entryId,
+      entryNumber: journalEntries.number,
+      amountTnd: bankLines.amountTnd,
+      rate: bankLines.rate,
     })
     .from(bankLines)
+    .leftJoin(journalEntries, eq(journalEntries.id, bankLines.entryId))
     .where(eq(bankLines.bankAccountId, bankAccountId))
     .orderBy(desc(bankLines.date), desc(bankLines.createdAt))
     .limit(1000);

@@ -189,7 +189,15 @@ export function parseBiatStatement(raw: TextItem[]): BankStatement {
             { line: text },
           );
         }
-        const inColumn = (col: Column) => row.filter((i) => i !== first && columnOf(i, c) === col);
+        // Cell text is left-aligned, so a short label can sit nearer the Date heading than its
+        // own: only a real date belongs to a date column, anything else is label text.
+        const cellColumn = (i: TextItem): Column => {
+          const col = columnOf(i, c);
+          if ((col === 'date' || col === 'valueDate') && !iso(i.str))
+            return col === 'date' ? 'label' : 'reference';
+          return col;
+        };
+        const inColumn = (col: Column) => row.filter((i) => i !== first && cellColumn(i) === col);
         const labelParts = inColumn('label');
         const refParts = inColumn('reference');
         const valueParts = inColumn('valueDate');

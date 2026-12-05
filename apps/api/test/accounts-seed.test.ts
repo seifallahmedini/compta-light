@@ -18,7 +18,7 @@ afterAll(async () => {
 });
 
 describe('chart of accounts seed', () => {
-  it('loads the NC 01 draft: 601 accounts, parents before children, 16 roles', () => {
+  it('loads the NC 01 draft: 601 accounts, parents before children, 20 roles', () => {
     const chart = loadChart();
     expect(chart).toHaveLength(601);
     const seen = new Set<string>();

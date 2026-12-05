@@ -68,6 +68,10 @@
 - **Step 26 (bank statements):** open question 5 answered with a real BIAT statement, which is a **PDF** (monthly "relevé de compte"), not a CSV, so the generic CSV mapper planned here is replaced by a BIAT PDF reader. `parseBiatStatement` (domain) works on positioned text: columns are located from the header words (text is assigned to the heading nearest its centre), touching text pieces are merged, wrapped labels are joined, balances are found by position (before the first operation / after the totals), and opening + operations must equal the printed closing balance or the statement is refused. The API reads the PDF with pdf.js (no eval, no fonts, 60 pages max, 5 MB). It was checked locally against the real statement; that file is never stored in the repo, and tests use made-up statements generated as PDFs with the same layout (`apps/api/test/biat-pdf.ts`, `e2e/fixtures/biat-*-synthetique.pdf`). New tables: `bank_accounts` (IBAN, currency, ledger account in class 5) and `bank_lines` (signed amount in the account's currency, status, dedupe key = date, amount, reference or label, occurrence). Upload → preview → confirm like TEIF; a first statement creates the bank account (with a shortcut to create the next free 532x sub-account); overlapping statements only add new operations; a statement that does not start at the previous closing balance is flagged. Bank lines can only change status and entry (evidence from the bank). "Banque" screen: drop bar, statement preview, account cards with balance and operations to reconcile, operations list.
 - The real account is in **USD**: lines stay in their currency; converting to dinars is decided in step 27 (matching).
 
+- **Step 27 (bank matching):** each unmatched bank line can be matched to open invoices (posted 411/401 lines not yet lettered), paired with a line of another bank account (transfer), assigned to any account (VAT split from TTC, fees default to 6278 + TVA 19 %), or ignored. Every booking is a BQ entry posted at once; "Annuler le rapprochement" reverses it and reopens the lines. Lettering lives in `letterings` / `lettering_lines` (migrations 0018/0019, RLS).
+- **FX defaults (not confirmed by the user, chosen to keep going):** the rate (dinars per unit) is typed per operation and prefilled with the last rate used on that account; pairing a transfer derives the exact rate; a foreign receipt settles a dinar invoice and the difference goes to 756 (gain) or 655 (loss); a currency sale is an internal transfer, paired or through 58. Rate and dinar value are stored on the bank line.
+- New system roles (16 → 20, backfilled for existing companies): EXCHANGE_GAIN 756, EXCHANGE_LOSS 655, INTERNAL_TRANSFER 58, BANK_FEES 6278 — to confirm with the accountant.
+
 ## Known issues or follow-ups
 
 - Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
@@ -85,4 +89,4 @@
 
 ## Test results
 
-Unit + integration + web: 255 passed. E2E: 7 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 275 passed. E2E: 8 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

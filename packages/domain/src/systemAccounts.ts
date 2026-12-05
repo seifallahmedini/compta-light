@@ -21,6 +21,10 @@ export const SYSTEM_ACCOUNT_ROLES = [
   'BANK_DEFAULT',
   'CASH',
   'ROUNDING',
+  'EXCHANGE_GAIN',
+  'EXCHANGE_LOSS',
+  'INTERNAL_TRANSFER',
+  'BANK_FEES',
 ] as const;
 
 export const SystemAccountRoleSchema = z.enum(SYSTEM_ACCOUNT_ROLES);

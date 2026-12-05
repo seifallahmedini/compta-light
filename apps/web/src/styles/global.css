@@ -3119,3 +3119,223 @@ a.tag:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Bank matching (step 27) ───────────────────────────────────────
+   Operations on the left, the open one's panel on the right: the
+   operation as the bank wrote it, then the three ways to book it. */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.section-head .section-title {
+  margin: 0;
+}
+.match-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+.bank-lines-table tr[data-open] td {
+  background: var(--primary-soft);
+}
+.status-cell {
+  white-space: nowrap;
+}
+.button-small {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-sm);
+}
+.match-panel {
+  position: sticky;
+  top: var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow-y: auto;
+}
+.match-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.match-head .side-title {
+  margin-bottom: var(--space-2);
+}
+.match-line-label {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.match-line-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.match-in,
+.match-out {
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.match-in {
+  color: var(--success);
+}
+.match-out {
+  color: var(--text);
+}
+.match-rate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: end;
+  padding: var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.match-rate .field-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.match-tnd {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.match-tnd strong {
+  font-size: var(--fs-base);
+}
+.match-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.match-body {
+  display: grid;
+  gap: var(--space-3);
+}
+.match-section {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-faint);
+}
+.match-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.match-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.match-item:hover {
+  border-color: var(--border-strong);
+}
+.match-item[data-selected] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.match-item input {
+  margin-top: 3px;
+  accent-color: var(--primary);
+}
+.match-item-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.match-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.match-item-title .muted {
+  font-weight: 400;
+}
+.match-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.match-item-meta .tag {
+  font-size: 0.68rem;
+}
+.match-item-amount {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.match-all summary {
+  cursor: pointer;
+  font-size: var(--fs-sm);
+  color: var(--primary-text);
+  margin-bottom: var(--space-2);
+}
+.match-all .field-like {
+  margin-bottom: var(--space-2);
+  min-height: 2.25rem;
+}
+.match-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--fs-sm);
+}
+.match-summary dt {
+  color: var(--text-muted);
+}
+.match-summary dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.match-summary .match-fx,
+.match-summary .match-mismatch {
+  grid-column: 1 / -1;
+  text-align: left;
+  font-weight: 500;
+}
+.match-fx {
+  color: var(--text-muted);
+}
+.match-mismatch {
+  color: var(--danger);
+}
+.match-submit {
+  width: 100%;
+  justify-content: center;
+}
+.match-foot {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 1100px) {
+  .match-layout {
+    grid-template-columns: 1fr;
+  }
+  .match-panel {
+    position: static;
+    max-height: none;
+  }
+}

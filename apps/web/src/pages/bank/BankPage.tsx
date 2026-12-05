@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type DragEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Money, type Account } from '@compta/domain';
 import { ApiError } from '../../api/client';
 import { AccountPicker } from '../../components/AccountPicker';
 import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
-import { formatCurrencyAmount, formatDate } from '../../lib/format';
+import { formatAmount, formatCurrencyAmount, formatDate } from '../../lib/format';
+import { MatchPanel } from './MatchPanel';
 import { AddAccountDialog } from '../chart/AddAccountDialog';
 import { accountsQueryKey, fetchAccounts } from '../chart/queries';
 import {
@@ -16,6 +17,7 @@ import {
   discardStatement,
   fetchBankAccounts,
   fetchBankLines,
+  unmatchLine,
   uploadStatement,
   type BankAccountRow,
   type BankPreview,
@@ -440,6 +442,10 @@ function StatementPreview({
 
 function BankLines({ account }: { account: BankAccountRow }) {
   const t = fr.bank;
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState<'todo' | 'all'>(account.unmatched ? 'todo' : 'all');
+  const [openId, setOpenId] = useState<string | null>(null);
   const lines = useQuery({
     queryKey: ['bank-lines', account.id],
     queryFn: () => fetchBankLines(account.id),
@@ -449,52 +455,124 @@ function BankLines({ account }: { account: BankAccountRow }) {
     matched: t.statusMatched,
     ignored: t.statusIgnored,
   };
+  const all = lines.data ?? [];
+  const shown = filter === 'todo' ? all.filter((l) => l.status === 'unmatched') : all;
+  const open = all.find((l) => l.id === openId) ?? null;
+  const undo = useMutation({
+    mutationFn: (id: string) => unmatchLine(id),
+    onSuccess: async () => {
+      await Promise.all(
+        [['bank-lines'], bankAccountsQueryKey, ['entries']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+      toast(fr.matching.undone);
+    },
+  });
+
   return (
     <section className="bank-section" aria-labelledby="bank-lines">
-      <h2 id="bank-lines" className="section-title">
-        {t.linesTitle(account.name)}
-      </h2>
-      {lines.data && lines.data.length === 0 ? (
-        <p className="muted">{t.noLines}</p>
-      ) : (
-        <div className="card table-card">
-          <table className="data-table bank-lines-table">
-            <thead>
-              <tr>
-                <th scope="col">{t.colDate}</th>
-                <th scope="col">{t.colLabel}</th>
-                <th scope="col">{t.colRef}</th>
-                <th scope="col" className="amount">
-                  {t.colDebit} ({account.currency})
-                </th>
-                <th scope="col" className="amount">
-                  {t.colCredit} ({account.currency})
-                </th>
-                <th scope="col">Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(lines.data ?? []).map((l) => {
-                const { debit, credit } = sides(l.amount);
-                return (
-                  <tr key={l.id}>
-                    <td className="num nowrap">{formatDate(l.date)}</td>
-                    <td>{l.label}</td>
-                    <td className="num muted">{l.reference}</td>
-                    <td className="amount num">{formatCurrencyAmount(debit, account.currency)}</td>
-                    <td className="amount num">{formatCurrencyAmount(credit, account.currency)}</td>
-                    <td>
-                      <span className={l.status === 'unmatched' ? 'tag tag-warn' : 'tag tag-quiet'}>
-                        {status[l.status]}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div className="section-head">
+        <h2 id="bank-lines" className="section-title">
+          {t.linesTitle(account.name)}
+        </h2>
+        <div className="chips" role="group" aria-label={t.linesTitle(account.name)}>
+          <button type="button" aria-pressed={filter === 'todo'} onClick={() => setFilter('todo')}>
+            {t.filterTodo} ({account.unmatched})
+          </button>
+          <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+            {t.filterAll}
+          </button>
         </div>
-      )}
+      </div>
+      <div className={open ? 'match-layout' : undefined}>
+        {lines.isSuccess && shown.length === 0 ? (
+          <p className="muted">{filter === 'todo' && all.length ? t.allDone : t.noLines}</p>
+        ) : (
+          <div className="card table-card">
+            <table className="data-table bank-lines-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t.colDate}</th>
+                  <th scope="col">{t.colLabel}</th>
+                  <th scope="col" className="amount">
+                    {t.colDebit} ({account.currency})
+                  </th>
+                  <th scope="col" className="amount">
+                    {t.colCredit} ({account.currency})
+                  </th>
+                  <th scope="col">Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((l) => {
+                  const { debit, credit } = sides(l.amount);
+                  return (
+                    <tr key={l.id} data-open={l.id === openId || undefined}>
+                      <td className="num nowrap">{formatDate(l.date)}</td>
+                      <td>
+                        <span className="row-title">{l.label}</span>
+                        {l.reference && <span className="row-sub num">{l.reference}</span>}
+                      </td>
+                      <td className="amount num">
+                        {formatCurrencyAmount(debit, account.currency)}
+                      </td>
+                      <td className="amount num">
+                        {formatCurrencyAmount(credit, account.currency)}
+                      </td>
+                      <td className="status-cell">
+                        {l.status === 'unmatched' ? (
+                          <button
+                            type="button"
+                            className="button-secondary button-small"
+                            onClick={() => setOpenId(l.id)}
+                          >
+                            {t.open}
+                          </button>
+                        ) : l.status === 'matched' && l.entryId ? (
+                          <span className="tags">
+                            <Link
+                              to={`/ecritures/${l.entryId}`}
+                              className="tag tag-success"
+                              title={fr.matching.matchedWith(l.entryNumber ?? '')}
+                            >
+                              {l.entryNumber}
+                            </Link>
+                            {l.rate && (
+                              <span className="row-sub num">{formatAmount(l.amountTnd)} DT</span>
+                            )}
+                            <button
+                              type="button"
+                              className="link-button small"
+                              disabled={undo.isPending}
+                              onClick={() => undo.mutate(l.id)}
+                            >
+                              {fr.matching.undo}
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="tags">
+                            <span className="tag tag-quiet">{status[l.status]}</span>
+                            <button
+                              type="button"
+                              className="link-button small"
+                              disabled={undo.isPending}
+                              onClick={() => undo.mutate(l.id)}
+                            >
+                              {fr.matching.restore}
+                            </button>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {open && <MatchPanel key={open.id} line={open} onClose={() => setOpenId(null)} />}
+      </div>
     </section>
   );
 }

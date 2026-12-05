@@ -369,7 +369,7 @@ Compte,Libellé,Classe,Niveau,Compte parent,Imputable,Rôle dans l’application
 5414,Caisse en devises,5 - Financiers,4,541,Oui,,
 542,Caisses succursales,5 - Financiers,3,54,Oui,,
 55,Régies d'avances et accréditifs,5 - Financiers,2,,Oui,,
-58,Virements internes,5 - Financiers,2,,Oui,,
+58,Virements internes,5 - Financiers,2,,Oui,INTERNAL_TRANSFER,Compte de passage des virements entre vos comptes bancaires
 59,Provisions pour dépréciation des comptes financiers,5 - Financiers,2,,Oui,,
 60,Achats (sauf 603),6 - Charges,2,,Non,,
 601,Achats stockés - Matières premières et fournitures liées,6 - Charges,3,60,Oui,,
@@ -416,7 +416,7 @@ Compte,Libellé,Classe,Niveau,Compte parent,Imputable,Rôle dans l’application
 6272,Commissions et frais sur émission d'emprunts,6 - Charges,4,627,Oui,,
 6275,Frais sur effets,6 - Charges,4,627,Oui,,
 6276,Location de coffres,6 - Charges,4,627,Oui,,
-6278,Autres frais et commissions sur prestations de services,6 - Charges,4,627,Oui,,
+6278,Autres frais et commissions sur prestations de services,6 - Charges,4,627,Oui,BANK_FEES,Frais et commissions bancaires (proposition à valider)
 628,Autres services extérieurs liés à une modification comptable à prendre en compte dans le résultat de l'exercice ou à une activité abandonnée,6 - Charges,3,62,Oui,,
 629,"Rabais, remises et ristournes obtenus sur autres services extérieurs",6 - Charges,3,62,Oui,,
 63,Charges diverses ordinaires,6 - Charges,2,,Non,,
@@ -489,7 +489,7 @@ Compte,Libellé,Classe,Niveau,Compte parent,Imputable,Rôle dans l’application
 6518,Intérêts des autres dettes (y compris les pénalités et intérêts de retard sur emprunts),6 - Charges,4,651,Oui,,
 653,Pertes sur créances liées à des participations,6 - Charges,3,65,Oui,,
 654,Escomptes accordés,6 - Charges,3,65,Oui,,
-655,Pertes de change,6 - Charges,3,65,Oui,,
+655,Pertes de change,6 - Charges,3,65,Oui,EXCHANGE_LOSS,Écart de change défavorable sur un encaissement ou un paiement en devises
 656,Charges nettes sur cessions de valeurs mobilières,6 - Charges,3,65,Oui,,
 657,Autres charges financières,6 - Charges,3,65,Oui,ROUNDING,Écarts d’arrondi au millime. Aucun compte dédié en NC 01 : proposition à valider
 658,Charges financières liées à une modification comptable à imputer au résultat de l'exercice ou à une activité abandonnée,6 - Charges,3,65,Oui,,
@@ -578,7 +578,7 @@ Compte,Libellé,Classe,Niveau,Compte parent,Imputable,Rôle dans l’application
 753,Revenus des autres créances,7 - Produits,3,75,Oui,,
 754,Revenus des valeurs mobilières de placement,7 - Produits,3,75,Oui,,
 755,Escomptes obtenus,7 - Produits,3,75,Oui,,
-756,Gains de change,7 - Produits,3,75,Oui,,
+756,Gains de change,7 - Produits,3,75,Oui,EXCHANGE_GAIN,Écart de change favorable sur un encaissement ou un paiement en devises
 757,Produits nets sur cessions de valeurs mobilières,7 - Produits,3,75,Oui,,
 758,Produits financiers liés à une modification comptable à imputer au résultat de l'exercice ou à une activité abandonnée,7 - Produits,3,75,Oui,,
 77,Gains extraordinaires,7 - Produits,2,,Oui,,

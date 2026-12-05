@@ -64,6 +64,9 @@ export const bankLines = pgTable(
     /** Identifies the operation across overlapping statements. */
     dedupeKey: text('dedupe_key').notNull(),
     status: bankLineStatus('status').notNull().default('unmatched'),
+    /** Foreign-currency accounts: the dinar value booked, and the rate used (TND per unit). */
+    amountTnd: numeric('amount_tnd', { precision: 18, scale: 3 }),
+    rate: numeric('rate', { precision: 14, scale: 6 }),
     entryId: uuid('entry_id').references(() => journalEntries.id, { onDelete: 'set null' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

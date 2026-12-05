@@ -134,6 +134,24 @@ describe('BIAT statement', () => {
     });
   });
 
+  it('keeps a short label that sits nearer the Date heading', () => {
+    const items = page(1, [
+      t('Solde au', 253, 576),
+      credit('100,000', 581),
+      t('19/03/2027', 26, 559, 1, 38),
+      t('VENTE DEVISES', 74, 559, 1, 55),
+      t('FX3', 273, 559, 1, 14),
+      t('19/03/2027', 386, 559, 1, 38),
+      credit('50,000', 559),
+      t('Solde', 259, 86),
+      credit('150,000', 91),
+    ]);
+    expect(parseBiatStatement(items).lines[0]).toMatchObject({
+      label: 'VENTE DEVISES',
+      reference: 'FX3',
+    });
+  });
+
   it('reads a foreign-currency account with two decimals', () => {
     const items = simple().map((i) =>
       i.str === 'Devise : TND' ? { ...i, str: 'Devise : USD' } : i,

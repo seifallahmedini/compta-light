@@ -50,7 +50,50 @@ export interface BankLineRow {
   reference: string | null;
   amount: string;
   status: 'unmatched' | 'matched' | 'ignored';
+  entryId: string | null;
+  entryNumber: string | null;
+  amountTnd: string | null;
+  rate: string | null;
 }
+
+export interface OpenItem {
+  lineId: string;
+  entryId: string;
+  entryNumber: string;
+  date: string;
+  label: string;
+  partnerId: string | null;
+  partnerName: string | null;
+  kind: 'receivable' | 'payable';
+  amount: string;
+}
+export interface Suggestions {
+  line: BankLineRow & { currency: string; accountName: string; bankAccountId: string };
+  rateHint: string | null;
+  suggestions: { item: OpenItem; score: number; reasons: string[] }[];
+  openItems: OpenItem[];
+  transfers: {
+    id: string;
+    date: string;
+    label: string;
+    amount: string;
+    accountName: string;
+    currency: string;
+  }[];
+}
+
+export const fetchSuggestions = (lineId: string) =>
+  api<Suggestions>(`/bank-lines/${lineId}/suggestions`);
+export const matchLine = (id: string, body: { itemLineIds: string[]; rate: string | null }) =>
+  api<{ entryId: string; exchange: string }>(`/bank-lines/${id}/match`, { method: 'POST', body });
+export const assignLine = (
+  id: string,
+  body: { accountId: string; label: string | null; vatCode: string | null; rate: string | null },
+) => api<{ entryId: string }>(`/bank-lines/${id}/assign`, { method: 'POST', body });
+export const transferLine = (id: string, body: { otherLineId: string; rate: string | null }) =>
+  api<{ entryId: string }>(`/bank-lines/${id}/transfer`, { method: 'POST', body });
+export const ignoreLine = (id: string) => api(`/bank-lines/${id}/ignore`, { method: 'POST' });
+export const unmatchLine = (id: string) => api(`/bank-lines/${id}/unmatch`, { method: 'POST' });
 
 export const bankAccountsQueryKey = ['bank-accounts'] as const;
 export const fetchBankAccounts = () => api<BankAccountRow[]>('/bank-accounts');

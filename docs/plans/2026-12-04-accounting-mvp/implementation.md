@@ -206,7 +206,7 @@ e2e             Playwright
 - Change: generic CSV parser with mapping (date column + format, label, debit/credit or signed amount, decimal separator); `BIAT` preset (from the open question 5 sample); `bank_lines(id, tenant_id, bank_account_id, date, label, amount, import_id, status unmatched|matched|ignored, entry_id)`; dedupe by (date, amount, label, running index).
 - Tests: U-026-01..05, I-026-01
 
-### Step 27: Matching + bank entries
+### Step 27: Matching + bank entries ✅
 
 - Files: `modules/bank/{match,routes}.ts`, `apps/web/src/pages/Bank/Reconcile.tsx`
 - Change: suggestions = open client/supplier items (unlettered) with equal amount within ±10 days, ranked by date distance + partner name in the label; actions: accept match (posted BQ entry bank ↔ 411/401 + simple lettering link), assign to an account (fees, etc.), ignore; screen with unmatched lines on the left and suggestions on the right.

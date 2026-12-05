@@ -1,4 +1,5 @@
 import { test } from '../fixtures/tenant';
+import type { Page } from '@playwright/test';
 
 /** QA helper: `SCREENSHOTS=1 pnpm test:e2e tests/screenshots.spec.ts` saves PR screenshots to e2e/screenshots. */
 const dir = process.env.SCREENSHOT_DIR ?? 'screenshots';
@@ -274,4 +275,100 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('cell', { name: /ACHAT NEGOCIE/ }).waitFor();
     await page.screenshot({ path: `${dir}/bank-usd-lines-${scheme}.png` });
   });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`bank matching (${scheme})`, async ({ page, tenant: _t }) => {
+    const { fileURLToPath } = await import('node:url');
+    const fx = (n: string) => fileURLToPath(new URL(`../fixtures/${n}`, import.meta.url));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.request.post('/api/fiscal-years', { data: { year: 2027 } });
+    const accounts: { id: string; code: string }[] = await (
+      await page.request.get('/api/accounts')
+    ).json();
+    for (const [name, ht, tax] of [
+      ['Atelier Ben Salah', '970', 'TVA19'],
+      ['Acme Inc', '15000', 'EXO'],
+    ] as const) {
+      const p = await (
+        await page.request.post('/api/partners', { data: { kind: 'client', name } })
+      ).json();
+      const d = await (
+        await page.request.post('/api/entries/quick', {
+          data: {
+            kind: 'sale',
+            date: '2027-03-01',
+            reference: `F-${name.slice(0, 4).toUpperCase()}`,
+            partnerId: p.id,
+            lines: [{ accountId: accounts.find((a) => a.code === '705')!.id, ht, taxCode: tax }],
+          },
+        })
+      ).json();
+      await page.request.post(`/api/entries/${d.id}/post`);
+    }
+    await page.goto('/banque');
+    for (const [file, ledger] of [
+      ['biat-tnd-synthetique.pdf', '5321'],
+      ['biat-usd-synthetique.pdf', '5324'],
+    ] as const) {
+      await page.locator('input[type=file]').setInputFiles(fx(file));
+      const card = page.getByRole('article', { name: file });
+      await card.getByRole('combobox', { name: 'Compte comptable' }).fill(ledger);
+      await card.getByRole('combobox', { name: 'Compte comptable' }).press('Tab');
+      await card.getByRole('button', { name: /Importer/ }).click();
+      await card.waitFor({ state: 'hidden' });
+    }
+    // Dinar account: the customer payment.
+    await page.getByRole('listitem').filter({ hasText: 'BIAT TND' }).click();
+    await page
+      .getByRole('row', { name: /ATELIER BEN SALAH/ })
+      .getByRole('button', { name: 'Rapprocher' })
+      .click();
+    const panel = page.getByRole('complementary', { name: 'Rapprocher l’opération' });
+    await panel.getByText('Même montant').first().waitFor();
+    await clearToasts(page);
+    await page.screenshot({ path: `${dir}/match-invoice-${scheme}.png` });
+    await panel.getByRole('button', { name: 'Rapprocher et comptabiliser' }).click();
+    await page
+      .getByText(/Opération rapprochée/)
+      .first()
+      .waitFor();
+    // Bank fees with VAT.
+    await page
+      .getByRole('row', { name: /COMMISSION/ })
+      .getByRole('button', { name: 'Rapprocher' })
+      .click();
+    await panel.getByRole('button', { name: 'Passer l’écriture' }).waitFor();
+    await clearToasts(page);
+    await page.screenshot({ path: `${dir}/match-fees-${scheme}.png` });
+    // USD account: a foreign receipt at a rate.
+    await page.getByRole('listitem').filter({ hasText: 'BIAT USD' }).click();
+    await page
+      .getByRole('row', { name: /VIREMENT ETRANGER/ })
+      .getByRole('button', { name: 'Rapprocher' })
+      .click();
+    await panel.getByLabel('Cours : dinars pour 1 USD').fill('3.1');
+    await panel
+      .getByRole('checkbox', { name: /Acme Inc/ })
+      .first()
+      .check();
+    await panel.getByText(/Gain de change/).waitFor();
+    await clearToasts(page);
+    await page.screenshot({ path: `${dir}/match-usd-${scheme}.png` });
+    await panel.screenshot({ path: `${dir}/match-usd-panel-${scheme}.png` });
+    await panel.getByRole('button', { name: 'Rapprocher et comptabiliser' }).click();
+    await page
+      .getByText(/Opération rapprochée/)
+      .first()
+      .waitFor();
+    await page.getByRole('button', { name: 'Toutes' }).click();
+    await clearToasts(page);
+    await page.screenshot({ path: `${dir}/match-done-${scheme}.png` });
+  });
+}
+
+async function clearToasts(page: Page) {
+  const close = page.locator('.toast').getByRole('button', { name: 'Fermer' });
+  while ((await close.count()) > 0) await close.first().click();
 }
