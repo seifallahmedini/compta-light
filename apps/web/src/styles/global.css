@@ -4596,3 +4596,74 @@ a.tag:hover {
     margin-top: -1px;
   }
 }
+
+/* Firm portfolio (accountant-platform step 8): one table of client files. The status chip uses the
+   same tones as "À traiter" (red blocks, green ready, blue in progress); declared files go quiet. */
+.portfolio .toolbar {
+  align-items: center;
+}
+.portfolio-summary {
+  margin: 0;
+}
+.portfolio-table td {
+  vertical-align: top;
+}
+.portfolio-table .row-title {
+  font-weight: 600;
+}
+.portfolio-table .row-sub {
+  display: block;
+  margin-top: 2px;
+}
+.portfolio-team {
+  max-width: 12rem;
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: 99px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--primary-text);
+  background: var(--primary-soft);
+}
+.status-chip::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-chip[data-status='blocked'] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.status-chip[data-status='ready'] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.status-chip[data-status='no_year'] {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+.status-chip[data-status='declared'] {
+  color: var(--text-soft);
+  background: var(--surface-2);
+}
+.portfolio-table tr[data-status='declared'] .row-title {
+  color: var(--text-soft);
+}
+@media (max-width: 800px) {
+  .portfolio-table th:nth-child(n + 3):nth-child(-n + 5),
+  .portfolio-table td:nth-child(n + 3):nth-child(-n + 5),
+  .portfolio-table th:nth-child(7),
+  .portfolio-table td:nth-child(7) {
+    display: none;
+  }
+}

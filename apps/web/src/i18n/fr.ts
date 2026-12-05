@@ -2,6 +2,77 @@
 export const fr = {
   firm: {
     portfolio: 'Portefeuille',
+    createFirm: 'Créer mon cabinet',
+    createTitle: 'Créer votre cabinet',
+    createText:
+      'Vous gérerez ici les dossiers de vos clients et votre équipe. Vos sociétés actuelles restent accessibles.',
+    firmName: 'Nom du cabinet',
+    firmNamePlaceholder: 'Cabinet Ben Ali',
+    create: 'Créer le cabinet',
+    creating: 'Création…',
+    cancel: 'Annuler',
+    firmNameRequired: 'Indiquez le nom du cabinet',
+    newClient: 'Nouveau dossier client',
+    newClientText:
+      'Le plan comptable et les journaux sont créés, l’exercice est ouvert ; vous saisirez ensuite les soldes d’ouverture.',
+    clientName: 'Raison sociale',
+    clientMf: 'Matricule fiscal',
+    clientMfHint: 'Ex. 1234567/A/A/M/000',
+    clientMfInvalid: 'Matricule fiscal invalide (ex. 1234567/A/A/M/000)',
+    clientNameRequired: 'Indiquez la raison sociale',
+    clientYear: 'Premier exercice',
+    clientYearInvalid: 'Année entre 2000 et 2100',
+    createClient: 'Créer le dossier',
+    creatingClient: 'Création du dossier…',
+    tableCaption: 'Dossiers clients',
+    search: 'Rechercher un dossier',
+    colClient: 'Dossier',
+    colStatus: 'Déclaration',
+    colDrafts: 'Brouillons',
+    colTeif: 'El Fatoora',
+    colBank: 'Banque',
+    colToPay: 'À payer le 28',
+    colTeam: 'Collaborateurs',
+    open: 'Ouvrir',
+    openLabel: (name: string) => `Ouvrir le dossier ${name}`,
+    none: '—',
+    adminsOnly: 'Administrateurs',
+    credit: (amount: string) => `Crédit ${amount}`,
+    emptyTitle: 'Aucun dossier client pour l’instant',
+    emptyText:
+      'Créez le dossier de votre premier client : sa comptabilité démarre avec le plan comptable et l’exercice prêts.',
+    emptyCollaborator:
+      'Aucun dossier ne vous est encore attribué : l’administrateur du cabinet peut vous en confier.',
+    noMatch: 'Aucun dossier ne correspond à la recherche.',
+    count: (n: number) => (n === 1 ? '1 dossier' : `${n} dossiers`),
+    summary: (parts: string[]) => parts.join(', '),
+    statusCount: {
+      blocked: (n: number) => (n === 1 ? '1 bloqué' : `${n} bloqués`),
+      ready: (n: number) => (n === 1 ? '1 prêt à déclarer' : `${n} prêts à déclarer`),
+      todo: (n: number) => (n === 1 ? '1 en cours' : `${n} en cours`),
+      no_year: (n: number) => (n === 1 ? '1 sans exercice' : `${n} sans exercice`),
+      declared: (n: number) => (n === 1 ? '1 déclaré' : `${n} déclarés`),
+    },
+    status: {
+      blocked: 'Bloqué',
+      ready: 'Prêt à déclarer',
+      todo: 'En cours',
+      no_year: 'Pas d’exercice',
+      declared: 'Déclaré',
+    },
+    detail: {
+      drafts: (n: number, month: string) =>
+        n === 1 ? `1 brouillon de ${month}` : `${n} brouillons de ${month}`,
+      earlier: (months: string) => `à clôturer d’abord : ${months}`,
+      warnings: (n: number) =>
+        n === 1 ? '1 point de TVA à vérifier' : `${n} points de TVA à vérifier`,
+      dueIn: (month: string, days: number) =>
+        days === 0
+          ? `${month}, échéance aujourd’hui`
+          : `${month}, échéance dans ${days} jour${days > 1 ? 's' : ''}`,
+      declared: (month: string) => `${month} déclaré`,
+      noYear: (month: string) => `Aucun exercice ouvert pour ${month}`,
+    },
   },
   app: { name: 'Compta-light' },
   theme: { label: 'Thème', system: 'Auto', light: 'Clair', dark: 'Sombre' },

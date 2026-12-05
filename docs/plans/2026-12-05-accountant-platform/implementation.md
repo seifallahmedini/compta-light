@@ -128,7 +128,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration tests, plus a timing test with 50 clients.
 - Tests: I-461 … I-466
 
-## Step 8: Create firm and portfolio page
+## Step 8: Create firm and portfolio page ✅
 
 - Files:
   - `apps/web/src/pages/firm/PortfolioPage.tsx`

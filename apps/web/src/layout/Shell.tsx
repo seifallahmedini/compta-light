@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { meQueryKey, useMe } from '../auth/useMe';
+import { CreateFirmDialog } from '../pages/firm/CreateFirmDialog';
 import { BrandMark } from '../components/BrandMark';
 import { Icon, type IconName } from '../components/Icon';
 import { CommandPalette, usePaletteShortcut } from '../components/palette/CommandPalette';
@@ -56,6 +57,7 @@ export function Shell() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [creatingFirm, setCreatingFirm] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
@@ -156,6 +158,8 @@ export function Shell() {
               me={me}
               onLogout={() => logout.mutate()}
               onSwitch={(id) => switchTo.mutate(id)}
+              onPortfolio={() => navigate('/cabinet')}
+              onCreateFirm={() => setCreatingFirm(true)}
             />
           )}
         </header>
@@ -165,6 +169,7 @@ export function Shell() {
         </main>
       </div>
       <CommandPalette open={paletteOpen} onClose={closePalette} />
+      {creatingFirm && <CreateFirmDialog onClose={() => setCreatingFirm(false)} />}
     </div>
   );
 }

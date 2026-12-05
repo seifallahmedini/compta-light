@@ -16,10 +16,14 @@ export function UserMenu({
   me,
   onLogout,
   onSwitch,
+  onPortfolio,
+  onCreateFirm,
 }: {
   me: Me;
   onLogout: () => void;
   onSwitch?: (tenantId: string) => void;
+  onPortfolio?: () => void;
+  onCreateFirm?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -95,6 +99,31 @@ export function UserMenu({
                 })}
               </ul>
             </div>
+          )}
+          {me.firm ? (
+            <button
+              type="button"
+              className="user-panel-action"
+              onClick={() => {
+                setOpen(false);
+                onPortfolio?.();
+              }}
+            >
+              <Icon name="building" size={18} />
+              {fr.firm.portfolio}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="user-panel-action"
+              onClick={() => {
+                setOpen(false);
+                onCreateFirm?.();
+              }}
+            >
+              <Icon name="plus" size={18} />
+              {fr.firm.createFirm}
+            </button>
           )}
           <div className="user-panel-section">
             <p className="user-panel-label">{fr.theme.label}</p>
