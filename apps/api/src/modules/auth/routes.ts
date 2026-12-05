@@ -10,8 +10,26 @@ import { auth, requireAuth, SESSION_COOKIE, startSession } from './session.js';
 // Used to spend the same time on unknown emails as on wrong passwords.
 const DUMMY_HASH = await argon2.hash('dummy-password-for-timing', { type: argon2.argon2id });
 
-/** Per email, across IPs: 5 wrong passwords lock the email for 15 minutes. */
-export const loginAttempts = attemptLimiter({ max: 5, windowMs: 15 * 60_000 });
+/**
+ * Wrong passwords, counted per account: 5 from one address lock that address out of the account
+ * for 15 minutes; 50 from anywhere lock the account itself (a guess spread over many IPs). A
+ * stranger can't lock someone out of their account from a single address.
+ */
+const perAddress = attemptLimiter({ max: 5, windowMs: 15 * 60_000 });
+const perAccount = attemptLimiter({ max: 50, windowMs: 15 * 60_000 });
+export const loginAttempts = {
+  check(email: string, ip: string) {
+    perAddress.check(`${email}|${ip}`);
+    perAccount.check(email);
+  },
+  fail(email: string, ip: string) {
+    perAddress.fail(`${email}|${ip}`);
+    perAccount.fail(email);
+  },
+  clear(email: string, ip: string) {
+    perAddress.clear(`${email}|${ip}`);
+  },
+};
 
 export async function authRoutes(fastify: FastifyInstance): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
@@ -51,15 +69,14 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
     },
     async (request, reply) => {
       const { email, password } = request.body;
-      const key = `login:${email}`;
-      loginAttempts.check(key);
+      loginAttempts.check(email, request.ip);
       const user = await repo.findUserByEmail(email);
       const ok = await argon2.verify(user?.passwordHash ?? DUMMY_HASH, password);
       if (!user || !ok) {
-        loginAttempts.fail(key);
+        loginAttempts.fail(email, request.ip);
         throw new AppError(401, 'INVALID_CREDENTIALS', 'E-mail ou mot de passe incorrect');
       }
-      loginAttempts.clear(key);
+      loginAttempts.clear(email, request.ip);
       const [first] = await repo.listMemberships(user.id);
       if (!first) throw new AppError(403, 'NO_MEMBERSHIP', 'Aucune société associée à ce compte');
       await startSession(app, reply, user.id, first.tenantId);

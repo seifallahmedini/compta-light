@@ -39,7 +39,7 @@ describe('rate limits (review fix)', () => {
     expect(last.json()).toMatchObject({
       status: 429,
       code: 'RATE_LIMITED',
-      title: 'Trop de tentatives : réessayez dans une minute',
+      title: 'Trop de tentatives : patientez quelques minutes avant de réessayer',
     });
   });
 
@@ -48,16 +48,25 @@ describe('rate limits (review fix)', () => {
     expect(res.json()).toMatchObject({ status: 404, title: 'Introuvable' });
   });
 
-  it('five wrong passwords lock the account, whatever the IP', async () => {
+  it('five wrong passwords lock that address out of the account, not the real owner', async () => {
     const u = await signup(app);
     for (let i = 0; i < 5; i++) {
-      expect((await login(u.email, 'mauvais-mot-de-passe', `198.51.100.${i + 1}`)).statusCode).toBe(
-        401,
-      );
+      expect((await login(u.email, 'mauvais-mot-de-passe', '198.51.100.7')).statusCode).toBe(401);
     }
-    const locked = await login(u.email, u.password, '198.51.100.50');
+    const locked = await login(u.email, u.password, '198.51.100.7');
     expect(locked.statusCode).toBe(429);
     expect(locked.json().code).toBe('TOO_MANY_ATTEMPTS');
+    // The owner, from their own address, still gets in.
+    expect((await login(u.email, u.password, '203.0.113.200')).statusCode).toBe(200);
+  });
+
+  it('a guess spread over many addresses locks the account after 50 failures', async () => {
+    const u = await signup(app);
+    for (let i = 0; i < 50; i++) {
+      await login(u.email, 'mauvais-mot-de-passe', `198.18.${Math.floor(i / 9)}.${(i % 9) + 1}`);
+    }
+    const res = await login(u.email, u.password, '203.0.113.201');
+    expect(res.statusCode).toBe(429);
   });
 
   it('refuses TRUST_PROXY=true and reads hop counts and address lists', () => {

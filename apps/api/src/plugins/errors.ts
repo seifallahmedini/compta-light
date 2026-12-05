@@ -13,7 +13,7 @@ const TITLES: Record<number, string> = {
   405: 'Action non autorisée',
   413: 'Fichier ou requête trop volumineux',
   415: 'Format de fichier non pris en charge',
-  429: 'Trop de tentatives : réessayez dans une minute',
+  429: 'Trop de tentatives : patientez quelques minutes avant de réessayer',
 };
 
 export function registerErrorHandling(app: FastifyInstance): void {

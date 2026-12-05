@@ -73,4 +73,13 @@ Quality
 
 ## Re-review result
 
-(see below)
+One combined re-review of `f603125..2e47b1c` (domain 117/117 and API 145/145 run against Postgres):
+
+- 12 of 13 findings confirmed fixed; #11 was partly fixed (bank, imports, dashboard, system accounts and account pickers still went blank on a failed load). Completed with the page banner (`ae95c65`).
+- New issues found and fixed in the re-check commit:
+  - N1 (Minor): a first entry in an empty earlier month and a later month's lock could both pass unseen. `lockPeriod` now locks the earlier months `FOR UPDATE`, which the posting trigger's `FOR SHARE` waits on.
+  - N2 (Minor): five wrong passwords from anywhere locked the real owner out. Now counted per (account, address), with a 50-failure cap per account across addresses.
+  - N3 (Minor): undoing both sides of a transfer at once could deadlock (500). Lines of the entry are now locked in id order first.
+  - N10 (Note): read-only suggestions no longer take the line's write lock.
+  - N7 (part): the generic 429 text no longer promises "one minute".
+- Left as follow-ups (Notes): undo falls back to today, which fails if no fiscal year covers today; the reverse dialog's default date can hit `LATER_PERIOD_LOCKED` (clear message); `TRUST_PROXY` refuses only `true`, not `0.0.0.0/0` or `*`; Escape in a picker closes the partner dialog; CSV cells starting with a space or a fullwidth `＝` are not defused; settled invoices still show "Extourner" (the 409 explains what to do); the 300-row notice also shows at exactly 300.

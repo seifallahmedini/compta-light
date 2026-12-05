@@ -68,6 +68,14 @@ export async function lockPeriod(tx: Tx, ids: Ids, periodId: string): Promise<Ta
     );
   }
 
+  // Lock every earlier month (in date order): a post into one of them reads it FOR SHARE, so a
+  // first entry in an empty earlier month and this lock can't both go through unseen.
+  await tx
+    .select({ id: periods.id })
+    .from(periods)
+    .where(lt(periods.startDate, p.startDate))
+    .orderBy(asc(periods.startDate))
+    .for('update');
   const earlier = await tx
     .select({ startDate: periods.startDate })
     .from(periods)

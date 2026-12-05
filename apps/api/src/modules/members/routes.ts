@@ -284,13 +284,12 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
       let user = await repo.findUserByEmail(inv.email);
       if (user) {
         // Counted per account, like the login: the accept form is another way to guess it.
-        const key = `login:${inv.email}`;
-        loginAttempts.check(key);
+        loginAttempts.check(inv.email, request.ip);
         if (!(await argon2.verify(user.passwordHash, password))) {
-          loginAttempts.fail(key);
+          loginAttempts.fail(inv.email, request.ip);
           throw new AppError(401, 'INVALID_CREDENTIALS', 'Mot de passe incorrect');
         }
-        loginAttempts.clear(key);
+        loginAttempts.clear(inv.email, request.ip);
       } else {
         const checked = PasswordSchema.safeParse(password);
         if (!checked.success) {

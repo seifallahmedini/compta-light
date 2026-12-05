@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, isNull, ne, notExists, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
   assignmentLines,
@@ -47,13 +47,13 @@ async function roles(tx: Tx) {
  * locked until the transaction ends: a second click (or a second user) on the same operation
  * waits, then sees it handled, instead of booking it twice.
  */
-async function loadLine(tx: Tx, id: string, mustBeOpen = true) {
-  const [row] = await tx
+async function loadLine(tx: Tx, id: string, mustBeOpen = true, lock = true) {
+  const query = tx
     .select({ line: bankLines, account: bankAccounts })
     .from(bankLines)
     .innerJoin(bankAccounts, eq(bankAccounts.id, bankLines.bankAccountId))
-    .where(eq(bankLines.id, id))
-    .for('update', { of: bankLines });
+    .where(eq(bankLines.id, id));
+  const [row] = lock ? await query.for('update', { of: bankLines }) : await query;
   if (!row) throw notFound('Opération bancaire');
   if (mustBeOpen && row.line.status !== 'unmatched') {
     throw conflict('BANK_LINE_DONE', 'Cette opération est déjà rapprochée ou ignorée');
@@ -146,7 +146,7 @@ async function lastRate(tx: Tx, currency: string) {
 }
 
 export async function suggestionsFor(tx: Tx, lineId: string, rate: string | null) {
-  const { line, account } = await loadLine(tx, lineId, false);
+  const { line, account } = await loadLine(tx, lineId, false, false);
   const foreign = account.currency !== 'TND';
   const hint = foreign ? (rate ?? (await lastRate(tx, account.currency))) : null;
   const items = await openItems(tx);
@@ -445,6 +445,20 @@ export async function ignoreLine(tx: Tx, lineId: string) {
  * every bank line it settled becomes open again.
  */
 export async function unmatchLine(tx: Tx, ids: Ids, lineId: string) {
+  // A transfer's entry holds two lines: lock all lines of the entry in id order before anything
+  // else, so undoing it from both sides at once waits instead of deadlocking.
+  const [peek] = await tx
+    .select({ entryId: bankLines.entryId })
+    .from(bankLines)
+    .where(eq(bankLines.id, lineId));
+  if (peek?.entryId) {
+    await tx
+      .select({ id: bankLines.id })
+      .from(bankLines)
+      .where(eq(bankLines.entryId, peek.entryId))
+      .orderBy(asc(bankLines.id))
+      .for('update');
+  }
   const { line } = await loadLine(tx, lineId, false);
   if (line.status === 'ignored') {
     await tx.update(bankLines).set({ status: 'unmatched' }).where(eq(bankLines.id, lineId));
