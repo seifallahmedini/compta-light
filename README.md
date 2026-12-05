@@ -20,6 +20,12 @@ cp apps/api/.env.example apps/api/.env        # Windows: copy apps\api\.env.exam
 pnpm dev                                      # creates the database, migrates, starts API :3000 + web :5173
 ```
 
-Open http://localhost:5173 and create a company. `pnpm test` runs unit and integration tests.
+Open http://localhost:5173 and create a company, or load a demo company with a month of data:
+
+```bash
+pnpm --filter @compta/api seed:demo   # demo@compta-light.tn / demo-compta-light (owner), comptable@compta-light.tn / demo-comptable
+```
+
+`pnpm test` runs unit and integration tests.
 
 Integration tests need a Postgres. They use `TEST_DATABASE_URL` when it is set (CI and local servers); otherwise they start a throwaway Postgres with Testcontainers (needs Docker).

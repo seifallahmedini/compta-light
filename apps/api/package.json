@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "db:ensure": "tsx src/db/ensureDatabase.ts",
-    "start:e2e": "tsx src/db/ensureDatabase.ts && tsx src/db/migrate.ts && tsx src/server.ts"
+    "start:e2e": "tsx src/db/ensureDatabase.ts && tsx src/db/migrate.ts && tsx src/server.ts",
+    "seed:demo": "tsx --env-file-if-exists=.env test/seed-demo.ts"
   },
   "dependencies": {
     "@compta/domain": "workspace:*",
