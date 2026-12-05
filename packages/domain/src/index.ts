@@ -23,3 +23,4 @@ export * from './bank/matching.js';
 export * from './taxSummary.js';
 export * from './amountInWords.js';
 export * from './invoiceView.js';
+export * from './deadlines.js';

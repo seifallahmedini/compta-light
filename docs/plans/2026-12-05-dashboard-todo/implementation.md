@@ -2,7 +2,7 @@
 
 Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothing here depends on the preview, but both wait to be merged).
 
-## Step 1: Deadline rules in the domain
+## Step 1: Deadline rules in the domain ✅
 
 - Files: `packages/domain/src/deadlines.ts` (+ test), `packages/domain/src/index.ts`, `apps/web/src/lib/deadline.ts`
 - Change:
