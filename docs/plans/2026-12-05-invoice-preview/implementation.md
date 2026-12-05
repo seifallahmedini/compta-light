@@ -59,7 +59,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: web tests; e2e quick entry still passes.
 - Tests: W-151 … W-154
 
-## Step 7: TEIF import card "Voir la facture"
+## Step 7: TEIF import card "Voir la facture" ✅
 
 - Files: `apps/web/src/pages/imports/ImportInvoicesPage.tsx`, test `imports.test.tsx`, fr.ts
 - Change: button on each review card opens a wide `Modal` with `<InvoiceDocument>` from

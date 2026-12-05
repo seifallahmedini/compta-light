@@ -4280,8 +4280,15 @@ a.tag:hover {
     box-shadow: none;
     padding: 0;
   }
+  html.printing-invoice,
+  html.printing-invoice body {
+    background: #fff;
+  }
   html.printing-invoice .invoice-paper__tag {
-    border-style: solid;
+    position: static;
+    justify-self: end;
+    width: fit-content;
+    margin-bottom: 12px;
   }
 }
 
@@ -4323,4 +4330,23 @@ a.tag:hover {
   max-height: calc(100vh - 2 * var(--space-4));
   overflow: auto;
   background: var(--surface-2);
+}
+.invoice-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.invoice-dialog-actions > * {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+}
+.ic-view {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: end;
+  margin-top: var(--space-2);
 }

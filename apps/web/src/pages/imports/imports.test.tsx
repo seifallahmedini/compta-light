@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TAX_RATES } from '@compta/domain';
 import { me, renderApp } from '../../test/render';
 
@@ -31,12 +31,37 @@ const preview = {
   importId: 'imp1',
   fileName: 'facture.xml',
   invoice: {
+    version: '1.8.8',
+    documentType: 'I-11',
     number: 'FA-2026-0417',
     date: '2027-01-15',
+    supplier: {
+      identifier: '1234567RAM000',
+      identifierType: 'I-01',
+      name: 'GARAGE AUTO LAC SARL',
+      address: 'Route de la Marsa, 2045 Tunis',
+    },
+    buyer: { identifier: '7654321CAM000', identifierType: 'I-01', name: 'TITANCORE SUARL' },
+    lines: [
+      {
+        label: 'Réparation carrosserie',
+        ht: '1000.000',
+        taxCode: 'TVA19',
+        rateBp: 1900,
+        quantity: '1',
+        unitPrice: '1000.000',
+      },
+    ],
+    otherTaxes: [],
     totalHt: '1000.000',
     totalTtc: '1191.000',
     stamp: '1.000',
     taxes: [{ code: 'TVA19', rateBp: 1900, base: '1000.000', amount: '190.000' }],
+    ttnRef: '0123456789012345678901234567',
+    referenceDate: '2027-01-15T10:32',
+    cev: null,
+    signed: true,
+    signingTime: null,
   },
   supplier: {
     id: null,
@@ -161,5 +186,40 @@ describe('TEIF import screen', () => {
     await user.click(screen.getByRole('button', { name: 'Tout comptabiliser' }));
     await waitFor(() => expect(confirmed).toHaveLength(2));
     expect(confirmed.every((c) => (c as { post: boolean }).post)).toBe(true);
+  });
+
+  it('W-161 "Voir la facture" shows the supplier’s invoice as issued', async () => {
+    const { container } = renderApp('/ecritures/import', api().handler);
+    const user = userEvent.setup();
+    await user.upload(await fileInput(container), xml());
+    const card = await screen.findByRole('article', { name: 'GARAGE AUTO LAC SARL, FA-2026-0417' });
+    await user.click(within(card).getByRole('button', { name: 'Voir la facture' }));
+    const dialog = screen.getByRole('dialog', { name: 'Facture FA-2026-0417' });
+    const doc = within(dialog).getByRole('article', { name: 'Facture FA-2026-0417' });
+    expect(within(doc).getByText('GARAGE AUTO LAC SARL')).toBeInTheDocument();
+    expect(within(doc).getByText('Route de la Marsa, 2045 Tunis')).toBeInTheDocument();
+    expect(within(doc).getByText('Réparation carrosserie')).toBeInTheDocument();
+    expect(within(doc).getByText('0123456789012345678901234567')).toBeInTheDocument();
+    expect(within(doc).getByText('Signée électroniquement')).toBeInTheDocument();
+  });
+
+  it('W-162 the dialog prints only the invoice and links to the XML', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      expect(document.documentElement).toHaveClass('printing-invoice');
+    });
+    const { container } = renderApp('/ecritures/import', api().handler);
+    const user = userEvent.setup();
+    await user.upload(await fileInput(container), xml());
+    const card = await screen.findByRole('article', { name: 'GARAGE AUTO LAC SARL, FA-2026-0417' });
+    await user.click(within(card).getByRole('button', { name: 'Voir la facture' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Imprimer' }));
+    expect(print).toHaveBeenCalledOnce();
+    expect(document.documentElement).not.toHaveClass('printing-invoice');
+    expect(within(dialog).getByRole('link', { name: 'Télécharger le XML' })).toHaveAttribute(
+      'href',
+      '/api/imports/imp1/file',
+    );
+    print.mockRestore();
   });
 });

@@ -17,7 +17,7 @@ import { api, ApiError } from '../../api/client';
 import { AccountPicker } from '../../components/AccountPicker';
 import { Icon } from '../../components/Icon';
 import { InvoiceDocument } from '../../components/invoice/InvoiceDocument';
-import { Modal } from '../../components/Modal';
+import { InvoiceDialog } from '../../components/invoice/InvoiceDialog';
 import { MoneyInput } from '../../components/MoneyInput';
 import { PartnerPicker } from '../../components/PartnerPicker';
 import { useToast } from '../../components/toast/Toasts';
@@ -554,14 +554,11 @@ export function QuickEntryPage() {
         </div>
       </form>
       {invoiceOpen && invoice && (
-        <Modal
+        <InvoiceDialog
+          view={invoice}
           title={t.invoiceDialogTitle}
-          text={fr.invoice.controlHint}
-          className="modal-invoice"
           onClose={() => setInvoiceOpen(false)}
-        >
-          <InvoiceDocument view={invoice} />
-        </Modal>
+        />
       )}
       {/* Outside the invoice form: a nested form would submit the invoice. */}
       {creatingPartner !== null && (

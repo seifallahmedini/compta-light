@@ -886,6 +886,10 @@ export const fr = {
   invoice: {
     controlView: 'Aperçu de contrôle',
     controlHint: 'Reflet de la saisie, ce document ne remplace pas la facture émise.',
+    teifHint: 'La facture telle que le fournisseur l’a déposée sur El Fatoora.',
+    view: 'Voir la facture',
+    print: 'Imprimer',
+    downloadXml: 'Télécharger le XML',
     reduced:
       'Facture reconstituée à partir de l’écriture : la saisie d’origine n’est plus disponible, les lignes sont regroupées par compte.',
     number: 'N°',

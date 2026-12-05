@@ -103,3 +103,4 @@ Contrast (checked): all text tokens pass AA on their backgrounds in both themes 
 - **Printing:** set `html.printing-invoice` before `window.print()`; only the sheet prints.
 - **Narrow sheets:** the sheet is a size container (`container: invoice`); under 560px the parties and the totals stack, the totals come before the TVA summary, and the "Aperçu de contrôle" tag moves above the title.
 - **Quick entry side column:** "Aperçu" with a small "Facture | Écriture" segmented switch (remembered per browser, entry by default); the compact sheet scrolls inside the card, "Agrandir la facture" opens it full size in a wide modal on `--surface-2`.
+- **Invoice dialog** (`<InvoiceDialog>`): wide modal titled after the document ("Facture FA-2026-0417"), actions top right ("Télécharger le XML" for El Fatoora files, "Imprimer"), the sheet below. On import cards a small "Voir la facture" button sits under the TTC amount.

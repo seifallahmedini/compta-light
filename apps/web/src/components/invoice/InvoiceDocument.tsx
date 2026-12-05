@@ -27,7 +27,7 @@ export function InvoiceDocument({ view, compact = false }: Props) {
       className={`invoice-paper${compact ? ' invoice-paper--compact' : ''}`}
       aria-label={`${view.title} ${view.number.trim() || t.noNumber}`.trim()}
     >
-      <p className="invoice-paper__tag" title={t.controlHint}>
+      <p className="invoice-paper__tag" title={view.source === 'teif' ? t.teifHint : t.controlHint}>
         {t.controlView}
       </p>
 

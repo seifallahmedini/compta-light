@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import {
+  invoiceViewFromTeif,
   buildQuickEntry,
   formatMf,
   type Entry,
@@ -11,6 +12,7 @@ import {
 import { api, ApiError } from '../../api/client';
 import { AccountPicker } from '../../components/AccountPicker';
 import { Icon } from '../../components/Icon';
+import { InvoiceDialog } from '../../components/invoice/InvoiceDialog';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { formatAmount, formatDate } from '../../lib/format';
@@ -290,6 +292,7 @@ function ReadyCard({
   const toast = useToast();
   const queryClient = useQueryClient();
   const { invoice, supplier } = preview;
+  const [showInvoice, setShowInvoice] = useState(false);
   const label = `${supplier.name}, ${invoice.number}`;
   const proposed = preview.input.lines[0]?.accountId ?? null;
   const [accountId, setAccountId] = useState<string | null>(proposed);
@@ -396,6 +399,14 @@ function ReadyCard({
         <div className="ic-total">
           <span className="ic-total-label">{t.ttc}</span>
           <span className="ic-total-amount num">{formatAmount(invoice.totalTtc)}</span>
+          <button
+            type="button"
+            className="button-secondary button-small ic-view"
+            onClick={() => setShowInvoice(true)}
+          >
+            <Icon name="receipt" size={16} />
+            {fr.invoice.view}
+          </button>
           <dl className="ic-breakdown">
             <div>
               <dt>{t.ht}</dt>
@@ -540,6 +551,13 @@ function ReadyCard({
           </button>
         </div>
       </footer>
+      {showInvoice && (
+        <InvoiceDialog
+          view={invoiceViewFromTeif(invoice)}
+          xmlHref={`/api/imports/${preview.importId}/file`}
+          onClose={() => setShowInvoice(false)}
+        />
+      )}
     </article>
   );
 }
