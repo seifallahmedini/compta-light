@@ -537,3 +537,137 @@ describe('assignments and ending a link', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('GET /firm/portfolio', () => {
+  async function firm(name: string) {
+    const admin = await signup(app);
+    await as(admin, 'POST', '/firms', { name });
+    const { link } = (
+      await as(admin, 'POST', '/firm/invitations', {
+        email: `c-${Date.now()}-${Math.random()}@cab.tn`.toLowerCase(),
+      })
+    ).json();
+    const res = await app.inject({
+      method: 'POST',
+      url: `/firm-invitations/${link.split('/').pop()}/accept`,
+      payload: { password: 'correct-horse-battery', fullName: 'Sami Collab' },
+      remoteAddress: '10.5.0.1',
+    });
+    const col = {
+      userId: res.json().userId as string,
+      cookie: `sid=${res.cookies.find((c) => c.name === 'sid')!.value}`,
+    };
+    const client = async (n: string) =>
+      (
+        await as(admin, 'POST', '/firm/clients', {
+          name: n,
+          matriculeFiscal: '2222222/A/A/M/000',
+          fiscalYear: 2027,
+        })
+      ).json().tenantId as string;
+    return { admin, col, client };
+  }
+  const portfolio = async (who: { cookie: string }, today = '2027-02-05') => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `/firm/portfolio?today=${today}`,
+      headers: { cookie: who.cookie },
+    });
+    return { status: res.statusCode, rows: res.json() };
+  };
+  /** A draft dated in January, written as the admin inside the client. */
+  async function draftIn(admin: { cookie: string }, tenantId: string) {
+    const sw = await app.inject({
+      method: 'POST',
+      url: '/auth/switch',
+      headers: { cookie: admin.cookie },
+      payload: { tenantId },
+    });
+    const cookie = `sid=${sw.cookies.find((c) => c.name === 'sid')!.value}`;
+    const accounts = (
+      await app.inject({ method: 'GET', url: '/accounts', headers: { cookie } })
+    ).json();
+    await app.inject({
+      method: 'POST',
+      url: '/entries/quick',
+      headers: { cookie },
+      payload: {
+        kind: 'sale',
+        date: '2027-01-20',
+        reference: 'FV-1',
+        partnerName: 'Client comptoir',
+        lines: [
+          {
+            accountId: accounts.find((a: { code: string }) => a.code === '705').id,
+            ht: '1000',
+            taxCode: 'TVA19',
+          },
+        ],
+        stamp: '1',
+      },
+    });
+    return { cookie };
+  }
+
+  it('I-461 an admin sees every active client with its own status', async () => {
+    const f = await firm('Cabinet Portefeuille');
+    const quiet = await f.client('Client Calme');
+    const busy = await f.client('Client Occupé');
+    const admin = await draftIn(f.admin, busy);
+    const { status, rows } = await portfolio(admin);
+    expect(status).toBe(200);
+    const byName = Object.fromEntries(rows.map((r: { name: string }) => [r.name, r]));
+    expect(byName['Client Occupé']).toMatchObject({
+      tenantId: busy,
+      status: 'blocked',
+      month: '2027-01',
+      draftCount: 1,
+      drafts: 1,
+      toPay: '0.000',
+    });
+    expect(byName['Client Calme']).toMatchObject({ tenantId: quiet, status: 'todo', drafts: 0 });
+  });
+
+  it('I-462 a collaborator sees only their clients, with assignee names', async () => {
+    const f = await firm('Cabinet Collab');
+    const mine = await f.client('Client du Collab');
+    await f.client('Client Autre');
+    await as(f.admin, 'PUT', `/firm/clients/${mine}/assignees`, { userIds: [f.col.userId] });
+    const { rows } = await portfolio(f.col);
+    expect(rows.map((r: { name: string }) => r.name)).toEqual(['Client du Collab']);
+    expect(rows[0].assignees).toEqual([{ userId: f.col.userId, name: 'Sami Collab' }]);
+  });
+
+  it('I-463 figures never mix clients or firms', async () => {
+    const a = await firm('Cabinet A');
+    const b = await firm('Cabinet B');
+    const a1 = await a.client('A1');
+    const b1 = await b.client('B1');
+    await draftIn(b.admin, b1);
+    const { rows } = await portfolio(a.admin);
+    expect(rows.map((r: { tenantId: string }) => r.tenantId)).toEqual([a1]);
+    expect(rows[0].drafts).toBe(0);
+  });
+
+  it('I-464 ended clients leave the portfolio', async () => {
+    const f = await firm('Cabinet Fin');
+    const gone = await f.client('Client Parti');
+    await as(f.admin, 'POST', `/firm/clients/${gone}/end`);
+    expect((await portfolio(f.admin)).rows).toEqual([]);
+  });
+
+  it('I-465 without a firm: 404', async () => {
+    const u = await signup(app);
+    expect((await portfolio(u)).status).toBe(404);
+  });
+
+  it('I-466 fifty clients answer in under 1.5 s', async () => {
+    const f = await firm('Cabinet Cinquante');
+    for (let i = 0; i < 50; i++) await f.client(`Client ${String(i).padStart(2, '0')}`);
+    const started = performance.now();
+    const { rows } = await portfolio(f.admin);
+    const elapsed = performance.now() - started;
+    expect(rows).toHaveLength(50);
+    expect(elapsed).toBeLessThan(1500);
+  }, 120_000);
+});

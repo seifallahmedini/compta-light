@@ -115,7 +115,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration tests, including the cross-tenant cases.
 - Tests: I-451 … I-457
 
-## Step 7: Portfolio endpoint
+## Step 7: Portfolio endpoint ✅
 
 - Files:
   - `modules/firms/portfolio.ts`
