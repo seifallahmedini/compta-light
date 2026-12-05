@@ -161,3 +161,96 @@ describe('GET /dashboard: to-do and declaration', () => {
     expect((await dashboard(b, '2027-02-05')).drafts).toBe(0);
   });
 });
+
+const purchase = (co: Co, date: string, ht: string, rsCode: string | null = null) => ({
+  kind: 'purchase',
+  date,
+  reference: `FA-${date}-${Math.random().toString(16).slice(2, 6)}`,
+  partnerName: 'Cabinet Ben Ali',
+  lines: [{ accountId: co.account('604'), ht, taxCode: 'TVA19' }],
+  stamp: null,
+  rsCode,
+});
+const post = async (co: Co, body: object) => {
+  const e = (await call(co, 'POST', '/entries/quick', body)).json() as Entry;
+  const res = await call(co, 'POST', `/entries/${e.id}/post`);
+  expect(res.statusCode, res.body).toBe(200);
+  return e;
+};
+
+describe('GET /dashboard: figures', () => {
+  it('I-331 what clients owe, as on the trial balance', async () => {
+    const co = await ledgerCompany(app, t);
+    await post(co, sale(co, '2027-01-15'));
+    const d = await dashboard(co, '2027-02-05');
+    expect(d.figures.clients).toBe('1191.000');
+    const tb = (
+      await call(co, 'GET', '/reports/trial-balance?from=2027-01-01&to=2027-02-05')
+    ).json() as { classes: { rows: { code: string; closingDebit: string | null }[] }[] };
+    const row = tb.classes.flatMap((c) => c.rows).find((r) => r.code === '4111');
+    expect(row?.closingDebit).toBe(d.figures.clients);
+  });
+
+  it('I-332 what is owed to suppliers', async () => {
+    const co = await ledgerCompany(app, t);
+    await post(co, purchase(co, '2027-01-15', '500'));
+    expect((await dashboard(co, '2027-02-05')).figures.suppliers).toBe('595.000');
+  });
+
+  it('I-333 the bank balance counts each bank account once; cash apart', async () => {
+    const co = await ledgerCompany(app, t);
+    const od = (
+      await call(co, 'POST', '/entries', {
+        journalId: co.journal('OD'),
+        date: '2027-01-02',
+        label: 'Apport en capital',
+        lines: [
+          { accountId: co.account('5321'), debit: '10000', credit: null },
+          { accountId: co.account('5411'), debit: '300', credit: null },
+          { accountId: co.account('1011'), debit: null, credit: '10300' },
+        ],
+      })
+    ).json() as Entry;
+    expect((await call(co, 'POST', `/entries/${od.id}/post`)).statusCode).toBe(200);
+    const pdf = await biatPdf({
+      opening: '10 000,000',
+      closing: '10 000,000',
+      lines: [],
+    });
+    const preview = (await upload(co, 'r.pdf', pdf, '/imports/bank', 'application/pdf')).json();
+    await call(co, 'POST', `/imports/${preview.importId}/confirm-bank`, {
+      accountId: co.account('5321'),
+    });
+    const d = await dashboard(co, '2027-02-05');
+    expect(d.figures.bank).toBe('10000.000');
+    expect(d.figures.cash).toBe('300.000');
+  });
+
+  it('I-334 drafts and entries dated after today are left out', async () => {
+    const co = await ledgerCompany(app, t);
+    await draft(co, '2027-01-15');
+    await post(co, sale(co, '2027-03-01'));
+    expect((await dashboard(co, '2027-02-05')).figures.clients).toBe('0.000');
+  });
+
+  it('I-335 what is due on the 28th, or the TVA credit', async () => {
+    const co = await ledgerCompany(app, t);
+    await post(co, sale(co, '2027-01-10', '2000')); // TVA 380, timbre 1
+    await post(co, purchase(co, '2027-01-12', '1000', 'RS_HON_3')); // TVA 190, RS 35.700
+    expect((await dashboard(co, '2027-02-05')).figures.taxes).toEqual({
+      tvaDue: '190.000',
+      tvaCredit: '0.000',
+      withheld: '35.700',
+      stampDuty: '1.000',
+      toPay: '226.700',
+    });
+    await post(co, purchase(co, '2027-02-12', '1000', 'RS_HON_3'));
+    expect((await dashboard(co, '2027-03-05')).figures.taxes).toEqual({
+      tvaDue: '0.000',
+      tvaCredit: '190.000',
+      withheld: '35.700',
+      stampDuty: '0.000',
+      toPay: '35.700',
+    });
+  });
+});

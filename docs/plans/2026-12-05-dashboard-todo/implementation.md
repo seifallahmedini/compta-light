@@ -37,7 +37,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: integration tests on a real database.
 - Tests: I-321 … I-326
 
-## Step 4: `GET /dashboard` figures
+## Step 4: `GET /dashboard` figures ✅
 
 - Files: `apps/api/src/modules/dashboard/queries.ts` (+ test)
 - Change: add balances by role (D6). One SQL statement: posted lines up to today, joined to accounts whose code starts with the role account's code. Bank = accounts linked to `bank_accounts` plus `BANK_DEFAULT`, without double counting. Taxes come from the month's summary. Amounts go through Money.

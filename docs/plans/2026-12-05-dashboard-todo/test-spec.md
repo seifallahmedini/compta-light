@@ -32,7 +32,7 @@
 | I-332 | 4    | Payables                        | posted purchase 595 → suppliers 595.000                                                                                                    |
 | I-333 | 4    | Bank                            | opening OD 10 000 on the bank account → bank 10000.000, no double count with BANK_DEFAULT                                                  |
 | I-334 | 4    | Drafts and future dates ignored | draft sale, sale dated after today → not in figures                                                                                        |
-| I-335 | 4    | Taxes to pay                    | month with collected 190, deductible 95, RS withheld 35.700, stamp 1 → toPay 131.700; a credit month → credit shown, toPay RS + stamp only |
+| I-335 | 4    | Taxes to pay                    | month with collected 380, deductible 190, RS withheld 35.700, stamp 1 → toPay 226.700; a credit month → credit shown, toPay RS + stamp only |
 
 ## Web tests
 
