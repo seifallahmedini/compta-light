@@ -33,7 +33,7 @@
 | I-436 | 4    | Remove a collaborator                  | their client memberships and those sessions gone; admin cannot remove self                                          |
 | I-441 | 5    | Create a client file                   | tenant seeded (chart, journals), fiscal year open, link active, creator and admins members, audit row in the client |
 | I-442 | 5    | Collaborator creates                   | collaborator gets access; other collaborators don't                                                                 |
-| I-443 | 5    | Validation                             | bad MF → 422; not in a firm → 404                                                                                   |
+| I-443 | 5    | Validation                             | bad MF → 400 (the API's validation status); not in a firm → 404                                                     |
 | I-444 | 5    | Sign-up unchanged                      | sign-up still creates a seeded company with its owner                                                               |
 | I-451 | 6    | Assign                                 | collaborator gets a membership; can switch to the client                                                            |
 | I-452 | 6    | Unassign                               | membership and that tenant's sessions removed; their next call on it → 401                                          |

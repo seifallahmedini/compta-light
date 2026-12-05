@@ -2,6 +2,7 @@ import type { Writable } from 'node:stream';
 import { dashboardRoutes } from './modules/dashboard/routes.js';
 import { firmRoutes } from './modules/firms/routes.js';
 import { firmInvitationRoutes } from './modules/firms/invitations.js';
+import { firmClientRoutes } from './modules/firms/clients.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   serializerCompiler,
@@ -102,6 +103,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(dashboardRoutes);
   await app.register(firmRoutes);
   await app.register(firmInvitationRoutes);
+  await app.register(firmClientRoutes);
   if (config.NODE_ENV === 'test') await app.register(testSupportRoutes);
 
   return app;

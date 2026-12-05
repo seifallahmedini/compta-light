@@ -289,3 +289,97 @@ describe('firm collaborators', () => {
     expect(audit.rows.map((r) => r.action)).toContain('firm.access_revoked');
   });
 });
+
+describe('client files', () => {
+  async function firmWithCollaborator() {
+    const admin = await signup(app);
+    const firm = (await as(admin, 'POST', '/firms', { name: 'Cabinet Dossiers' })).json();
+    const { link } = (
+      await as(admin, 'POST', '/firm/invitations', { email: `col-${Date.now()}@cab.tn` })
+    ).json();
+    const res = await app.inject({
+      method: 'POST',
+      url: `/firm-invitations/${link.split('/').pop()}/accept`,
+      payload: { password: 'correct-horse-battery' },
+      remoteAddress: '10.7.0.1',
+    });
+    const col = {
+      userId: res.json().userId as string,
+      cookie: `sid=${res.cookies.find((c) => c.name === 'sid')!.value}`,
+    };
+    return { admin, firm, col };
+  }
+  const newClient = {
+    name: 'Société Dar El Kitab',
+    matriculeFiscal: '4567891/D/A/M/000',
+    fiscalYear: 2027,
+  };
+
+  it('I-441 creating a client file seeds it, opens its year and links it to the firm', async () => {
+    const { admin, firm } = await firmWithCollaborator();
+    const res = await as(admin, 'POST', '/firm/clients', newClient);
+    expect(res.statusCode, res.body).toBe(201);
+    const { tenantId } = res.json();
+    const q = await t.pool.query(
+      `select
+        (select name from tenants where id = $1) as name,
+        (select matricule_fiscal from tenants where id = $1) as mf,
+        (select count(*)::int from accounts where tenant_id = $1) > 100 as chart,
+        (select count(*)::int from journals where tenant_id = $1) as journals,
+        (select year from fiscal_years where tenant_id = $1) as year,
+        (select count(*)::int from periods where tenant_id = $1) as periods,
+        (select status from firm_clients where tenant_id = $1 and firm_id = $2) as link,
+        (select role from memberships where tenant_id = $1 and user_id = $3) as role,
+        (select action from audit_events where tenant_id = $1) as audit`,
+      [tenantId, firm.id, admin.userId],
+    );
+    expect(q.rows[0]).toEqual({
+      name: 'Société Dar El Kitab',
+      mf: '4567891DAM000',
+      chart: true,
+      journals: 5,
+      year: 2027,
+      periods: 12,
+      link: 'active',
+      role: 'accountant',
+      audit: 'firm.client_created',
+    });
+  });
+
+  it('I-442 a collaborator who creates a client gets access; others do not', async () => {
+    const { admin, col } = await firmWithCollaborator();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/firm/clients',
+      headers: { cookie: col.cookie },
+      payload: newClient,
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const { tenantId } = res.json();
+    const members = await t.pool.query(
+      'select user_id from memberships where tenant_id = $1 order by user_id',
+      [tenantId],
+    );
+    expect(members.rows.map((r) => r.user_id).sort()).toEqual([admin.userId, col.userId].sort());
+    const firm = (await as(admin, 'GET', '/firm')).json();
+    expect(firm.clients[0].assignees).toEqual([col.userId]);
+  });
+
+  it('I-443 invalid MF is refused; without a firm, 404', async () => {
+    const { admin } = await firmWithCollaborator();
+    const bad = await as(admin, 'POST', '/firm/clients', { ...newClient, matriculeFiscal: '12' });
+    expect(bad.statusCode).toBe(400);
+    const lone = await signup(app);
+    expect((await as(lone, 'POST', '/firm/clients', newClient)).statusCode).toBe(404);
+  });
+
+  it('I-444 sign-up still creates a seeded company with its owner', async () => {
+    const u = await signup(app);
+    const q = await t.pool.query(
+      `select (select role from memberships where tenant_id = $1 and user_id = $2) as role,
+              (select count(*)::int from journals where tenant_id = $1) as journals`,
+      [u.tenantId, u.userId],
+    );
+    expect(q.rows[0]).toEqual({ role: 'owner', journals: 5 });
+  });
+});

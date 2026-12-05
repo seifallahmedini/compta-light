@@ -5,7 +5,6 @@ import { z } from 'zod';
 import {
   FiscalYearInputSchema,
   FiscalYearSchema,
-  monthlyPeriods,
   TaxSummarySchema,
   UnlockInputSchema,
   type FiscalYear,
@@ -15,6 +14,7 @@ import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { conflict } from '../../errors.js';
 import { lockPeriod, unlockPeriod } from './lock.js';
+import { openFiscalYear } from './fiscalYears.js';
 import { auth, requireAuth, requireRole } from '../auth/session.js';
 
 async function listFiscalYears(tx: Tx): Promise<FiscalYear[]> {
@@ -57,22 +57,10 @@ export async function periodsRoutes(fastify: FastifyInstance): Promise<void> {
     async (request, reply) => {
       const { tenantId } = auth(request);
       const { year } = request.body;
-      const bounds = monthlyPeriods(year);
       const created = await request.tenantTx(async (tx) => {
         try {
-          const [fy] = await tx
-            .insert(fiscalYears)
-            .values({
-              tenantId,
-              year,
-              startDate: bounds[0]!.startDate,
-              endDate: bounds[11]!.endDate,
-            })
-            .returning();
-          await tx
-            .insert(periods)
-            .values(bounds.map((b) => ({ tenantId, fiscalYearId: fy!.id, ...b })));
-          return (await listFiscalYears(tx)).find((y) => y.id === fy!.id)!;
+          const id = await openFiscalYear(tx, tenantId, year);
+          return (await listFiscalYears(tx)).find((y) => y.id === id)!;
         } catch (error) {
           if (pgErrorCode(error) === UNIQUE_VIOLATION) {
             throw conflict('FISCAL_YEAR_EXISTS', `L’exercice ${year} existe déjà`);

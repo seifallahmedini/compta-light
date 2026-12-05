@@ -81,7 +81,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration tests.
 - Tests: I-431 … I-436
 
-## Step 5: Create a client file
+## Step 5: Create a client file ✅
 
 - Files:
   - `modules/auth/repo.ts` (split out `createTenant`)

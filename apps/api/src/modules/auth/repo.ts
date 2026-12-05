@@ -1,9 +1,18 @@
 import { and, asc, eq, gt } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
+import type { Tx } from '../../db/withTenant.js';
 import { firmMembers, memberships, sessions, tenants, users } from '../../db/schema/index.js';
 import type { MemberRole } from '@compta/domain';
 import { seedTenantChart } from '../../seed/chart.js';
 import { seedTenantJournals } from '../../seed/journals.js';
+
+/** A new company with its chart of accounts and journals (sign-up, or a firm's new client). */
+export async function createTenant(tx: Tx, name: string, matriculeFiscal: string) {
+  const [tenant] = await tx.insert(tenants).values({ name, matriculeFiscal }).returning();
+  await seedTenantChart(tx, tenant!.id);
+  await seedTenantJournals(tx, tenant!.id);
+  return tenant!;
+}
 
 export function authRepo(db: Db) {
   return {
@@ -18,10 +27,7 @@ export function authRepo(db: Db) {
       passwordHash: string;
     }) {
       return db.transaction(async (tx) => {
-        const [tenant] = await tx
-          .insert(tenants)
-          .values({ name: input.companyName, matriculeFiscal: input.matriculeFiscal })
-          .returning();
+        const tenant = await createTenant(tx, input.companyName, input.matriculeFiscal);
         const [user] = await tx
           .insert(users)
           .values({
@@ -32,10 +38,8 @@ export function authRepo(db: Db) {
           .returning();
         await tx
           .insert(memberships)
-          .values({ tenantId: tenant!.id, userId: user!.id, role: 'owner' });
-        await seedTenantChart(tx, tenant!.id);
-        await seedTenantJournals(tx, tenant!.id);
-        return { tenant: tenant!, user: user! };
+          .values({ tenantId: tenant.id, userId: user!.id, role: 'owner' });
+        return { tenant, user: user! };
       });
     },
 
