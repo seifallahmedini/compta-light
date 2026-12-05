@@ -180,6 +180,12 @@ export async function firmClientAdminRoutes(fastify: FastifyInstance): Promise<v
               inArray(memberships.userId, ids),
             ),
           );
+        // The admin doing it stays signed in, to the firm only; every other staff session on
+        // this company ends now.
+        await tx
+          .update(sessions)
+          .set({ tenantId: null })
+          .where(and(eq(sessions.id, user(request).sessionId), eq(sessions.tenantId, tenantId)));
         await tx
           .delete(sessions)
           .where(and(eq(sessions.tenantId, tenantId), inArray(sessions.userId, ids)));

@@ -78,6 +78,14 @@ export const fr = {
     accessSaved: (client: string) => `Accès mis à jour pour ${client}`,
     noCollaborators: 'Invitez un collaborateur pour lui confier des dossiers.',
     noClients: 'Créez un dossier client pour le confier à vos collaborateurs.',
+    banner: 'Dossier en cours',
+    bannerKind: 'Dossier client',
+    inviteOwner: 'Inviter le gérant',
+    endLink: 'Retirer du portefeuille',
+    endTitle: (name: string) => `Retirer ${name} du portefeuille ?`,
+    endText:
+      'Plus personne du cabinet n’aura accès à ce dossier, vous compris. La société garde ses données et son gérant son accès.',
+    ended: (name: string) => `${name} a été retiré du portefeuille`,
     emptyTitle: 'Aucun dossier client pour l’instant',
     emptyText:
       'Créez le dossier de votre premier client : sa comptabilité démarre avec le plan comptable et l’exercice prêts.',
@@ -165,6 +173,7 @@ export const fr = {
     logout: 'Se déconnecter',
     matricule: 'MF',
     account: 'Mon compte',
+    otherCompanies: 'Autres sociétés',
   },
   login: {
     title: 'Connexion',

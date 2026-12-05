@@ -18,14 +18,32 @@ export function UserMenu({
   onSwitch,
   onPortfolio,
   onCreateFirm,
+  firmClientIds,
 }: {
   me: Me;
   onLogout: () => void;
   onSwitch?: (tenantId: string) => void;
   onPortfolio?: () => void;
+  /** The firm's client companies: grouped apart from the user's other companies. */
+  firmClientIds?: Set<string>;
   onCreateFirm?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const grouped = Boolean(me.firm && firmClientIds && firmClientIds.size > 0);
+  const groups = grouped
+    ? [
+        {
+          key: 'firm',
+          label: me.firm!.name,
+          items: me.memberships.filter((m) => firmClientIds!.has(m.tenantId)),
+        },
+        {
+          key: 'others',
+          label: fr.nav.otherCompanies,
+          items: me.memberships.filter((m) => !firmClientIds!.has(m.tenantId)),
+        },
+      ].filter((g) => g.items.length > 0)
+    : [{ key: 'all', label: null as string | null, items: me.memberships }];
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -76,28 +94,45 @@ export function UserMenu({
           {(me.memberships.length > 1 || (!me.tenant && me.memberships.length > 0)) && (
             <div className="user-panel-section">
               <p className="user-panel-label">{fr.nav.switchCompany}</p>
-              <ul className="company-switch" role="list">
-                {me.memberships.map((m) => {
-                  const current = m.tenantId === me.tenant?.id;
-                  return (
-                    <li key={m.tenantId}>
-                      <button
-                        type="button"
-                        aria-current={current || undefined}
-                        disabled={current}
-                        onClick={() => {
-                          setOpen(false);
-                          onSwitch?.(m.tenantId);
-                        }}
-                      >
-                        <span className="company-switch-name">{m.tenantName}</span>
-                        <span className="company-switch-role">{fr.dashboard.roles[m.role]}</span>
-                        {current && <Icon name="check" size={16} label={fr.nav.currentCompany} />}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              {groups.map((g) => (
+                <div key={g.label ?? 'all'} className="company-switch-group">
+                  {g.label && (
+                    <p className="company-switch-group-label" id={`${panelId}-${g.key}`}>
+                      {g.label}
+                    </p>
+                  )}
+                  <ul
+                    className="company-switch"
+                    role="list"
+                    aria-labelledby={g.label ? `${panelId}-${g.key}` : undefined}
+                  >
+                    {g.items.map((m) => {
+                      const current = m.tenantId === me.tenant?.id;
+                      return (
+                        <li key={m.tenantId}>
+                          <button
+                            type="button"
+                            aria-current={current || undefined}
+                            disabled={current}
+                            onClick={() => {
+                              setOpen(false);
+                              onSwitch?.(m.tenantId);
+                            }}
+                          >
+                            <span className="company-switch-name">{m.tenantName}</span>
+                            <span className="company-switch-role">
+                              {fr.dashboard.roles[m.role]}
+                            </span>
+                            {current && (
+                              <Icon name="check" size={16} label={fr.nav.currentCompany} />
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
           )}
           {me.firm ? (

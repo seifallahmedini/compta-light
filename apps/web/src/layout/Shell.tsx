@@ -1,9 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { meQueryKey, useMe } from '../auth/useMe';
 import { CreateFirmDialog } from '../pages/firm/CreateFirmDialog';
+import { fetchFirm, firmQueryKey } from '../pages/firm/queries';
+import { CompanyBanner } from './CompanyBanner';
 import { BrandMark } from '../components/BrandMark';
 import { Icon, type IconName } from '../components/Icon';
 import { CommandPalette, usePaletteShortcut } from '../components/palette/CommandPalette';
@@ -58,6 +60,9 @@ export function Shell() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [creatingFirm, setCreatingFirm] = useState(false);
+  const firm = useQuery({ queryKey: firmQueryKey, queryFn: fetchFirm, enabled: Boolean(me?.firm) });
+  const firmClientIds = new Set((firm.data?.clients ?? []).map((c) => c.tenantId));
+  const inFirmClient = Boolean(me?.firm && me.tenant && firmClientIds.has(me.tenant.id));
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
@@ -160,10 +165,12 @@ export function Shell() {
               onSwitch={(id) => switchTo.mutate(id)}
               onPortfolio={() => navigate('/cabinet')}
               onCreateFirm={() => setCreatingFirm(true)}
+              firmClientIds={firmClientIds}
             />
           )}
         </header>
         <main className="content">
+          {inFirmClient && me && <CompanyBanner me={me} />}
           <QueryErrorBanner />
           <Outlet />
         </main>

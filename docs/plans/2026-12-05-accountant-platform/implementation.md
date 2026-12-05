@@ -173,7 +173,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: web tests.
 - Tests: W-481 … W-485
 
-## Step 10: Active company banner and grouped switcher
+## Step 10: Active company banner and grouped switcher ✅
 
 - Files:
   - `layout/Shell.tsx`

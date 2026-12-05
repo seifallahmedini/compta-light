@@ -516,13 +516,13 @@ describe('assignments and ending a link', () => {
       (await call(asCol, 'POST', '/invitations', { email: 'x@client.tn', role: 'owner' }))
         .statusCode,
     ).toBe(403);
-    // After the link ends, the admin has no access at all.
+    // After the link ends, the admin has no access to the company (signed in to the firm only).
     // (switching replaced the admin's first session: use the new one for firm routes too)
     expect((await call(asAdmin, 'POST', `/firm/clients/${tenantId}/end`)).statusCode).toBe(204);
     expect(
       (await call(asAdmin, 'POST', '/invitations', { email: 'y@client.tn', role: 'owner' }))
         .statusCode,
-    ).toBe(401);
+    ).toBe(409);
   });
 
   it('I-457 a company is run by one firm at a time', async () => {
@@ -670,4 +670,30 @@ describe('GET /firm/portfolio', () => {
     expect(rows).toHaveLength(50);
     expect(elapsed).toBeLessThan(1500);
   }, 120_000);
+});
+
+describe('ending the link from inside the client', () => {
+  it('I-458 the admin who ends it stays signed in to the firm', async () => {
+    const admin = await signup(app);
+    await as(admin, 'POST', '/firms', { name: 'Cabinet Sortie' });
+    const { tenantId } = (
+      await as(admin, 'POST', '/firm/clients', {
+        name: 'Client Sortant',
+        matriculeFiscal: '3333333/A/A/M/000',
+        fiscalYear: 2027,
+      })
+    ).json();
+    const sw = await as(admin, 'POST', '/auth/switch', { tenantId });
+    const cookie = `sid=${sw.cookies.find((c) => c.name === 'sid')!.value}`;
+    const end = await app.inject({
+      method: 'POST',
+      url: `/firm/clients/${tenantId}/end`,
+      headers: { cookie },
+    });
+    expect(end.statusCode).toBe(204);
+    const me = await app.inject({ method: 'GET', url: '/auth/me', headers: { cookie } });
+    expect(me.statusCode).toBe(200);
+    expect(me.json().tenant?.id ?? null).not.toBe(tenantId);
+    expect(me.json().firm.name).toBe('Cabinet Sortie');
+  });
 });

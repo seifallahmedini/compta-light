@@ -23,6 +23,7 @@ import {
   removeMember,
   revokeInvitation,
 } from './queries';
+import { fetchFirm, firmQueryKey } from '../firm/queries';
 
 const t = fr.members;
 const roleLabel = (r: MemberRole) => fr.dashboard.roles[r];
@@ -191,6 +192,12 @@ export function MembersPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const isOwner = me?.role === 'owner';
+  // A firm admin can invite the gérant of a client file the firm runs.
+  const firm = useQuery({ queryKey: firmQueryKey, queryFn: fetchFirm, enabled: Boolean(me?.firm) });
+  const canInvite =
+    isOwner ||
+    (me?.firm?.role === 'admin' &&
+      Boolean(firm.data?.clients.some((c) => c.tenantId === me.tenant?.id)));
   const [removing, setRemoving] = useState<Member | null>(null);
   const list = useQuery({ queryKey: membersKey, queryFn: fetchMembers });
   const revoke = useMutation({
@@ -300,7 +307,7 @@ export function MembersPage() {
         </div>
 
         <aside className="members-aside">
-          {isOwner ? (
+          {canInvite ? (
             <InviteCard />
           ) : (
             <p className="card members-note">

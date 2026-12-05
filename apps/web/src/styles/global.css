@@ -4691,3 +4691,72 @@ a.tag:hover {
   height: 1.05rem;
   accent-color: var(--primary);
 }
+
+/* Active client file (accountant-platform step 10): a slim bar above every page of a client, so
+   firm staff always know which company they are writing in. */
+.company-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: calc(var(--space-2) * -1) 0 var(--space-5);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+}
+.company-banner-icon {
+  color: var(--primary-text);
+  display: grid;
+}
+.company-banner-text {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+}
+.company-banner-kind {
+  color: var(--primary-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.company-banner-text strong {
+  font-size: var(--fs-md);
+}
+.company-banner-mf {
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+.company-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+.company-banner-actions .button-small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  text-decoration: none;
+}
+.company-switch-group + .company-switch-group {
+  margin-top: var(--space-2);
+}
+.company-switch-group-label {
+  margin: 0 0 var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .company-banner {
+    flex-wrap: wrap;
+  }
+  .company-banner-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
