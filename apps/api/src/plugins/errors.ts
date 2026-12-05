@@ -4,6 +4,18 @@ import { AppError } from '../errors.js';
 
 const PROBLEM = 'application/problem+json';
 
+/** French titles for errors raised by Fastify or its plugins (users read `title`). */
+const TITLES: Record<number, string> = {
+  400: 'Requête invalide',
+  401: 'Connectez-vous pour continuer',
+  403: 'Vous n’avez pas accès à cette action',
+  404: 'Introuvable',
+  405: 'Action non autorisée',
+  413: 'Fichier ou requête trop volumineux',
+  415: 'Format de fichier non pris en charge',
+  429: 'Trop de tentatives : réessayez dans une minute',
+};
+
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (hasZodFastifySchemaValidationErrors(error)) {
@@ -12,7 +24,7 @@ export function registerErrorHandling(app: FastifyInstance): void {
         .type(PROBLEM)
         .send({
           type: 'about:blank',
-          title: 'Validation failed',
+          title: 'Certains champs sont invalides',
           status: 400,
           code: 'VALIDATION',
           errors: error.validation.map((v) => ({
@@ -37,9 +49,11 @@ export function registerErrorHandling(app: FastifyInstance): void {
       .type(PROBLEM)
       .send({
         type: 'about:blank',
-        title: status >= 500 ? 'Erreur interne' : error.message,
+        title: status >= 500 ? 'Erreur interne' : (TITLES[status] ?? 'Requête refusée'),
         status,
-        code: error.code ?? 'ERROR',
+        // Never echo a database error code (SQLSTATE) to the client.
+        code:
+          status >= 500 ? 'INTERNAL' : status === 429 ? 'RATE_LIMITED' : (error.code ?? 'ERROR'),
       });
   });
 
@@ -47,6 +61,6 @@ export function registerErrorHandling(app: FastifyInstance): void {
     reply
       .status(404)
       .type(PROBLEM)
-      .send({ type: 'about:blank', title: 'Not found', status: 404, code: 'NOT_FOUND' }),
+      .send({ type: 'about:blank', title: TITLES[404], status: 404, code: 'NOT_FOUND' }),
   );
 }

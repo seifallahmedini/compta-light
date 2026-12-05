@@ -44,7 +44,7 @@ describe('app skeleton', () => {
     expect(res.statusCode).toBe(400);
     expect(res.headers['content-type']).toContain('application/problem+json');
     const body = res.json();
-    expect(body).toMatchObject({ status: 400, title: 'Validation failed' });
+    expect(body).toMatchObject({ status: 400, title: 'Certains champs sont invalides' });
     expect(body.errors[0].path).toBe('name');
   });
 

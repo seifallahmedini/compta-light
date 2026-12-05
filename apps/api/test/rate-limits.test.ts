@@ -35,6 +35,17 @@ describe('rate limits (review fix)', () => {
     }
     expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
     expect(statuses.slice(10)).toEqual([429, 429]);
+    const last = await login('x@test.tn', 'y', '192.0.2.10');
+    expect(last.json()).toMatchObject({
+      status: 429,
+      code: 'RATE_LIMITED',
+      title: 'Trop de tentatives : réessayez dans une minute',
+    });
+  });
+
+  it('unknown routes answer in French', async () => {
+    const res = await app.inject({ method: 'GET', url: '/nulle-part' });
+    expect(res.json()).toMatchObject({ status: 404, title: 'Introuvable' });
   });
 
   it('five wrong passwords lock the account, whatever the IP', async () => {
