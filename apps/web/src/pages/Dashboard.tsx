@@ -77,6 +77,11 @@ export function Dashboard() {
                 </span>
               </p>
               {state !== 'later' && <p className="step-text">{step.text}</p>}
+              {!step.done && 'extraHref' in step && step.extraHref && (
+                <Link className="step-action step-action-quiet" to={step.extraHref}>
+                  {step.extraAction}
+                </Link>
+              )}
               {state === 'next' &&
                 ('href' in step && step.href ? (
                   <Link className="step-action" to={step.href}>

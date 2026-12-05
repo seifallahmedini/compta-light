@@ -187,7 +187,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: web tests.
 - Tests: W-491 … W-494
 
-## Step 11: Opening balances page
+## Step 11: Opening balances page ✅
 
 - Files:
   - `pages/OpeningBalancesPage.tsx` (+ test)

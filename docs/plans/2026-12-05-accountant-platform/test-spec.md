@@ -42,7 +42,7 @@
 | I-455 | 6    | End a link                             | status ended; staff memberships and sessions removed; the gérant's owner membership stays; audit row                |
 | I-456 | 6    | Invite the gérant                      | firm admin can create an owner invitation in the client; collaborator → 403; after the link ends → 403              |
 | I-457 | 6    | One active firm per company            | linking a company already active in another firm is impossible (unique index)                                       |
-| I-458 | 10 | Ending from inside the client | the admin's own session moves to the firm only (`/auth/me` works, no company); other staff sessions end |
+| I-458 | 10   | Ending from inside the client          | the admin's own session moves to the firm only (`/auth/me` works, no company); other staff sessions end             |
 | I-461 | 7    | Admin portfolio                        | all active clients, each with status, counts and toPay from its own data                                            |
 | I-462 | 7    | Collaborator portfolio                 | only assigned clients                                                                                               |
 | I-463 | 7    | No leakage                             | counts of client A unaffected by drafts in client B; another firm's clients never listed                            |

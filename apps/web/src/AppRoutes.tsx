@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import { RequireCompany } from './auth/RequireCompany';
 import { PortfolioPage } from './pages/firm/PortfolioPage';
 import { TeamPage } from './pages/firm/TeamPage';
+import { OpeningBalancesPage } from './pages/OpeningBalancesPage';
 import { Shell } from './layout/Shell';
 import { ChartOfAccounts } from './pages/chart/ChartOfAccounts';
 import { Dashboard } from './pages/Dashboard';
@@ -57,6 +58,7 @@ export function AppRoutes() {
           <Route path="exercices" element={<FiscalYears />} />
           <Route path="membres" element={<MembersPage />} />
           <Route path="historique" element={<HistoryPage />} />
+          <Route path="ouverture" element={<OpeningBalancesPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

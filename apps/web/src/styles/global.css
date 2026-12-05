@@ -4760,3 +4760,65 @@ a.tag:hover {
     justify-content: space-between;
   }
 }
+
+/* Opening balances (accountant-platform step 11): a short two-column ledger with the running
+   difference beside the save button, so the user sees when it balances. */
+.opening-card {
+  overflow: visible;
+}
+.opening-table td {
+  vertical-align: top;
+}
+.opening-table td:first-child {
+  min-width: 18rem;
+}
+.opening-table .input.num {
+  width: 9rem;
+  text-align: end;
+}
+.opening-table tr[data-invalid] .input {
+  border-color: var(--danger);
+}
+.opening-totals th,
+.opening-totals td {
+  font-weight: 600;
+  border-top: 3px double var(--border-strong, var(--border));
+}
+.opening-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+.opening-footer .button-small {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.opening-difference {
+  margin: 0 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--danger);
+}
+.opening-difference[data-balanced] {
+  color: var(--success);
+  font-weight: 600;
+}
+.opening-done {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+.opening-done h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-md);
+}
+.step-action-quiet {
+  display: inline-block;
+  margin-top: var(--space-1);
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
