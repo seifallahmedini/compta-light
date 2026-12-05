@@ -3986,3 +3986,17 @@ a.tag:hover {
 .period-select .select {
   min-width: 11rem;
 }
+.query-error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 auto var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--fs-sm);
+}
+.query-error-banner button {
+  margin-left: auto;
+}

@@ -881,8 +881,10 @@ export const fr = {
   },
   loading: {
     loading: 'Chargement…',
-    failed: 'Le chargement a échoué : vérifiez la connexion puis réessayez.',
+    failed: 'Le chargement a échoué.',
     retry: 'Réessayer',
+    partial:
+      'Une partie de la page n’a pas pu être chargée : les listes et totaux affichés peuvent être incomplets.',
     notFound: 'Cet élément n’existe pas ou plus.',
     pageNotFound: 'Cette page n’existe pas.',
     home: 'Retour au tableau de bord',

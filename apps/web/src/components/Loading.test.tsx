@@ -16,7 +16,8 @@ describe('loading and error states (review fix)', () => {
       }
       return { status: 404, body: { status: 404 } };
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Le chargement a échoué');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Une partie de la page');
+    expect(screen.getByText(/Le chargement a échoué/)).toBeInTheDocument();
     expect(screen.queryByText(/Rien pour le moment/)).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText(/Rien pour le moment/)).toBeInTheDocument();

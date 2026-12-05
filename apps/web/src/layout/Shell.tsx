@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { CommandPalette, usePaletteShortcut } from '../components/palette/CommandPalette';
 import { fr } from '../i18n/fr';
 import { UserMenu } from './UserMenu';
+import { QueryErrorBanner } from '../components/QueryErrorBanner';
 import { switchCompany } from '../pages/members/queries';
 
 interface NavItem {
@@ -143,6 +144,7 @@ export function Shell() {
           )}
         </header>
         <main className="content">
+          <QueryErrorBanner />
           <Outlet />
         </main>
       </div>

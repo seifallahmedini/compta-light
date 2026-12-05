@@ -6,7 +6,6 @@ import { Icon } from './Icon';
 interface QueryLike {
   isError: boolean;
   error: unknown;
-  refetch: () => unknown;
 }
 
 /**
@@ -28,16 +27,14 @@ export function Loading({ query, notFound }: { query?: QueryLike; notFound?: str
         </div>
       );
     }
+    // The banner above the page (QueryErrorBanner) announces the failure and offers the retry.
     return (
-      <div className="card empty-state" role="alert">
+      <div className="card empty-state">
         <Icon name="alert" size={22} />
         <p>
           {t.failed}
           {err instanceof ApiError && err.status < 500 ? ` ${err.message}` : ''}
         </p>
-        <button type="button" className="button-secondary" onClick={() => void query.refetch()}>
-          {t.retry}
-        </button>
       </div>
     );
   }
