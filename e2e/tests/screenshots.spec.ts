@@ -4,6 +4,7 @@ import { seedDeclaration } from '../fixtures/declaration';
 import { seedLedger } from '../fixtures/ledger';
 import { fileURLToPath } from 'node:url';
 import { signUpExempleSarl } from '../fixtures/exemple';
+import { busyCompany } from '../fixtures/busy';
 
 const teif = (name: string) =>
   fileURLToPath(new URL(`../fixtures/month-end/${name}`, import.meta.url));
@@ -627,4 +628,28 @@ async function account(page: Page, code: string) {
     await page.request.get('/api/accounts')
   ).json();
   return all.find((a) => a.code === code)!.id;
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`dashboard to-do (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await busyCompany(page);
+    await page.goto('/');
+    await page.getByRole('list', { name: 'À traiter' }).waitFor();
+    await page.screenshot({ path: `${dir}/dashboard-busy-${scheme}.png`, fullPage: true });
+    if (scheme === 'light') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: `${dir}/dashboard-mobile.png`, fullPage: true });
+    }
+  });
+
+  test(`dashboard all clear (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.request.post('/api/fiscal-years', { data: { year: new Date().getFullYear() } });
+    await page.goto('/');
+    await page.getByText('Rien à traiter').waitFor();
+    await page.screenshot({ path: `${dir}/dashboard-clear-${scheme}.png`, fullPage: true });
+  });
 }

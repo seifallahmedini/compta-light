@@ -76,7 +76,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: web tests.
 - Tests: W-371 … W-372
 
-## Step 9: End-to-end tests and screenshots
+## Step 9: End-to-end tests and screenshots ✅
 
 - Files: `e2e/tests/dashboard.spec.ts`, `e2e/tests/screenshots.spec.ts`
 - Change:
