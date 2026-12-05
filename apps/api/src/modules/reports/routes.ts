@@ -42,7 +42,7 @@ function sendPdf(reply: FastifyReply, name: string, range: Range, body: Buffer) 
 }
 
 /** The company for the PDF header; RLS returns only the caller's row. */
-async function company(tx: Tx) {
+export async function company(tx: Tx) {
   const [row] = await tx
     .select({ name: tenants.name, matriculeFiscal: tenants.matriculeFiscal })
     .from(tenants);

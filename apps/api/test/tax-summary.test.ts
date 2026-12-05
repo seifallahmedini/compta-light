@@ -184,7 +184,7 @@ describe('monthly TVA / RS summary', () => {
       },
       previousCreditMonth: null,
       draftCount: 1,
-      lockedAt: null,
+      period: { id: expect.any(String), status: 'open', lockedAt: null, lockedBy: null },
     });
 
     // Lock March: the summary is stored and April uses its credit.
@@ -202,10 +202,9 @@ describe('monthly TVA / RS summary', () => {
       newCredit: '0.000',
     });
 
-    // A locked month returns what was stored, even if a late entry is posted.
+    // A stored month returns what was stored, even if a late entry is posted.
     await quick(co, { kind: 'sale', date: '2027-03-30', account: '705', ht: '100', tax: 'TVA19' });
     const stored = await run(co, (tx) => monthTaxSummary(tx, '2027-03'));
-    expect(stored.lockedAt).not.toBeNull();
     expect(stored.summary.tva.collectedTotal).toBe('380.000');
   });
 

@@ -20,7 +20,10 @@ interface NavItem {
 const NAV: { label: string; items: NavItem[] }[] = [
   {
     label: fr.nav.groupOverview,
-    items: [{ to: '/', label: fr.nav.dashboard, end: true, icon: 'home' }],
+    items: [
+      { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
+      { to: '/declaration', label: fr.nav.declaration, icon: 'receipt' },
+    ],
   },
   {
     label: fr.nav.groupBooks,

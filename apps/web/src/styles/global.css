@@ -3339,3 +3339,291 @@ a.tag:hover {
     max-height: none;
   }
 }
+
+/* ── Monthly declaration (TVA / RS) ─────────────────────────────── */
+.icon-flip svg {
+  transform: scaleX(-1);
+}
+.month-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.month-stepper .month-label {
+  min-width: 9.5rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.month-stepper .month-label::first-letter {
+  text-transform: uppercase;
+}
+.decl-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.decl-status[data-locked] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+}
+.decl-status-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+.decl-drafts {
+  display: inline-flex;
+  gap: var(--space-2);
+  color: var(--warning);
+}
+.decl-drafts a {
+  font-weight: 500;
+}
+.decl-status-action {
+  margin-left: auto;
+}
+.decl-warnings {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.alert-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.decl-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+.decl-details {
+  display: grid;
+  gap: var(--space-4);
+}
+.decl-details .table-card {
+  max-height: none;
+}
+.decl-details .card-head {
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-3);
+}
+.tax-table .amount {
+  width: 9.5rem;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tax-table th:first-child,
+.tax-table td:first-child {
+  padding-left: var(--space-5);
+}
+.tax-table th:last-child,
+.tax-table td:last-child {
+  padding-right: var(--space-5);
+}
+.tax-table .tax-group th,
+.tax-table .tax-group td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+  text-align: left;
+}
+.tax-table .tax-group td.amount {
+  text-align: right;
+}
+.tax-table tbody + tbody .tax-group th,
+.tax-table tbody + tbody .tax-group td {
+  border-top: 1px solid var(--border);
+}
+.tax-table tfoot th,
+.tax-table tfoot td {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 0;
+  font-weight: 650;
+  text-align: left;
+}
+.tax-table tfoot td.amount {
+  text-align: right;
+}
+.tax-table .row-count {
+  margin-left: var(--space-2);
+  font-family: var(--font);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  color: var(--text-faint);
+}
+.tax-table .muted {
+  color: var(--text-faint);
+}
+.empty-line {
+  padding: 0 var(--space-5) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+/* The panel reads like the return itself: figures in a column, operators in the margin. */
+.decl-aside {
+  position: sticky;
+  top: var(--space-4);
+}
+.ready-panel {
+  padding: var(--space-5);
+}
+.ready-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.ready-head h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.ready-month {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+.figures {
+  display: grid;
+  margin: 0;
+}
+.figure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 2.25rem;
+  font-size: var(--fs-sm);
+}
+.figure dt {
+  color: var(--text-soft);
+}
+.figure dd {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+.figure-sign {
+  width: 1ch;
+  color: var(--text-faint);
+  text-align: center;
+}
+.figure .num {
+  min-width: 6.5rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.figure-result {
+  margin: var(--space-1) 0 var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1.5px solid var(--text);
+}
+.figure-result dt,
+.figure-result .num {
+  color: var(--text);
+  font-weight: 650;
+}
+.figure-credit {
+  border-top-color: var(--success);
+}
+.figure-credit dt,
+.figure-credit .num {
+  color: var(--success);
+}
+.copy-button {
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--text-faint);
+  opacity: 0.55;
+}
+.figure:hover .copy-button,
+.ready-total:hover .copy-button,
+.copy-button:focus-visible {
+  opacity: 1;
+}
+.ready-total {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.ready-total > span {
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.ready-total strong {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.ready-total small {
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-soft);
+}
+.ready-note {
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.field textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+.field textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.field textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+@media (max-width: 1100px) {
+  .decl-layout {
+    grid-template-columns: 1fr;
+  }
+  .decl-aside {
+    position: static;
+    order: -1;
+  }
+}

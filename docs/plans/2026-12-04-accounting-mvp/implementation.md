@@ -222,7 +222,7 @@ e2e             Playwright
 - Change: for a month, from posted lines with `tax_code`: collected TVA per rate (base, tax), deductible TVA per rate, previous carried-forward credit (from the last locked month's summary), `net = collected − deductible − credit` → `due` or `newCredit`; RS withheld per rate with partner list; stamp duty collected. Stored as a snapshot when the period is locked.
 - Tests: U-028-01..06, I-028-01
 
-### Step 29: Tax summary UI + PDF + period lock
+### Step 29: Tax summary UI + PDF + period lock ✅
 
 - Files: `modules/tax/routes.ts`, `modules/periods/lock.ts`, `apps/web/src/pages/Tax/Monthly.tsx`, `pdf/taxSummary.ts`
 - Change: `GET /tax/summary?month=`; `POST /periods/:id/lock` (owner or accountant; requires no drafts in the period; stores the snapshot); `POST /periods/:id/unlock` (owner only, reason required, audited); UI with a "Prêt à déclarer" panel and copyable figures; PDF.

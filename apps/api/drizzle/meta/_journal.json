@@ -155,6 +155,20 @@
       "when": 1796442964147,
       "tag": "0021_tax_summaries_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796449413265,
+      "tag": "0022_audit_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796449413870,
+      "tag": "0023_audit_and_lock",
+      "breakpoints": true
     }
   ]
 }

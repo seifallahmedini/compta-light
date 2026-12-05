@@ -1,23 +1,14 @@
-import { and, desc, eq, lt, sql } from 'drizzle-orm';
+import { desc, eq, lt, sql } from 'drizzle-orm';
 import {
   buildTaxSummary,
   monthRange,
+  type MonthTaxSummary,
   type TaxRate,
   type TaxSummary,
   type TaxSummaryLine,
 } from '@compta/domain';
-import { taxRates, taxSummaries } from '../../db/schema/index.js';
+import { periods, taxRates, taxSummaries } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
-
-export interface MonthTaxSummary {
-  summary: TaxSummary;
-  /** The declared month whose credit is carried forward, or null when there is none. */
-  previousCreditMonth: string | null;
-  /** Draft entries dated in the month: they are not in the summary. */
-  draftCount: number;
-  /** Set when the month is locked: the summary is the stored one, not recomputed. */
-  lockedAt: string | null;
-}
 
 /** Roles the summary reads, in the order used when one account holds several of them. */
 const ROLES = [
@@ -69,6 +60,20 @@ export async function monthTaxSummary(tx: Tx, month: string): Promise<MonthTaxSu
   ).rows as { n: number }[];
   const draftCount = drafts?.n ?? 0;
 
+  const [period] = await tx
+    .select({
+      id: periods.id,
+      status: periods.status,
+      lockedAt: periods.lockedAt,
+      lockedBy: periods.lockedBy,
+    })
+    .from(periods)
+    .where(eq(periods.startDate, from))
+    .limit(1);
+  const periodInfo = period
+    ? { ...period, lockedAt: period.lockedAt?.toISOString() ?? null }
+    : null;
+
   const [stored] = await tx
     .select()
     .from(taxSummaries)
@@ -83,12 +88,7 @@ export async function monthTaxSummary(tx: Tx, month: string): Promise<MonthTaxSu
   const previousCreditMonth = previous?.month ?? null;
 
   if (stored) {
-    return {
-      summary: stored.data,
-      previousCreditMonth,
-      draftCount,
-      lockedAt: stored.createdAt.toISOString(),
-    };
+    return { summary: stored.data, previousCreditMonth, draftCount, period: periodInfo };
   }
 
   const rates: TaxRate[] = await tx.select().from(taxRates);
@@ -98,7 +98,7 @@ export async function monthTaxSummary(tx: Tx, month: string): Promise<MonthTaxSu
     rates,
     previousCredit: previous?.data.tva.newCredit ?? '0',
   });
-  return { summary, previousCreditMonth, draftCount, lockedAt: null };
+  return { summary, previousCreditMonth, draftCount, period: periodInfo };
 }
 
 /** Stores the month's summary as declared (called when the period is locked). */
@@ -107,8 +107,12 @@ export async function saveTaxSummary(
   ids: { tenantId: string; userId: string },
   period: { id: string; month: string },
 ): Promise<TaxSummary> {
-  const { summary, lockedAt } = await monthTaxSummary(tx, period.month);
-  if (lockedAt) return summary;
+  const [stored] = await tx
+    .select({ data: taxSummaries.data })
+    .from(taxSummaries)
+    .where(eq(taxSummaries.month, period.month));
+  if (stored) return stored.data;
+  const { summary } = await monthTaxSummary(tx, period.month);
   await tx.insert(taxSummaries).values({
     tenantId: ids.tenantId,
     periodId: period.id,
@@ -121,5 +125,5 @@ export async function saveTaxSummary(
 
 /** Removes the stored summary (when the owner unlocks the month). */
 export async function deleteTaxSummary(tx: Tx, periodId: string): Promise<void> {
-  await tx.delete(taxSummaries).where(and(eq(taxSummaries.periodId, periodId)));
+  await tx.delete(taxSummaries).where(eq(taxSummaries.periodId, periodId));
 }

@@ -6,12 +6,15 @@ import {
   FiscalYearInputSchema,
   FiscalYearSchema,
   monthlyPeriods,
+  TaxSummarySchema,
+  UnlockInputSchema,
   type FiscalYear,
 } from '@compta/domain';
 import { fiscalYears, periods } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
-import { conflict } from '../../errors.js';
+import { conflict, forbidden } from '../../errors.js';
+import { lockPeriod, unlockPeriod } from './lock.js';
 import { auth, requireAuth } from '../auth/session.js';
 
 async function listFiscalYears(tx: Tx): Promise<FiscalYear[]> {
@@ -78,6 +81,32 @@ export async function periodsRoutes(fastify: FastifyInstance): Promise<void> {
         }
       });
       return reply.status(201).send(created);
+    },
+  );
+
+  const IdParams = z.object({ id: z.string().uuid() });
+
+  /** Owner or accountant: stores the month's tax summary and blocks posting into it. */
+  app.post(
+    '/periods/:id/lock',
+    { schema: { params: IdParams, response: { 200: TaxSummarySchema } } },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx((tx) => lockPeriod(tx, { tenantId, userId }, request.params.id));
+    },
+  );
+
+  /** Owner only, with a reason kept in the audit log. */
+  app.post(
+    '/periods/:id/unlock',
+    { schema: { params: IdParams, body: UnlockInputSchema } },
+    async (request, reply) => {
+      const { tenantId, userId, role } = auth(request);
+      if (role !== 'owner') throw forbidden();
+      await request.tenantTx((tx) =>
+        unlockPeriod(tx, { tenantId, userId }, request.params.id, request.body.reason),
+      );
+      return reply.status(204).send();
     },
   );
 }

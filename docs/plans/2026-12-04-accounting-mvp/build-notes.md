@@ -76,6 +76,12 @@
 - The credit carried forward is the `newCredit` of the latest stored month before it (`previousCreditMonth` says which; none means 0). Stored summaries live in `tax_summaries` (migrations 0020/0021, RLS, no UPDATE); a locked month returns what was stored. Saving happens on lock (step 29); unlock will delete it.
 - A company starting mid-year with a TVA credit from before Compta-light has no way to enter it yet: to add with the opening balances.
 
+- **Step 29 (declaration page and month lock):** `/declaration?mois=` shows the month's TVA collected and deductible per rate, withholding per rate and partner, and a "Prêt à déclarer" panel with copy buttons (figures copied as "380,000", no thousands separator) and the total to pay (TVA due + RS + stamp duty). `GET /tax/summary?month=&format=pdf` gives the PDF.
+- Locking (`POST /periods/:id/lock`, owner or accountant) is refused while drafts are dated in the month (409 `DRAFTS_IN_PERIOD`, listed) or while an earlier month **with entries** is still open (`EARLIER_PERIOD_OPEN`): the TVA credit carries forward in order, but empty months before the company started don't need locking. It stores the summary and writes an audit event.
+- Unlocking (`POST /periods/:id/unlock`) is owner only, needs a reason (5+ characters), is refused while a later month is locked (`LATER_PERIOD_LOCKED`), deletes the stored summary and audits the reason with what had been declared.
+- `audit_events` (migrations 0022/0023) is created now, insert-only; step 31 adds the other events and the screen. Migration 0023 also makes posting read its period `FOR SHARE`, so a lock in progress (`FOR UPDATE`) can't race a post into the same month.
+- The entries list opens on drafts with `?statut=brouillon`.
+
 ## Known issues or follow-ups
 
 - Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
@@ -93,4 +99,4 @@
 
 ## Test results
 
-Unit + integration + web: 287 passed. E2E: 8 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 299 passed. E2E: 9 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

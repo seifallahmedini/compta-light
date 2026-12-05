@@ -343,3 +343,31 @@ function byRate(
 ) {
   return (b.rateBp ?? -1) - (a.rateBp ?? -1) || a.code.localeCompare(b.code);
 }
+
+export const MonthTaxSummarySchema = z.object({
+  summary: TaxSummarySchema,
+  /** The declared month whose credit is carried forward, or null when there is none. */
+  previousCreditMonth: z.string().nullable(),
+  /** Draft entries dated in the month: not in the summary, and they block locking. */
+  draftCount: z.number(),
+  /** The month's period; null when no fiscal year covers it. */
+  period: z
+    .object({
+      id: z.string(),
+      status: z.enum(['open', 'locked']),
+      lockedAt: z.string().nullable(),
+      lockedBy: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type MonthTaxSummary = z.infer<typeof MonthTaxSummarySchema>;
+
+export const TaxSummaryQuerySchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'Mois invalide (AAAA-MM)' }),
+  format: z.enum(['json', 'pdf']).default('json'),
+});
+
+export const UnlockInputSchema = z.object({
+  reason: z.string().trim().min(5, { message: 'Indiquez pourquoi le mois est rouvert' }).max(500),
+});
+export type UnlockInput = z.infer<typeof UnlockInputSchema>;

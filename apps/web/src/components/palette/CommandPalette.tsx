@@ -101,6 +101,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/tiers?nouveau=1'),
       },
       {
+        id: 'p-declaration',
+        group: t.pages,
+        label: fr.nav.declaration,
+        icon: 'receipt',
+        keywords: 'declaration tva retenue source rs timbre cloture mois recapitulatif',
+        run: go('/declaration'),
+      },
+      {
         id: 'p-bank',
         group: t.pages,
         label: fr.nav.bank,

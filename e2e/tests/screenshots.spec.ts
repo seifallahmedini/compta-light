@@ -1,5 +1,6 @@
 import { test } from '../fixtures/tenant';
 import type { Page } from '@playwright/test';
+import { seedDeclaration } from '../fixtures/declaration';
 
 /** QA helper: `SCREENSHOTS=1 pnpm test:e2e tests/screenshots.spec.ts` saves PR screenshots to e2e/screenshots. */
 const dir = process.env.SCREENSHOT_DIR ?? 'screenshots';
@@ -365,6 +366,68 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Toutes' }).click();
     await clearToasts(page);
     await page.screenshot({ path: `${dir}/match-done-${scheme}.png` });
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`declaration (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const { draft } = await seedDeclaration(page.request);
+    // Last month's credit, carried into March.
+    await page.goto('/declaration?mois=2027-03');
+    const panel = page.getByRole('region', { name: 'Prêt à déclarer' });
+    await panel.waitFor();
+    await page.screenshot({ path: `${dir}/declaration-open-${scheme}.png` });
+
+    await page.getByRole('button', { name: 'Clôturer mars' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Clôturer le mois' }).click();
+    await page.getByRole('dialog').getByRole('alert').waitFor();
+    await page.screenshot({ path: `${dir}/declaration-lock-drafts-${scheme}.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
+
+    await page.request.delete(`/api/entries/${draft}`);
+    await page.reload();
+    await page.getByRole('button', { name: 'Clôturer mars' }).click();
+    await page.screenshot({ path: `${dir}/declaration-lock-confirm-${scheme}.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Clôturer le mois' }).click();
+    await page.getByRole('button', { name: 'Rouvrir le mois' }).waitFor();
+    await clearToasts(page);
+    await page.screenshot({ path: `${dir}/declaration-locked-${scheme}.png` });
+
+    // April starts with March's credit and has TVA to pay.
+    const accounts: { id: string; code: string }[] = await (
+      await page.request.get('/api/accounts')
+    ).json();
+    const d = await (
+      await page.request.post('/api/entries/quick', {
+        data: {
+          kind: 'sale',
+          date: '2027-04-08',
+          reference: 'F-010',
+          lines: [
+            { accountId: accounts.find((a) => a.code === '705')!.id, ht: '3000', taxCode: 'TVA19' },
+          ],
+          stamp: '1',
+        },
+      })
+    ).json();
+    await page.request.post(`/api/entries/${d.id}/post`);
+    await page.getByRole('button', { name: 'Mois suivant' }).click();
+    await page.getByText('Crédit reporté de mars 2027').waitFor();
+    await page.screenshot({ path: `${dir}/declaration-april-${scheme}.png` });
+
+    await page.getByRole('button', { name: 'Mois précédent' }).click();
+    await page.getByRole('button', { name: 'Rouvrir le mois' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Rouvrir le mois' }).click();
+    await page.getByText('Indiquez pourquoi le mois est rouvert.').waitFor();
+    await page.screenshot({ path: `${dir}/declaration-unlock-${scheme}.png` });
+
+    if (scheme === 'light') {
+      const pdf = await page.request.get('/api/tax/summary?month=2027-03&format=pdf');
+      const fs = await import('node:fs/promises');
+      await fs.writeFile(`${dir}/declaration-2027-03.pdf`, await pdf.body());
+    }
   });
 }
 

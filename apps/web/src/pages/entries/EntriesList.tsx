@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { fr } from '../../i18n/fr';
 import { formatAmount, formatDate } from '../../lib/format';
@@ -13,7 +13,11 @@ export function EntriesList() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [journalId, setJournalId] = useState<string | null>(null);
-  const [status, setStatus] = useState<Status>('all');
+  const [search] = useSearchParams();
+  // `?statut=brouillon` (e.g. from the monthly declaration) opens the list on drafts.
+  const [status, setStatus] = useState<Status>(() =>
+    search.get('statut') === 'brouillon' ? 'draft' : 'all',
+  );
   const journals = useQuery({ queryKey: journalsQueryKey, queryFn: fetchJournals });
   const params = {
     q: q.trim() || undefined,
