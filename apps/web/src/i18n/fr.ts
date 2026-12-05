@@ -331,6 +331,10 @@ export const fr = {
     cannotPost: 'L’écriture ne peut pas être comptabilisée :',
     postedOn: (date: string) => `Comptabilisée le ${date}`,
     reverse: 'Extourner',
+    periodFilter: 'Période',
+    allDates: 'Toutes les dates',
+    truncated: (n: number) =>
+      `Seules les ${n} écritures les plus récentes sont affichées : choisissez une période pour voir les plus anciennes.`,
     notFound:
       'Cette écriture n’existe pas : un brouillon supprimé, ou un lien d’une autre société.',
     undoInBank: 'Annuler dans Banque',

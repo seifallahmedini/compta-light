@@ -5,7 +5,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { fr } from '../../i18n/fr';
 import { formatAmount, formatDate } from '../../lib/format';
+import { fetchFiscalYears, fiscalYearsQueryKey } from '../fiscal/queries';
+import { presets } from '../reports/range';
 import { entriesQueryKey, fetchEntries, fetchJournals, journalsQueryKey } from './queries';
+
+/** Same as the API's list limit (apps/api/src/modules/entries/repo.ts). */
+const ENTRIES_LIMIT = 300;
 
 type Status = 'all' | 'draft' | 'posted';
 
@@ -20,10 +25,16 @@ export function EntriesList() {
     search.get('statut') === 'brouillon' ? 'draft' : 'all',
   );
   const journals = useQuery({ queryKey: journalsQueryKey, queryFn: fetchJournals });
+  const years = useQuery({ queryKey: fiscalYearsQueryKey, queryFn: fetchFiscalYears });
+  const periods = presets(years.data ?? []);
+  const [periodKey, setPeriodKey] = useState('');
+  const period = periods.find((p) => `${p.from}|${p.to}` === periodKey);
   const params = {
     q: q.trim() || undefined,
     journalId: journalId ?? undefined,
     status: status === 'all' ? undefined : status,
+    from: period?.from,
+    to: period?.to,
   };
   const entries = useQuery({
     queryKey: [...entriesQueryKey, params],
@@ -31,7 +42,9 @@ export function EntriesList() {
     placeholderData: (prev) => prev,
   });
   const list = entries.data ?? [];
-  const filtered = Boolean(params.q || params.journalId || params.status);
+  const filtered = Boolean(params.q || params.journalId || params.status || period);
+  // The API returns the latest ENTRIES_LIMIT entries: say so rather than hide older ones.
+  const truncated = list.length >= ENTRIES_LIMIT;
 
   const newButton = (
     <div className="head-actions">
@@ -70,6 +83,28 @@ export function EntriesList() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+        </label>
+        <label className="period-select">
+          <span className="visually-hidden">{t.periodFilter}</span>
+          <select
+            className="select"
+            value={periodKey}
+            onChange={(e) => setPeriodKey(e.target.value)}
+            aria-label={t.periodFilter}
+          >
+            <option value="">{t.allDates}</option>
+            {[...new Set(periods.map((p) => p.group))].map((g) => (
+              <optgroup key={g} label={g}>
+                {periods
+                  .filter((p) => p.group === g)
+                  .map((p) => (
+                    <option key={`${p.from}|${p.to}`} value={`${p.from}|${p.to}`}>
+                      {p.label}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+          </select>
         </label>
         <div className="chips" role="group" aria-label={t.journalFilter}>
           <button
@@ -178,6 +213,11 @@ export function EntriesList() {
               </tbody>
             </table>
             {list.length === 0 && <p className="table-empty">{t.emptyFiltered}</p>}
+            {truncated && (
+              <p className="table-empty" role="status">
+                {t.truncated(ENTRIES_LIMIT)}
+              </p>
+            )}
           </div>
         </>
       )}

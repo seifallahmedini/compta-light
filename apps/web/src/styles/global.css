@@ -3983,3 +3983,6 @@ a.tag:hover {
   white-space: nowrap;
   border: 0;
 }
+.period-select .select {
+  min-width: 11rem;
+}
