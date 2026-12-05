@@ -388,6 +388,24 @@ export async function transferLines_(
     throw new AppError(400, 'WRONG_SIDE', 'Un virement sort d’un compte et entre sur l’autre');
   }
   const [from, to] = aOut ? [a, b] : [b, a];
+  const [cf, ct] = [from.account.currency, to.account.currency];
+  if (
+    cf === ct &&
+    !Money.fromString(from.line.amount).abs().equals(Money.fromString(to.line.amount).abs())
+  ) {
+    throw new AppError(
+      400,
+      'AMOUNT_MISMATCH',
+      'Les deux opérations n’ont pas le même montant : un virement entre deux comptes de même devise sort et entre à l’identique',
+    );
+  }
+  if (cf !== 'TND' && ct !== 'TND' && cf !== ct) {
+    throw new AppError(
+      400,
+      'CROSS_CURRENCY',
+      `Un virement ${cf} → ${ct} n’est pas pris en charge : passez par le compte en dinars`,
+    );
+  }
   const value = (x: typeof a, other: typeof a) =>
     x.account.currency === 'TND'
       ? { tnd: Money.fromString(x.line.amount).abs().toString(), rate: null }

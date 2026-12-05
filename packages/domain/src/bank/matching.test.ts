@@ -169,6 +169,39 @@ describe('bank entries', () => {
     balanced(lines);
   });
 
+  it('review fix: an exchange difference above 5 % is refused (partial payment, wrong rate)', () => {
+    // 10 000 TND invoice paid USD 1 000 at 3.1 = 3 100 TND: not an exchange result.
+    expect(() =>
+      paymentLines({
+        bankLedgerId: 'b5324',
+        amount: '1000.000',
+        currency: 'USD',
+        tnd: '3100.000',
+        items: [item({ amount: '10000.000' })],
+        roles,
+      }),
+    ).toThrowError(expect.objectContaining({ code: 'EXCHANGE_TOO_LARGE' }));
+    // 5 % exactly is still booked.
+    expect(
+      paymentLines({
+        bankLedgerId: 'b5324',
+        amount: '1000.000',
+        currency: 'USD',
+        tnd: '3150.000',
+        items: [item({ amount: '3000.000' })],
+        roles,
+      }).exchange,
+    ).toBe('150.000');
+    expect(() =>
+      transferLines({
+        from: { ledgerId: 'b5324', tnd: '5000.000' },
+        to: { ledgerId: 'b5321', tnd: '200.000' },
+        label: 'x',
+        roles,
+      }),
+    ).toThrowError(expect.objectContaining({ code: 'EXCHANGE_TOO_LARGE' }));
+  });
+
   it('U-027-05 bank fees with VAT split HT and TVA to the millime', () => {
     const lines = assignmentLines({
       bankLedgerId: 'b5321',

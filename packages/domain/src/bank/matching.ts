@@ -78,6 +78,23 @@ export function labelMentions(label: string, partnerName: string | null): boolea
 }
 
 /**
+ * Largest exchange difference booked on a settlement or a transfer, in basis points of the dinar
+ * value settled: rates move a little between invoice and payment, but a bigger gap means a
+ * partial payment, a wrong rate or the wrong invoice, not an exchange result.
+ */
+export const MAX_EXCHANGE_BP = 500;
+
+function checkExchange(diff: Money, base: Money) {
+  const limit = base.percentOf(MAX_EXCHANGE_BP);
+  if (diff.abs().compare(limit) > 0) {
+    throw new MatchingError(
+      'EXCHANGE_TOO_LARGE',
+      `L’écart de change (${diff.abs().format()}) dépasse ${MAX_EXCHANGE_BP / 100} % de ${base.format()} : vérifiez le cours, le montant ou les factures choisies`,
+    );
+  }
+}
+
+/**
  * Ranks the open items a bank operation may settle. Money in looks at customer invoices,
  * money out at supplier invoices; invoices dated up to 10 days after the operation and up to
  * 6 months before it. Dinar accounts need the exact amount; for a foreign currency, the
@@ -194,6 +211,7 @@ export function paymentLines(args: {
       `Le montant de l’opération (${tnd.format()}) diffère des factures choisies (${settled.format()})`,
     );
   }
+  checkExchange(diff, settled);
   const partnerAccount = need(roles, incoming ? 'CLIENTS' : 'SUPPLIERS');
   const lines: Line[] = [line(args.bankLedgerId, incoming ? 'debit' : 'credit', tnd)];
   for (const i of items) {
@@ -280,6 +298,7 @@ export function transferLines(args: {
     line(args.from.ledgerId, 'credit', out, { label: args.label }),
   ];
   const diff = inn.sub(out);
+  checkExchange(diff, out);
   if (!diff.isZero()) {
     const gain = diff.isPositive();
     lines.push(
