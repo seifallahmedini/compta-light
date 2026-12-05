@@ -65,7 +65,12 @@
 
 - **Step 25 UI rework:** slim drop bar instead of a full-height zone; the company-level warning (own matricule not in the official format) shows once above the list instead of on every card; each card reads like the invoice (supplier and status, invoice number/date, MF, file on the left; TTC large with HT/FODEC/TVA/timbre on the right); notes are quiet, only "check the proposed account" is highlighted; the generated entry opens full width; account and actions share the card footer; a sticky "N factures à valider" bar offers "Tout en brouillon" and "Tout comptabiliser" (booked one after the other, in list order); booked and refused files collapse to one line. Imports now keep the supplier's name as written on the invoice (`imports.partner_name`) so the history names suppliers not created yet.
 
+- **Step 26 (bank statements):** open question 5 answered with a real BIAT statement, which is a **PDF** (monthly "relevé de compte"), not a CSV, so the generic CSV mapper planned here is replaced by a BIAT PDF reader. `parseBiatStatement` (domain) works on positioned text: columns are located from the header words (text is assigned to the heading nearest its centre), touching text pieces are merged, wrapped labels are joined, balances are found by position (before the first operation / after the totals), and opening + operations must equal the printed closing balance or the statement is refused. The API reads the PDF with pdf.js (no eval, no fonts, 60 pages max, 5 MB). It was checked locally against the real statement; that file is never stored in the repo, and tests use made-up statements generated as PDFs with the same layout (`apps/api/test/biat-pdf.ts`, `e2e/fixtures/biat-*-synthetique.pdf`). New tables: `bank_accounts` (IBAN, currency, ledger account in class 5) and `bank_lines` (signed amount in the account's currency, status, dedupe key = date, amount, reference or label, occurrence). Upload → preview → confirm like TEIF; a first statement creates the bank account (with a shortcut to create the next free 532x sub-account); overlapping statements only add new operations; a statement that does not start at the previous closing balance is flagged. Bank lines can only change status and entry (evidence from the bank). "Banque" screen: drop bar, statement preview, account cards with balance and operations to reconcile, operations list.
+- The real account is in **USD**: lines stay in their currency; converting to dinars is decided in step 27 (matching).
+
 ## Known issues or follow-ups
+
+- Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
 
 - Imported credit notes (avoirs) and RS recorded at payment rather than on the invoice are not handled yet.
 
@@ -76,8 +81,8 @@
 - The entries list has no period filter or paging yet; it will need them once a company has a few hundred entries a month (planned with the ledger queries in step 17).
 
 - **Open question 2:** the NC 01 draft chart is seeded, but the accountant still has to confirm the "Comptes clés" (shared sheet). Changing a default later is a settings change per company.
-- Open questions 3 and 4 were answered by research (to confirm with the accountant and with real invoices); open question 5 (BIAT CSV sample) still blocks step 26.
+- Open questions 3 and 4 were answered by research (to confirm with the accountant and with real invoices); open question 5 was answered with a real BIAT PDF statement (USD account).
 
 ## Test results
 
-Unit + integration + web: 241 passed. E2E: 6 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 255 passed. E2E: 7 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

@@ -27,6 +27,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/ecritures', label: fr.nav.entries, icon: 'pen' },
       { to: '/tiers', label: fr.nav.partners, icon: 'users' },
+      { to: '/banque', label: fr.nav.bank, icon: 'bank' },
       { to: '/plan-comptable', label: fr.nav.chart, icon: 'book' },
       { to: '/exercices', label: fr.nav.fiscalYears, icon: 'calendar' },
     ],

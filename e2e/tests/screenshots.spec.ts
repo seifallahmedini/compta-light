@@ -241,3 +241,36 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: `${dir}/import-draft-${scheme}.png` });
   });
 }
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`bank (${scheme})`, async ({ page, tenant: _t }) => {
+    const { fileURLToPath } = await import('node:url');
+    const fx = (n: string) => fileURLToPath(new URL(`../fixtures/${n}`, import.meta.url));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 1000 });
+    await page.goto('/banque');
+    await page.locator('input[type=file]').setInputFiles(fx('biat-tnd-synthetique.pdf'));
+    const tnd = page.getByRole('article', { name: 'biat-tnd-synthetique.pdf' });
+    await tnd.getByRole('combobox', { name: 'Compte comptable' }).fill('5321');
+    await tnd.getByRole('combobox', { name: 'Compte comptable' }).press('Tab');
+    await tnd.getByRole('button', { name: /Importer/ }).click();
+    await page.getByText(/opérations importées/).waitFor();
+    await page.locator('input[type=file]').setInputFiles(fx('biat-usd-synthetique.pdf'));
+    await page.getByRole('article', { name: 'biat-usd-synthetique.pdf' }).waitFor();
+    await page.screenshot({ path: `${dir}/bank-preview-${scheme}.png` });
+    const usd = page.getByRole('article', { name: 'biat-usd-synthetique.pdf' });
+    await usd.getByRole('button', { name: /Créer un sous-compte/ }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.screenshot({ path: `${dir}/bank-new-ledger-${scheme}.png` });
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /Créer|Ajouter/ })
+      .click();
+    await usd.getByRole('button', { name: /Importer/ }).click();
+    await page
+      .getByText(/opérations importées/)
+      .first()
+      .waitFor();
+    await page.screenshot({ path: `${dir}/bank-accounts-${scheme}.png` });
+  });
+}

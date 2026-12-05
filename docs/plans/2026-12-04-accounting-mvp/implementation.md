@@ -200,7 +200,7 @@ e2e             Playwright
 
 ## Phase 6: Bank CSV import
 
-### Step 26: Bank statement parsing
+### Step 26: Bank statement parsing ✅
 
 - Files: `packages/domain/src/bank/{csv,presets}.ts` (+ test), `db/schema/bank.ts`, `drizzle/0009_bank.sql`
 - Change: generic CSV parser with mapping (date column + format, label, debit/credit or signed amount, decimal separator); `BIAT` preset (from the open question 5 sample); `bank_lines(id, tenant_id, bank_account_id, date, label, amount, import_id, status unmatched|matched|ignored, entry_id)`; dedupe by (date, amount, label, running index).

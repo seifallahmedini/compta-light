@@ -30,3 +30,10 @@ export function formatBalance(signed: string): string {
   if (m.isZero()) return '0,000';
   return `${formatAmount(m.abs().toString())} ${m.isPositive() ? 'D' : 'C'}`;
 }
+
+/** Amount in an account's currency: 3 decimals for dinars, 2 for USD, EUR and the like. */
+export function formatCurrencyAmount(value: string | null | undefined, currency: string): string {
+  if (!value) return '';
+  const text = formatAmount(value);
+  return currency === 'TND' ? text : text.replace(/(,\d{2})\d$/, '$1');
+}

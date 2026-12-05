@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import { Shell } from './layout/Shell';
 import { ChartOfAccounts } from './pages/chart/ChartOfAccounts';
 import { Dashboard } from './pages/Dashboard';
+import { BankPage } from './pages/bank/BankPage';
 import { PartnersPage } from './pages/partners/PartnersPage';
 import { GeneralLedgerPage } from './pages/reports/GeneralLedgerPage';
 import { JournalPage } from './pages/reports/JournalPage';
@@ -37,6 +38,7 @@ export function AppRoutes() {
         <Route path="etats/grand-livre" element={<GeneralLedgerPage />} />
         <Route path="etats/journaux" element={<JournalPage />} />
         <Route path="tiers" element={<PartnersPage />} />
+        <Route path="banque" element={<BankPage />} />
         <Route path="plan-comptable" element={<ChartOfAccounts />} />
         <Route path="exercices" element={<FiscalYears />} />
       </Route>

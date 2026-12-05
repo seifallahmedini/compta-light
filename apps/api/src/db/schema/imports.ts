@@ -39,7 +39,11 @@ export const imports = pgTable(
     partnerName: text('partner_name'),
     documentNumber: text('document_number'),
     entryId: uuid('entry_id').references(() => journalEntries.id, { onDelete: 'set null' }),
+    /** Bank statements: when the lines were added (TEIF imports use entry_id instead). */
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }),
     review: jsonb('review').$type<string[]>().notNull().default([]),
+    /** Bank statements: account, period and balances, for continuity between statements. */
+    details: jsonb('details').$type<Record<string, string | null>>(),
     createdBy: uuid('created_by').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

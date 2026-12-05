@@ -101,6 +101,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/tiers?nouveau=1'),
       },
       {
+        id: 'p-bank',
+        group: t.pages,
+        label: fr.nav.bank,
+        icon: 'bank',
+        keywords: 'banque releve compte bancaire biat import',
+        run: go('/banque'),
+      },
+      {
         id: 'p-chart',
         group: t.pages,
         label: fr.nav.chart,

@@ -28,7 +28,7 @@ export interface ImportRow {
 }
 
 export const importsQueryKey = ['imports'] as const;
-export const fetchImports = () => api<ImportRow[]>('/imports');
+export const fetchImports = () => api<ImportRow[]>('/imports?kind=teif');
 
 export function uploadTeif(file: File) {
   const body = new FormData();

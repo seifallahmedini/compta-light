@@ -11,18 +11,23 @@ import { accountsQueryKey } from './queries';
 /** Modal form to create a sub-account under `parent`. Escape or Cancel closes it. */
 export function AddAccountDialog({
   parent,
+  initialCode,
+  initialLabel = '',
   onClose,
   onCreated,
 }: {
   parent: Account;
+  /** A proposed code (for example the next free one); the parent's code otherwise. */
+  initialCode?: string;
+  initialLabel?: string;
   onClose: () => void;
   onCreated: (account: Account) => void;
 }) {
   const t = fr.chart;
   const titleId = useId();
   const queryClient = useQueryClient();
-  const [code, setCode] = useState(parent.code);
-  const [label, setLabel] = useState('');
+  const [code, setCode] = useState(initialCode ?? parent.code);
+  const [label, setLabel] = useState(initialLabel);
   const [errors, setErrors] = useState<{ code?: string; label?: string }>({});
   const panel = useRef<HTMLDivElement>(null);
 

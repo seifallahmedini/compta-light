@@ -252,13 +252,13 @@ export async function confirmTeif(
 export async function discardTeif(tx: Tx, importId: string) {
   const deleted = await tx
     .delete(imports)
-    .where(and(eq(imports.id, importId), isNull(imports.entryId)))
+    .where(and(eq(imports.id, importId), isNull(imports.entryId), isNull(imports.confirmedAt)))
     .returning({ id: imports.id });
   if (!deleted.length) throw notFound('Import en attente');
 }
 
 /** Recent imports with their outcome, newest first. */
-export async function listImports(tx: Tx) {
+export async function listImports(tx: Tx, kind?: 'teif' | 'bank') {
   return tx
     .select({
       id: imports.id,
@@ -270,12 +270,14 @@ export async function listImports(tx: Tx) {
       entryId: imports.entryId,
       entryNumber: journalEntries.number,
       entryStatus: journalEntries.status,
+      confirmedAt: imports.confirmedAt,
       review: imports.review,
       createdAt: imports.createdAt,
     })
     .from(imports)
     .leftJoin(partners, eq(partners.matriculeFiscal, imports.partnerMf))
     .leftJoin(journalEntries, eq(journalEntries.id, imports.entryId))
+    .where(kind ? eq(imports.kind, kind) : undefined)
     .orderBy(desc(imports.createdAt))
     .limit(100);
 }

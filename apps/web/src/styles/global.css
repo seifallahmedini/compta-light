@@ -3006,3 +3006,116 @@ a.tag:hover {
 .ic-table th:first-child {
   padding-right: var(--space-4);
 }
+
+/* ── Bank (step 26) ────────────────────────────────────────────────── */
+.bank-section {
+  margin-top: var(--space-8);
+}
+.bank-accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+}
+.bank-account {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.bank-account:hover {
+  border-color: var(--border-strong);
+}
+.bank-account[aria-current] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.bank-account:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.bank-account-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.bank-account-name {
+  font-weight: 600;
+}
+.bank-account-meta {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.bank-account-balance {
+  margin-top: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg, 1.125rem);
+  font-weight: 600;
+}
+.bank-account-todo,
+.bank-account-ok {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.bank-account-todo {
+  color: var(--warning);
+}
+.bank-account-ok {
+  color: var(--success);
+}
+.statement-card {
+  margin-bottom: var(--space-4);
+}
+.statement-balances {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+.statement-balances div {
+  display: contents;
+}
+.statement-balances dt {
+  color: var(--text-faint);
+  text-align: left;
+}
+.statement-balances dd {
+  margin: 0;
+}
+.statement-balances .strong dd {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg, 1.125rem);
+  font-weight: 600;
+}
+.statement-table {
+  font-size: var(--fs-sm);
+}
+.statement-table td .tag {
+  margin-left: var(--space-2);
+}
+.statement-table tr[data-already] td {
+  color: var(--text-faint);
+}
+.statement-setup {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(16rem, 24rem);
+  gap: var(--space-4);
+  flex: 1;
+  align-items: start;
+}
+.bank-lines-table td.amount,
+.bank-lines-table th.amount {
+  text-align: right;
+}
+@media (max-width: 760px) {
+  .statement-setup {
+    grid-template-columns: 1fr;
+  }
+}

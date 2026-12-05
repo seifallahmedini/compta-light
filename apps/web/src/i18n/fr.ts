@@ -36,6 +36,7 @@ export const fr = {
     dashboard: 'Tableau de bord',
     entries: 'Écritures',
     partners: 'Tiers',
+    bank: 'Banque',
     chart: 'Plan comptable',
     fiscalYears: 'Exercices',
     groupReports: 'États',
@@ -563,6 +564,67 @@ export const fr = {
     statusPending: 'À valider',
     statusDraft: 'Brouillon',
     download: 'XML',
+  },
+  bank: {
+    title: 'Banque',
+    sub: 'Vos comptes bancaires et leurs opérations, importées depuis les relevés mensuels.',
+    drop: 'Déposez le relevé de compte (PDF)',
+    dropActive: 'Relâchez pour importer',
+    browse: 'Choisir un relevé',
+    dropHint:
+      'Relevé mensuel BIAT au format PDF, 5 Mo au plus. Les opérations déjà importées sont reconnues et ignorées.',
+    reading: 'Lecture du relevé…',
+    failed: 'Relevé refusé',
+    newAccount: 'Nouveau compte bancaire',
+    knownAccount: 'Compte connu',
+    period: (from: string, to: string) => `du ${from} au ${to}`,
+    iban: 'IBAN',
+    currency: 'Devise',
+    opening: 'Solde initial',
+    closing: 'Solde final',
+    colDate: 'Date',
+    colLabel: 'Libellé',
+    colRef: 'Référence',
+    colValue: 'Valeur',
+    colDebit: 'Débit',
+    colCredit: 'Crédit',
+    already: 'Déjà importée',
+    ledger: 'Compte comptable',
+    ledgerHint: 'Compte de trésorerie (classe 5) où seront passées les opérations de ce compte.',
+    createLedger: (parent: string) => `Créer un sous-compte de ${parent}`,
+    name: 'Nom du compte',
+    import: (n: number) =>
+      n === 0
+        ? 'Rien de nouveau à importer'
+        : n === 1
+          ? 'Importer 1 opération'
+          : `Importer ${n} opérations`,
+    discard: 'Retirer',
+    working: 'Import…',
+    done: (n: number, skipped: number) =>
+      `${n === 1 ? '1 opération importée' : `${n} opérations importées`}${skipped ? `, ${skipped} déjà présente${skipped > 1 ? 's' : ''}` : ''}.`,
+    review: {
+      CURRENCY: (c: string) =>
+        `Compte en ${c} : les montants restent dans cette devise. Leur contre-valeur en dinars sera fixée au rapprochement.`,
+      ALREADY_IMPORTED: (n: number) =>
+        `${n === 1 ? '1 opération est déjà importée' : `${n} opérations sont déjà importées`} : elle${n > 1 ? 's' : ''} ser${n > 1 ? 'ont' : 'a'} ignorée${n > 1 ? 's' : ''}.`,
+      GAP: (previous: string, opening: string) =>
+        `Le relevé précédent finissait à ${previous}, celui-ci commence à ${opening} : un relevé manque peut-être entre les deux.`,
+    },
+    accountsTitle: 'Comptes bancaires',
+    noAccounts: 'Aucun compte bancaire pour l’instant : importez un premier relevé.',
+    lastStatement: (date: string) => `Relevé au ${date}`,
+    toMatch: (n: number) =>
+      n === 0
+        ? 'Tout est rapproché'
+        : n === 1
+          ? '1 opération à rapprocher'
+          : `${n} opérations à rapprocher`,
+    linesTitle: (name: string) => `Opérations : ${name}`,
+    statusUnmatched: 'À rapprocher',
+    statusMatched: 'Rapprochée',
+    statusIgnored: 'Ignorée',
+    noLines: 'Aucune opération.',
   },
   errors: {
     generic: 'Une erreur est survenue. Réessayez dans un instant.',
