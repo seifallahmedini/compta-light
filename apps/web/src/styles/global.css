@@ -4356,3 +4356,14 @@ a.tag:hover {
 .source-note-error {
   color: var(--danger);
 }
+.invoice-paper .tax {
+  white-space: nowrap;
+}
+/* In the side column, what is missing comes first: the sheet scrolls, the list must not hide. */
+.invoice-paper--compact .invoice-paper__tag {
+  order: -2;
+}
+.invoice-paper--compact .invoice-paper__missing {
+  order: -1;
+  margin: 0 0 16px;
+}

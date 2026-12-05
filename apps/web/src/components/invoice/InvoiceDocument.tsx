@@ -67,7 +67,9 @@ export function InvoiceDocument({ view, compact = false }: Props) {
                 {t.unitPrice}
               </th>
             )}
-            <th scope="col">{t.tax}</th>
+            <th scope="col" className="tax">
+              {t.tax}
+            </th>
             <th scope="col" className="num">
               {t.amountHt}
             </th>
@@ -86,7 +88,7 @@ export function InvoiceDocument({ view, compact = false }: Props) {
                 <td dir="auto">{l.label}</td>
                 {hasQty && <td className="num">{l.quantity?.replace('.', ',') ?? ''}</td>}
                 {hasUnit && <td className="num">{formatAmount(l.unitPrice)}</td>}
-                <td>{l.taxLabel ?? ''}</td>
+                <td className="tax">{l.taxLabel ?? ''}</td>
                 <td className="num">{formatAmount(l.ht)}</td>
               </tr>
             ))

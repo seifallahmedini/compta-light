@@ -2,6 +2,11 @@ import { test } from '../fixtures/tenant';
 import type { Page } from '@playwright/test';
 import { seedDeclaration } from '../fixtures/declaration';
 import { seedLedger } from '../fixtures/ledger';
+import { fileURLToPath } from 'node:url';
+import { signUpExempleSarl } from '../fixtures/exemple';
+
+const teif = (name: string) =>
+  fileURLToPath(new URL(`../fixtures/month-end/${name}`, import.meta.url));
 
 /** QA helper: `SCREENSHOTS=1 pnpm test:e2e tests/screenshots.spec.ts` saves PR screenshots to e2e/screenshots. */
 const dir = process.env.SCREENSHOT_DIR ?? 'screenshots';
@@ -515,4 +520,111 @@ for (const scheme of ['light', 'dark'] as const) {
 async function clearToasts(page: Page) {
   const close = page.locator('.toast').getByRole('button', { name: 'Fermer' });
   while ((await close.count()) > 0) await close.first().click();
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`invoice preview (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await signUpExempleSarl(page);
+    await page.request.post('/api/partners', {
+      data: {
+        kind: 'client',
+        name: 'Société Dar El Kitab',
+        matriculeFiscal: null,
+        address: 'Avenue Habib Bourguiba, Tunis',
+      },
+    });
+
+    // Quick entry: a sale on two rates with the invoice beside it (the client has no MF yet).
+    await page.goto('/ecritures/facture');
+    await page.getByLabel('Date de la facture').fill('2027-01-20');
+    await page.getByRole('radio', { name: 'Facture' }).check({ force: true });
+    await page.getByLabel('N° de facture').fill('FV-2027-012');
+    await page.getByRole('combobox', { name: 'Client' }).fill('dar el');
+    await page.getByRole('combobox', { name: 'Client' }).press('Enter');
+    await page
+      .getByRole('textbox', { name: 'Désignation, Ligne 1' })
+      .fill('Formation Excel avancé');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 1' }).fill('1 200');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 1' }).press('Tab');
+    await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
+    await page
+      .getByRole('textbox', { name: 'Désignation, Ligne 2' })
+      .fill('Support de cours imprimé');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 2' }).fill('80');
+    await page.getByRole('combobox', { name: 'TVA, Ligne 2' }).selectOption('TVA7');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 2' }).press('Tab');
+    await page.getByRole('list', { name: 'Mentions manquantes' }).waitFor();
+    await page.screenshot({ path: `${dir}/quick-invoice-${scheme}.png`, fullPage: true });
+    await page.getByRole('button', { name: 'Agrandir la facture' }).click();
+    await page.screenshot({ path: `${dir}/quick-invoice-dialog-${scheme}.png` });
+    await page.keyboard.press('Escape');
+    if (scheme === 'light') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: `${dir}/quick-invoice-mobile.png`, fullPage: true });
+      await page.setViewportSize({ width: 1360, height: 900 });
+    }
+    await page.getByRole('button', { name: 'Comptabiliser' }).click();
+    await page.getByRole('heading', { name: /^VT-2027-000\d$/ }).waitFor();
+
+    // El Fatoora: the garage's invoice before booking it, then from its entry.
+    await page.goto('/ecritures/import');
+    await page.locator('input[type=file]').setInputFiles(teif('facture-garage-2027-01.xml'));
+    const card = page.getByRole('article', { name: 'GARAGE AUTO LAC SARL, FA-2026-0417' });
+    await card.getByRole('button', { name: 'Voir la facture' }).click();
+    await page.getByRole('dialog').getByRole('article').waitFor();
+    await page.screenshot({ path: `${dir}/teif-invoice-${scheme}.png` });
+    await page.keyboard.press('Escape');
+    await card.getByRole('button', { name: 'Comptabiliser' }).click();
+    await card.getByRole('link', { name: 'Ouvrir l’écriture' }).click();
+    await page.getByRole('heading', { name: /^AC-2027-000\d$/ }).waitFor();
+    await page.screenshot({ path: `${dir}/entry-source-${scheme}.png` });
+    await page.getByRole('button', { name: 'Voir la facture' }).click();
+    await page.getByRole('dialog').getByRole('article').waitFor();
+    await page.screenshot({ path: `${dir}/entry-invoice-${scheme}.png` });
+
+    // A quick entry edited by hand: the reduced invoice read from its lines.
+    const draft = await (
+      await page.request.post('/api/entries/quick', {
+        data: {
+          kind: 'sale',
+          date: '2027-01-25',
+          reference: 'FV-2027-013',
+          partnerName: 'Client comptoir',
+          lines: [
+            { accountId: await account(page, '705'), ht: '500', taxCode: 'TVA19', label: 'Audit' },
+          ],
+          stamp: '1',
+        },
+      })
+    ).json();
+    await page.request.put(`/api/entries/${draft.id}`, {
+      data: {
+        journalId: draft.journal.id,
+        date: draft.date,
+        label: `${draft.label} (corrigée)`,
+        lines: draft.lines.map((l: Record<string, unknown>) => ({
+          accountId: l.accountId,
+          debit: l.debit,
+          credit: l.credit,
+          label: l.label,
+          partnerId: l.partnerId,
+          taxCode: l.taxCode,
+          taxBase: l.taxBase,
+        })),
+      },
+    });
+    await page.goto(`/ecritures/${draft.id}`);
+    await page.getByRole('button', { name: 'Voir la facture' }).click();
+    await page.getByRole('dialog').getByRole('article').waitFor();
+    await page.screenshot({ path: `${dir}/entry-invoice-reduced-${scheme}.png` });
+  });
+}
+
+async function account(page: Page, code: string) {
+  const all: { id: string; code: string }[] = await (
+    await page.request.get('/api/accounts')
+  ).json();
+  return all.find((a) => a.code === code)!.id;
 }

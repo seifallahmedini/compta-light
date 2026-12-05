@@ -98,7 +98,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: web tests.
 - Tests: W-191 … W-193
 
-## Step 11: End-to-end and screenshots
+## Step 11: End-to-end and screenshots ✅
 
 - Files: `e2e/tests/invoice-preview.spec.ts`, `e2e/tests/screenshots.spec.ts`
 - Change: e2e: type a purchase and see the invoice update; import a TEIF and open its invoice;
