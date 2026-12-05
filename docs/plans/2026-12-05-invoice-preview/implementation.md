@@ -78,7 +78,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: integration tests.
 - Tests: I-171 … I-173
 
-## Step 9: `GET /entries/:id/invoice`
+## Step 9: `GET /entries/:id/invoice` ✅
 
 - Files: `apps/api/src/modules/entries/invoice.ts`, `entries/routes.ts`, domain schema
   `InvoiceViewSchema` (+ response), test `apps/api/test/entry-invoice.test.ts`

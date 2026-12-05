@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  InvoiceViewSchema,
   EntryInputSchema,
   EntrySchema,
   EntrySummarySchema,
@@ -21,6 +22,7 @@ import { AppError, conflict, notFound } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import { assertWritableDate, periodOf, postEntry } from './posting.js';
 import { recordAudit } from '../../audit.js';
+import { entryInvoice } from './invoice.js';
 import { entriesRepo } from './repo.js';
 
 const IdParams = z.object({ id: z.string().uuid() });
@@ -156,6 +158,26 @@ export async function entriesRoutes(fastify: FastifyInstance): Promise<void> {
       const entry = await request.tenantTx((tx) => entriesRepo(tx).get(request.params.id));
       if (!entry) throw notFound('Écriture');
       return entry;
+    },
+  );
+
+  app.get(
+    '/entries/:id/invoice',
+    {
+      schema: {
+        params: IdParams,
+        response: {
+          200: z.object({
+            view: InvoiceViewSchema,
+            source: z.enum(['teif', 'quick', 'reduced']),
+          }),
+        },
+      },
+    },
+    async (request) => {
+      const invoice = await request.tenantTx((tx) => entryInvoice(tx, request.params.id));
+      if (!invoice) throw notFound('Facture');
+      return invoice;
     },
   );
 
