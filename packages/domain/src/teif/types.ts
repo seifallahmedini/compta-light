@@ -18,7 +18,13 @@ export interface TeifInvoice {
   totalTtc: string;
   /** The TTN validation reference, present once El Fatoora accepted the invoice. */
   ttnRef: string | null;
+  /** When TTN validated it (I-37, ISO date and time), with the reference. */
+  referenceDate: string | null;
+  /** The "cachet électronique visible": TTN's QR code, a base64 PNG (null if absent or not a PNG). */
+  cev: string | null;
   signed: boolean;
+  /** XAdES signing time, when the signature carries one. */
+  signingTime: string | null;
 }
 
 export interface TeifParty {
@@ -26,6 +32,8 @@ export interface TeifParty {
   identifier: string;
   identifierType: string;
   name: string | null;
+  /** Address lines as printed, joined; absent when the file has none. */
+  address?: string;
 }
 
 export interface TeifLine {
@@ -34,6 +42,9 @@ export interface TeifLine {
   /** Our TVA code for the line's rate (TVA19, TVA13, TVA7, TVA0). */
   taxCode: string;
   rateBp: number;
+  /** Quantity as printed ("2.5"), and the unit price HT (I-183), when the file has them. */
+  quantity?: string;
+  unitPrice?: string;
 }
 
 export type TeifErrorCode =

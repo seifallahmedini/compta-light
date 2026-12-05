@@ -26,6 +26,10 @@ const AMOUNT = {
   totalTtc: 'I-180',
 };
 const DATE_ISSUE = 'I-31';
+const DATE_TTN = 'I-37';
+const UNIT_PRICE = 'I-183';
+/** Largest CEV image kept (it is a QR code: a few KB). */
+const CEV_MAX_BYTES = 200 * 1024;
 const PARTY = { supplier: 'I-62', buyer: 'I-64' };
 
 type Node = Record<string, unknown>;
@@ -37,6 +41,8 @@ const ARRAYS = new Set([
   'DateText',
   'PartnerDetails',
   'PartnerIdentifier',
+  'PartnerAdresses',
+  'AdressDescription',
 ]);
 
 const parser = new XMLParser({
@@ -105,6 +111,58 @@ function teifDate(raw: string): string {
   return iso;
 }
 
+/** The French address block (or the first one), its lines joined with commas. */
+function partyAddress(nad: Node | undefined): string | null {
+  const blocks = asArray(nad?.PartnerAdresses as Node | Node[] | undefined);
+  const block = blocks.find((b) => attr(b, 'lang') === 'fr') ?? blocks[0];
+  if (!block) return null;
+  const city = [text(block.PostalCode), text(block.CityName)].filter(Boolean).join(' ');
+  const parts = [
+    ...asArray(block.AdressDescription as unknown).map((d) => text(d)),
+    text(block.Street),
+    city,
+  ].filter((p): p is string => Boolean(p && p.trim()));
+  return parts.length ? parts.join(', ') : null;
+}
+
+/** "2,500" or "1.000" → "2.5", "1"; null when unreadable. */
+function quantity(raw: string | null): string | null {
+  if (!raw) return null;
+  const v = raw.trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(v)) return null;
+  return v.includes('.') ? v.replace(/0+$/, '').replace(/\.$/, '') : v;
+}
+
+/** The CEV only if it is base64 of a PNG no bigger than CEV_MAX_BYTES; anything else is dropped. */
+function pngBase64(raw: string | null): string | null {
+  if (!raw) return null;
+  const b64 = raw.replace(/\s+/g, '');
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(b64) || (b64.length * 3) / 4 > CEV_MAX_BYTES) return null;
+  try {
+    const head = atob(b64.slice(0, 12));
+    return head.startsWith('\x89PNG\r\n\x1a\n') ? b64 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A key anywhere below a node (for the XAdES SigningTime, nested several levels down). */
+function findDeep(n: unknown, key: string, depth = 0): unknown {
+  if (!n || typeof n !== 'object' || depth > 8) return undefined;
+  if (key in (n as Node)) return (n as Node)[key];
+  for (const v of Object.values(n as Node)) {
+    const found = findDeep(v, key, depth + 1);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** ddMMyyHHmm → "20yy-MM-ddTHH:mm" (TTN's validation stamp). */
+function teifDateTime(raw: string | null): string | null {
+  const m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(raw ?? '');
+  return m ? `20${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}` : null;
+}
+
 /** Amounts of a block by type code: { 'I-171': '…' }. */
 function amounts(details: unknown[]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -124,10 +182,12 @@ function party(details: Node[], functionCode: string): TeifParty {
   const id = asArray(nad?.PartnerIdentifier as Node | Node[] | undefined)[0];
   const raw = text(id) ?? '';
   const type = attr(id, 'type') ?? '';
+  const address = partyAddress(nad);
   return {
     identifier: type === 'I-01' ? (normalizeMf(raw) ?? raw) : raw,
     identifierType: type,
     name: text(nad?.PartnerName),
+    ...(address ? { address } : {}),
   };
 }
 
@@ -184,11 +244,15 @@ export function parseTeif(xml: string): TeifInvoice {
       const lineAmounts = amounts(asArray(child(lin, 'LinMoa')?.MoaDetails as Node[] | undefined));
       const ht = lineAmounts[AMOUNT.lineHt];
       if (!ht) throw invalid(`ligne ${i + 1} sans montant HT (I-171)`);
+      const qty = quantity(text(child(child(lin, 'LinQty'), 'Quantity')));
+      const unitPrice = lineAmounts[UNIT_PRICE];
       return {
         label: text(imd?.ItemDescription) ?? text(imd?.ItemCode) ?? `Ligne ${i + 1}`,
         ht,
         taxCode: tvaCode(bp),
         rateBp: bp,
+        ...(qty ? { quantity: qty } : {}),
+        ...(unitPrice ? { unitPrice } : {}),
       };
     },
   );
@@ -241,7 +305,14 @@ export function parseTeif(xml: string): TeifInvoice {
     );
   }
 
-  const ttnRef = text(child(child(root, 'RefTtnVal'), 'ReferenceTTN'));
+  const ttn = child(root, 'RefTtnVal');
+  const ttnRef = text(child(ttn, 'ReferenceTTN'));
+  const ttnDates = asArray(child(ttn, 'ReferenceDate')?.DateText as Node[] | undefined);
+  const referenceDate = teifDateTime(
+    text(ttnDates.find((d) => attr(d, 'functionCode') === DATE_TTN) ?? ttnDates[0]),
+  );
+  const signature = root.Signature;
+  const signingTime = signature ? text(findDeep(signature, 'SigningTime')) : null;
   return {
     version,
     documentType,
@@ -256,6 +327,9 @@ export function parseTeif(xml: string): TeifInvoice {
     totalHt,
     totalTtc,
     ttnRef,
+    referenceDate,
+    cev: pngBase64(text(child(ttn, 'ReferenceCEV'))),
     signed: 'Signature' in root,
+    signingTime,
   };
 }
