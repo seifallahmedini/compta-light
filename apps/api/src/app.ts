@@ -1,4 +1,5 @@
 import type { Writable } from 'node:stream';
+import { dashboardRoutes } from './modules/dashboard/routes.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   serializerCompiler,
@@ -96,6 +97,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(quickEntryRoutes);
   await app.register(importsRoutes);
   await app.register(bankRoutes);
+  await app.register(dashboardRoutes);
   if (config.NODE_ENV === 'test') await app.register(testSupportRoutes);
 
   return app;

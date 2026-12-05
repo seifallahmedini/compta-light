@@ -22,7 +22,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: unit tests.
 - Tests: U-311 … U-316
 
-## Step 3: `GET /dashboard` to-do and declaration
+## Step 3: `GET /dashboard` to-do and declaration ✅
 
 - Files: `apps/api/src/modules/dashboard/queries.ts`, `routes.ts`, registered in `app.ts`; test `apps/api/test/dashboard.test.ts`
 - Change:
