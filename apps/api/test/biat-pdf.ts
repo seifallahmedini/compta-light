@@ -23,6 +23,9 @@ export async function biatPdf(opts: {
   currency?: string;
   from?: string;
   to?: string;
+  /** Date printed beside the opening balance (the last day of the previous month). */
+  openingDate?: string;
+  holder?: string;
   opening: string;
   closing: string;
   lines: FakeLine[];
@@ -36,7 +39,7 @@ export async function biatPdf(opts: {
   const content = [
     at('RELEVÉ DE COMPTE MENSUEL', 200, 770),
     at('Titulaire du compte', 390, 747),
-    at('SOCIETE EXEMPLE SARL', 313, 731),
+    at(opts.holder ?? 'SOCIETE EXEMPLE SARL', 313, 731),
     at('Du:', 250, 732),
     at(opts.from ?? '01/03/2027', 261, 732),
     at('Au:', 250, 719),
@@ -50,7 +53,7 @@ export async function biatPdf(opts: {
     at('Date de valeur', 380, 598),
     at('Débit', 463, 598),
     at('Crédit', 529, 598),
-    at('28/02/2027', 312, 581),
+    at(opts.openingDate ?? '28/02/2027', 312, 581),
     at('Solde au', 253, 576),
     right(opts.opening, 570, 581),
     ...opts.lines.flatMap((l, i) => {

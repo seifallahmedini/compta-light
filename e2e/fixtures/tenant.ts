@@ -14,11 +14,8 @@ export const test = base.extend<{ tenant: TestTenant }>({
   tenant: async ({ page }, use) => {
     const created = await page.request.post('/api/__test/tenants');
     expect(created.ok()).toBeTruthy();
+    // The response also starts the session (cookie shared with the page).
     const tenant = (await created.json()) as TestTenant;
-    const login = await page.request.post('/api/auth/login', {
-      data: { email: tenant.email, password: tenant.password },
-    });
-    expect(login.ok()).toBeTruthy();
     await use(tenant);
   },
 });

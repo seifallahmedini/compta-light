@@ -1,0 +1,32 @@
+{
+  "month": "2027-01",
+  "trialBalance": {
+    "5321": { "closingDebit": "31787.200" },
+    "4111": { "closingDebit": "1606.000" }
+  },
+  "tva": {
+    "collected": [
+      { "code": "TVA19", "base": "4000.000", "tax": "760.000" },
+      { "code": "TVA7", "base": "1500.000", "tax": "105.000" }
+    ],
+    "deductible": [
+      { "code": "TVA19", "base": "61672.101", "tax": "11717.699" },
+      { "code": "TVA0", "base": "535.000", "tax": "0.000" }
+    ],
+    "deductibleFixedAssets": [],
+    "collectedTotal": "865.000",
+    "deductibleTotal": "11717.699",
+    "previousCredit": "0.000",
+    "net": "-10852.699",
+    "due": "0.000",
+    "newCredit": "10852.699"
+  },
+  "withholding": {
+    "withheld": [{ "code": "RS_HON_3", "base": "952.000", "amount": "28.560" }],
+    "withheldTotal": "28.560",
+    "suffered": [],
+    "sufferedTotal": "0.000"
+  },
+  "stampDuty": "2.000",
+  "totalToPay": "30.560"
+}

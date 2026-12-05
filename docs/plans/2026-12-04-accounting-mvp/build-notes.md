@@ -93,6 +93,10 @@
 - `GET /audit-events?family=entry|import|period|member&before=<id>&limit=` lists newest first with the actor's name; paging is keyset on (created_at, id) compared in SQL, since events of one transaction share a timestamp. Owner and accountant both see it. `/historique` shows it as a day-by-day timeline with links to entries and months, filters and "load older".
 - Fixed on the way: a draft with a group (non-postable) account returned a 500 from the database trigger; the API now answers 400 `ACCOUNT_NOT_POSTABLE` naming the line.
 
+- **Step 32 (month-end golden test):** `e2e/tests/month-end.spec.ts` runs January 2027 of a made-up company end to end: sign-up and fiscal year in the UI, bank balance brought forward (OD), two sales by quick entry (19 % and 7 %), fees with RS honoraires 3 %, the garage's El Fatoora invoice (the i20 case), the BIAT statement imported and its three operations matched (customer payment, supplier payment, fees with TVA), trial balance (balanced; 5321 = statement closing 31 787,200), then the declaration checked on screen and field by field against `e2e/fixtures/month-end/expected.json` (TVA credit 10 852,699, RS 28,560, stamp 2,000, total 30,560), lock, and a sale dated in January refused. The dataset, its README with the hand calculation, and the generator (`apps/api/test/make-month-end-fixtures.ts`) are in the repo; nothing in it is real.
+- The test-only `/__test/tenants` route now starts the session itself: logging in for every e2e test hit the login rate limit (10/min) once the suite grew past ten tests in a minute.
+- pdfmake now also denies local file access (only the four standard Helvetica names pass), on top of the URL ban.
+
 ## Known issues or follow-ups
 
 - Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
@@ -110,4 +114,4 @@
 
 ## Test results
 
-Unit + integration + web: 314 passed. E2E: 10 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 314 passed. E2E: 11 passed (+ 23 screenshot runs) (screenshot helpers skipped unless `SCREENSHOTS=1`).

@@ -244,7 +244,7 @@ e2e             Playwright
 - Change: append-only `audit_events(tenant_id, actor, action, target, data jsonb, at)`, recorded for post, reverse, import confirm, lock, unlock, member changes; read-only list.
 - Tests: I-031-01..02
 
-### Step 32: Month-end E2E + golden dataset
+### Step 32: Month-end E2E + golden dataset ✅
 
 - Files: `e2e/tests/month-end.spec.ts`, `e2e/fixtures/titancore-month/*` (anonymised TEIF + CSV)
 - Change: full scenario: sign up → FY → 2 sales via quick entry → TEIF purchase import → bank import + match → trial balance check → TVA summary matches the expected figures → lock → posting into the locked month fails.

@@ -11,10 +11,20 @@ pdfmake.setFonts({
     bolditalics: 'Helvetica-BoldOblique',
   },
 });
-// Report documents never load images or fonts from URLs.
-(pdfmake as unknown as { setUrlAccessPolicy: (fn: () => boolean) => void }).setUrlAccessPolicy(
-  () => false,
-);
+// Report documents never load images or fonts from URLs or from the server's disk.
+const policies = pdfmake as unknown as {
+  setUrlAccessPolicy: (fn: () => boolean) => void;
+  setLocalAccessPolicy: (fn: (path: string) => boolean) => void;
+};
+const STANDARD_FONTS = new Set([
+  'Helvetica',
+  'Helvetica-Bold',
+  'Helvetica-Oblique',
+  'Helvetica-BoldOblique',
+]);
+policies.setUrlAccessPolicy(() => false);
+// The standard PDF fonts are looked up by name through the same check: allow only those.
+policies.setLocalAccessPolicy((path) => STANDARD_FONTS.has(path));
 
 export type TDocumentDefinitions = Parameters<typeof pdfmake.createPdf>[0];
 
