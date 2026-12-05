@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import {
   formatMf,
   normalizeMf,
@@ -12,7 +12,7 @@ import { ApiError } from '../../api/client';
 import { AccountPicker } from '../../components/AccountPicker';
 import { Alert } from '../../components/Alert';
 import { Field } from '../../components/Field';
-import { Icon } from '../../components/Icon';
+import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { accountsQueryKey, fetchAccounts } from '../chart/queries';
@@ -56,12 +56,6 @@ export function PartnerDialog({
   const accounts = useQuery({ queryKey: accountsQueryKey, queryFn: fetchAccounts });
   const [errors, setErrors] = useState<{ name?: string; mf?: string }>({});
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const save = useMutation({
     mutationFn: () => {
       const body = {
@@ -98,118 +92,110 @@ export function PartnerDialog({
     save.error instanceof ApiError ? save.error.message : save.error ? fr.errors.generic : null;
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="modal-head">
-          <h2 id={titleId}>{partner ? t.dialogEdit : t.dialogNew}</h2>
-          <button type="button" className="icon-button" onClick={onClose} aria-label={t.cancel}>
-            <Icon name="x" size={18} />
+    <Modal title={partner ? t.dialogEdit : t.dialogNew} onClose={onClose} className="modal-wide">
+      <form className="form" onSubmit={onSubmit} noValidate>
+        {serverError && <Alert>{serverError}</Alert>}
+        <fieldset className="field segmented-field">
+          <legend>{t.kind}</legend>
+          <div className="segmented" role="radiogroup">
+            {(['client', 'supplier', 'both'] as const).map((k) => (
+              <label key={k} className="segment">
+                <input
+                  type="radio"
+                  name={kindName}
+                  value={k}
+                  checked={kind === k}
+                  onChange={() => setKind(k)}
+                />
+                <span>{t.kinds[k]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Field
+          label={t.name}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          error={errors.name}
+          autoFocus
+        />
+        <Field
+          label={t.mf}
+          optionalLabel={t.optional}
+          className="num"
+          value={mf}
+          onChange={(e) => setMf(e.target.value)}
+          onBlur={() => normalized && setMf(formatMf(normalized))}
+          hint={normalized && !validateMf(mf) ? t.mfSaved(formatMf(normalized)) : t.mfHint}
+          error={errors.mf}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <Field
+          label={t.address}
+          optionalLabel={t.optional}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+        />
+        {kind !== 'client' && (
+          <div className="field">
+            <label htmlFor={`${titleId}-rs`}>{t.rs}</label>
+            <select
+              id={`${titleId}-rs`}
+              className="select"
+              value={rsCode}
+              onChange={(e) => setRsCode(e.target.value)}
+              aria-describedby={`${titleId}-rs-hint`}
+            >
+              <option value="">{t.rsNone}</option>
+              {RS_RATES.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+            <p id={`${titleId}-rs-hint`} className="field-hint">
+              {t.rsHint}
+            </p>
+          </div>
+        )}
+        {kind !== 'client' && (
+          <div className="field">
+            <span className="field-label">{t.account}</span>
+            <div className="report-picker">
+              <AccountPicker
+                accounts={(accounts.data ?? []).filter(
+                  (a) => a.code.startsWith('6') || a.code.startsWith('2'),
+                )}
+                value={defaultAccountId}
+                onChange={setDefaultAccountId}
+                label={t.account}
+                placeholder={t.accountPlaceholder}
+              />
+            </div>
+            <p className="field-hint">{t.accountHint}</p>
+          </div>
+        )}
+        {partner && (
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={isArchived}
+              onChange={(e) => setArchived(e.target.checked)}
+            />
+            {t.archived}
+          </label>
+        )}
+        <div className="modal-actions">
+          <button type="button" className="button-secondary" onClick={onClose}>
+            {t.cancel}
+          </button>
+          <button type="submit" className="button-primary" disabled={save.isPending}>
+            {save.isPending && <span className="spinner" aria-hidden="true" />}
+            {save.isPending ? t.saving : partner ? t.save : t.create}
           </button>
         </div>
-        <form className="form" onSubmit={onSubmit} noValidate>
-          {serverError && <Alert>{serverError}</Alert>}
-          <fieldset className="field segmented-field">
-            <legend>{t.kind}</legend>
-            <div className="segmented" role="radiogroup">
-              {(['client', 'supplier', 'both'] as const).map((k) => (
-                <label key={k} className="segment">
-                  <input
-                    type="radio"
-                    name={kindName}
-                    value={k}
-                    checked={kind === k}
-                    onChange={() => setKind(k)}
-                  />
-                  <span>{t.kinds[k]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <Field
-            label={t.name}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={errors.name}
-            autoFocus
-          />
-          <Field
-            label={t.mf}
-            optionalLabel={t.optional}
-            className="num"
-            value={mf}
-            onChange={(e) => setMf(e.target.value)}
-            onBlur={() => normalized && setMf(formatMf(normalized))}
-            hint={normalized && !validateMf(mf) ? t.mfSaved(formatMf(normalized)) : t.mfHint}
-            error={errors.mf}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <Field
-            label={t.address}
-            optionalLabel={t.optional}
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-          />
-          {kind !== 'client' && (
-            <div className="field">
-              <label htmlFor={`${titleId}-rs`}>{t.rs}</label>
-              <select
-                id={`${titleId}-rs`}
-                className="select"
-                value={rsCode}
-                onChange={(e) => setRsCode(e.target.value)}
-                aria-describedby={`${titleId}-rs-hint`}
-              >
-                <option value="">{t.rsNone}</option>
-                {RS_RATES.map((r) => (
-                  <option key={r.code} value={r.code}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-              <p id={`${titleId}-rs-hint`} className="field-hint">
-                {t.rsHint}
-              </p>
-            </div>
-          )}
-          {kind !== 'client' && (
-            <div className="field">
-              <span className="field-label">{t.account}</span>
-              <div className="report-picker">
-                <AccountPicker
-                  accounts={(accounts.data ?? []).filter(
-                    (a) => a.code.startsWith('6') || a.code.startsWith('2'),
-                  )}
-                  value={defaultAccountId}
-                  onChange={setDefaultAccountId}
-                  label={t.account}
-                  placeholder={t.accountPlaceholder}
-                />
-              </div>
-              <p className="field-hint">{t.accountHint}</p>
-            </div>
-          )}
-          {partner && (
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={isArchived}
-                onChange={(e) => setArchived(e.target.checked)}
-              />
-              {t.archived}
-            </label>
-          )}
-          <div className="modal-actions">
-            <button type="button" className="button-secondary" onClick={onClose}>
-              {t.cancel}
-            </button>
-            <button type="submit" className="button-primary" disabled={save.isPending}>
-              {save.isPending && <span className="spinner" aria-hidden="true" />}
-              {save.isPending ? t.saving : partner ? t.save : t.create}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

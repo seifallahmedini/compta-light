@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loading } from '../../components/Loading';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import {
   InvitationInputSchema,
   type CreatedInvitation,
@@ -12,6 +12,7 @@ import { useMe } from '../../auth/useMe';
 import { Alert } from '../../components/Alert';
 import { Field } from '../../components/Field';
 import { Icon } from '../../components/Icon';
+import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { initials } from '../../layout/UserMenu';
@@ -151,7 +152,6 @@ function InviteCard() {
 }
 
 function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void }) {
-  const titleId = useId();
   const queryClient = useQueryClient();
   const toast = useToast();
   const remove = useMutation({
@@ -162,45 +162,27 @@ function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void
       onClose();
     },
   });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="modal-head">
-          <div>
-            <h2 id={titleId}>{t.removeTitle(nameOf(member))}</h2>
-            <p className="modal-sub">{t.removeText}</p>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label={t.close}>
-            <Icon name="x" size={18} />
-          </button>
-        </div>
-        {remove.error && (
-          <Alert>
-            {remove.error instanceof ApiError ? remove.error.message : fr.errors.generic}
-          </Alert>
-        )}
-        <div className="modal-actions">
-          <button type="button" className="button-secondary" onClick={onClose}>
-            {t.cancel}
-          </button>
-          <button
-            type="button"
-            className="button-danger-solid"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate()}
-            autoFocus
-          >
-            {remove.isPending && <span className="spinner" aria-hidden="true" />}
-            {t.removeConfirm}
-          </button>
-        </div>
+    <Modal title={t.removeTitle(nameOf(member))} text={t.removeText} onClose={onClose}>
+      {remove.error && (
+        <Alert>{remove.error instanceof ApiError ? remove.error.message : fr.errors.generic}</Alert>
+      )}
+      <div className="modal-actions">
+        <button type="button" className="button-secondary" onClick={onClose}>
+          {t.cancel}
+        </button>
+        <button
+          type="button"
+          className="button-danger-solid"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate()}
+          autoFocus
+        >
+          {remove.isPending && <span className="spinner" aria-hidden="true" />}
+          {t.removeConfirm}
+        </button>
       </div>
-    </div>
+    </Modal>
   );
 }
 

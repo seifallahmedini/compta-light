@@ -1,50 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../../api/client';
 import { Alert } from '../../components/Alert';
-import { Icon } from '../../components/Icon';
+import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { fiscalYearsQueryKey } from '../fiscal/queries';
 import { lockPeriod, monthLabel, unlockPeriod } from './queries';
 
 const t = fr.declaration;
-
-function Modal({
-  title,
-  text,
-  onClose,
-  children,
-}: {
-  title: string;
-  text: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const titleId = useId();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="modal-head">
-          <div>
-            <h2 id={titleId}>{title}</h2>
-            <p className="modal-sub">{text}</p>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label={t.close}>
-            <Icon name="x" size={18} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /** The API refusal, with links to what needs doing first. */
 function LockError({ error }: { error: unknown }) {

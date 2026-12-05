@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { validateChildCode, type Account } from '@compta/domain';
 import { api, ApiError } from '../../api/client';
 import { Alert } from '../../components/Alert';
 import { Field } from '../../components/Field';
-import { Icon } from '../../components/Icon';
+import { Modal } from '../../components/Modal';
 import { fr } from '../../i18n/fr';
 import { accountsQueryKey } from './queries';
 
@@ -24,18 +24,10 @@ export function AddAccountDialog({
   onCreated: (account: Account) => void;
 }) {
   const t = fr.chart;
-  const titleId = useId();
   const queryClient = useQueryClient();
   const [code, setCode] = useState(initialCode ?? parent.code);
   const [label, setLabel] = useState(initialLabel);
   const [errors, setErrors] = useState<{ code?: string; label?: string }>({});
-  const panel = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const create = useMutation({
     mutationFn: (body: { parentId: string; code: string; label: string }) =>
@@ -66,47 +58,49 @@ export function AddAccountDialog({
         : null;
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={panel} className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="modal-head">
-          <div>
-            <h2 id={titleId}>{t.dialogTitle}</h2>
-            <p className="modal-sub">{t.dialogParent(parent.code, parent.label)}</p>
-            {parent.role && <p className="modal-sub">{t.dialogTakesRole(t.roles[parent.role]!)}</p>}
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label={t.cancel}>
-            <Icon name="x" size={18} />
+    <Modal
+      title={t.dialogTitle}
+      text={
+        <>
+          {t.dialogParent(parent.code, parent.label)}
+          {parent.role && (
+            <>
+              <br />
+              {t.dialogTakesRole(t.roles[parent.role]!)}
+            </>
+          )}
+        </>
+      }
+      onClose={onClose}
+    >
+      <form className="form" onSubmit={onSubmit} noValidate>
+        {serverError && <Alert>{serverError}</Alert>}
+        <Field
+          label={t.dialogCode}
+          hint={t.dialogCodeHint(parent.code)}
+          inputMode="numeric"
+          className="num"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          error={errors.code}
+          autoFocus
+        />
+        <Field
+          label={t.dialogLabel}
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          error={errors.label}
+        />
+        <div className="modal-actions">
+          <button type="button" className="button-secondary" onClick={onClose}>
+            {t.cancel}
+          </button>
+          <button type="submit" className="button-primary" disabled={create.isPending}>
+            {create.isPending && <span className="spinner" aria-hidden="true" />}
+            {create.isPending ? t.dialogCreating : t.dialogCreate}
           </button>
         </div>
-        <form className="form" onSubmit={onSubmit} noValidate>
-          {serverError && <Alert>{serverError}</Alert>}
-          <Field
-            label={t.dialogCode}
-            hint={t.dialogCodeHint(parent.code)}
-            inputMode="numeric"
-            className="num"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            error={errors.code}
-            autoFocus
-          />
-          <Field
-            label={t.dialogLabel}
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            error={errors.label}
-          />
-          <div className="modal-actions">
-            <button type="button" className="button-secondary" onClick={onClose}>
-              {t.cancel}
-            </button>
-            <button type="submit" className="button-primary" disabled={create.isPending}>
-              {create.isPending && <span className="spinner" aria-hidden="true" />}
-              {create.isPending ? t.dialogCreating : t.dialogCreate}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }

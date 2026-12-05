@@ -876,6 +876,9 @@ export const fr = {
     reason: (r: string) => `Raison : ${r}`,
     asRole: (role: string) => `comme ${role}`,
   },
+  common: {
+    close: 'Fermer',
+  },
   loading: {
     loading: 'Chargement…',
     failed: 'Le chargement a échoué : vérifiez la connexion puis réessayez.',

@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { findPeriod, type Entry } from '@compta/domain';
 import { ApiError } from '../../api/client';
 import { Alert } from '../../components/Alert';
 import { Field } from '../../components/Field';
 import { Icon } from '../../components/Icon';
+import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { formatAmount, formatDate, todayIso } from '../../lib/format';
@@ -16,7 +17,6 @@ import { entriesQueryKey, reverseEntry } from './queries';
 
 function ReverseDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const t = fr.entries;
-  const titleId = useId();
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -29,12 +29,6 @@ function ReverseDialog({ entry, onClose }: { entry: Entry; onClose: () => void }
     )?.status === 'open';
   const [date, setDate] = useState(todayOpen ? today : entry.date);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const reverse = useMutation({
     mutationFn: () => reverseEntry(entry.id, date),
@@ -51,44 +45,33 @@ function ReverseDialog({ entry, onClose }: { entry: Entry; onClose: () => void }
   });
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="modal-head">
-          <div>
-            <h2 id={titleId}>{t.reverseTitle}</h2>
-            <p className="modal-sub">{t.reverseText(entry.number!)}</p>
-          </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label={t.cancel}>
-            <Icon name="x" size={18} />
+    <Modal title={t.reverseTitle} text={t.reverseText(entry.number!)} onClose={onClose}>
+      <form
+        className="form"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          reverse.mutate();
+        }}
+      >
+        {error && <Alert>{error}</Alert>}
+        <Field
+          label={t.reverseDate}
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          autoFocus
+        />
+        <div className="modal-actions">
+          <button type="button" className="button-secondary" onClick={onClose}>
+            {t.cancel}
+          </button>
+          <button type="submit" className="button-primary" disabled={reverse.isPending}>
+            {reverse.isPending && <span className="spinner" aria-hidden="true" />}
+            {t.reverseConfirm}
           </button>
         </div>
-        <form
-          className="form"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            reverse.mutate();
-          }}
-        >
-          {error && <Alert>{error}</Alert>}
-          <Field
-            label={t.reverseDate}
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            autoFocus
-          />
-          <div className="modal-actions">
-            <button type="button" className="button-secondary" onClick={onClose}>
-              {t.cancel}
-            </button>
-            <button type="submit" className="button-primary" disabled={reverse.isPending}>
-              {reverse.isPending && <span className="spinner" aria-hidden="true" />}
-              {t.reverseConfirm}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 }
 
