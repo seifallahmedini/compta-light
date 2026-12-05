@@ -135,6 +135,47 @@ export const fr = {
     tvaDue: (date: string) => `Date limite : ${date}`,
     tvaToday: 'Aujourd’hui',
     tvaUrgent: 'Échéance proche',
+    todo: {
+      title: 'À traiter',
+      empty: 'Rien à traiter',
+      emptyHint: 'Les écritures, imports et rapprochements sont à jour.',
+      nextDeadline: (what: string, date: string) => `Prochaine échéance : ${what}, le ${date}.`,
+      noFiscalYear: (year: string) => `L’exercice ${year} n’est pas ouvert`,
+      noFiscalYearHint: 'Ouvrez-le pour saisir les écritures de l’année.',
+      blocked: (month: string) => `La déclaration de ${month} est bloquée`,
+      blockedDrafts: (n: number, month: string) =>
+        n === 1 ? `1 brouillon daté de ${month}` : `${n} brouillons datés de ${month}`,
+      blockedEarlier: (months: string) => `à clôturer d’abord : ${months}`,
+      warnings: (n: number, month: string) =>
+        n === 1
+          ? `1 point à vérifier dans la TVA de ${month}`
+          : `${n} points à vérifier dans la TVA de ${month}`,
+      warningsHint: 'Lignes de TVA sans code ou montants qui ne correspondent pas.',
+      teif: (n: number) =>
+        n === 1
+          ? '1 facture El Fatoora à comptabiliser'
+          : `${n} factures El Fatoora à comptabiliser`,
+      teifHint: 'Fichiers déposés, pas encore passés en écriture.',
+      bank: (n: number) =>
+        n === 1 ? '1 opération bancaire à rapprocher' : `${n} opérations bancaires à rapprocher`,
+      drafts: (n: number) =>
+        n === 1 ? '1 brouillon à comptabiliser' : `${n} brouillons à comptabiliser`,
+      draftsHint: 'Un brouillon ne compte ni dans les états ni dans la déclaration.',
+      ready: (month: string) => `${month[0]!.toUpperCase()}${month.slice(1)} est prêt à déclarer`,
+      readyHint: (days: number) =>
+        days === 0
+          ? 'Échéance aujourd’hui'
+          : days === 1
+            ? 'Échéance demain'
+            : `Échéance dans ${days} jours`,
+      tones: { block: 'Bloquant', todo: 'À faire', ready: 'Prêt' },
+    },
+    deadlineName: {
+      MONTHLY_RETURN: (period: string) => `déclaration mensuelle de ${period}`,
+      IS_RETURN: (period: string) => `déclaration de l’IS ${period}`,
+      RNE_FINANCIAL_STATEMENTS: (period: string) => `dépôt des états financiers ${period}`,
+      CNSS: (period: string) => `déclaration CNSS du ${period}`,
+    },
     companyTitle: 'Votre société',
     companyName: 'Raison sociale',
     companyMf: 'Matricule fiscal',

@@ -44,7 +44,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: integration tests, including the comparison with the trial balance.
 - Tests: I-331 … I-335
 
-## Step 5: "À traiter" card
+## Step 5: "À traiter" card ✅
 
 - Files: `apps/web/src/pages/dashboard/TodoCard.tsx` (+ test), `pages/Dashboard.tsx`, `dashboard/queries.ts`, `i18n/fr.ts` (`dashboard.todo`), `styles/global.css`
 - Change:

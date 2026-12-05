@@ -8,6 +8,8 @@ import { MONTHLY_DUE_DAY, monthName, monthlyDeadline } from '../lib/deadline';
 import { entriesQueryKey, fetchEntries } from './entries/queries';
 import { fetchFiscalYears, fiscalYearsQueryKey } from './fiscal/queries';
 import { fetchMembers, membersKey } from './members/queries';
+import { TodoCard } from './dashboard/TodoCard';
+import { dashboardQueryKey, fetchDashboard } from './dashboard/queries';
 
 interface Company {
   id: string;
@@ -60,6 +62,7 @@ export function Dashboard() {
   });
   const hasEntries = (posted.data?.length ?? 0) > 0;
   const members = useQuery({ queryKey: membersKey, queryFn: fetchMembers });
+  const overview = useQuery({ queryKey: dashboardQueryKey, queryFn: fetchDashboard });
   const hasAccountant = (members.data?.members.length ?? 0) > 1;
   const steps = t.setup.map((step, i) => ({
     ...step,
@@ -86,54 +89,59 @@ export function Dashboard() {
       </header>
 
       <div className="dash-grid">
-        <section className="card onboarding" aria-labelledby="onboarding-title">
-          <div className="card-head">
-            <h2 id="onboarding-title">{t.onboardingTitle}</h2>
-            <span className="badge">{t.onboardingProgress(doneCount, steps.length)}</span>
-          </div>
-          <div
-            className="progress"
-            role="progressbar"
-            aria-label={t.onboardingTitle}
-            aria-valuemin={0}
-            aria-valuemax={steps.length}
-            aria-valuenow={doneCount}
-          >
-            <span style={{ width: `${(doneCount / steps.length) * 100}%` }} />
-          </div>
-          <ol className="steps">
-            {steps.map((step, i) => {
-              const state = step.done ? 'done' : i === nextIndex ? 'next' : 'later';
-              return (
-                <li key={step.title} className="step" data-state={state}>
-                  <span className="step-marker" aria-hidden="true">
-                    {step.done ? <Icon name="check" size={14} /> : i + 1}
-                  </span>
-                  <div className="step-body">
-                    <p className="step-title">
-                      {step.title}
-                      <span className="visually-hidden">
-                        {' '}
-                        ({step.done ? t.done : state === 'next' ? t.nextStep : t.upcoming})
-                      </span>
-                    </p>
-                    {state !== 'later' && <p className="step-text">{step.text}</p>}
-                    {state === 'next' &&
-                      ('href' in step && step.href ? (
-                        <Link className="step-action" to={step.href}>
-                          {step.action}
-                        </Link>
-                      ) : (
-                        <p className="step-soon">{t.availableSoon}</p>
-                      ))}
-                  </div>
-                  {state === 'done' && <span className="step-tag">{t.done}</span>}
-                  {state === 'next' && <span className="step-tag step-tag-next">{t.nextStep}</span>}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
+        <div className="dash-main">
+          {overview.data && <TodoCard dashboard={overview.data} />}
+          <section className="card onboarding" aria-labelledby="onboarding-title">
+            <div className="card-head">
+              <h2 id="onboarding-title">{t.onboardingTitle}</h2>
+              <span className="badge">{t.onboardingProgress(doneCount, steps.length)}</span>
+            </div>
+            <div
+              className="progress"
+              role="progressbar"
+              aria-label={t.onboardingTitle}
+              aria-valuemin={0}
+              aria-valuemax={steps.length}
+              aria-valuenow={doneCount}
+            >
+              <span style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+            </div>
+            <ol className="steps">
+              {steps.map((step, i) => {
+                const state = step.done ? 'done' : i === nextIndex ? 'next' : 'later';
+                return (
+                  <li key={step.title} className="step" data-state={state}>
+                    <span className="step-marker" aria-hidden="true">
+                      {step.done ? <Icon name="check" size={14} /> : i + 1}
+                    </span>
+                    <div className="step-body">
+                      <p className="step-title">
+                        {step.title}
+                        <span className="visually-hidden">
+                          {' '}
+                          ({step.done ? t.done : state === 'next' ? t.nextStep : t.upcoming})
+                        </span>
+                      </p>
+                      {state !== 'later' && <p className="step-text">{step.text}</p>}
+                      {state === 'next' &&
+                        ('href' in step && step.href ? (
+                          <Link className="step-action" to={step.href}>
+                            {step.action}
+                          </Link>
+                        ) : (
+                          <p className="step-soon">{t.availableSoon}</p>
+                        ))}
+                    </div>
+                    {state === 'done' && <span className="step-tag">{t.done}</span>}
+                    {state === 'next' && (
+                      <span className="step-tag step-tag-next">{t.nextStep}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        </div>
 
         <div className="dash-side">
           <section

@@ -20,18 +20,18 @@
 
 ## Integration tests
 
-| ID    | Step | Behaviour                       | Expected                                                                                                                                   |
-| ----- | ---- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| I-321 | 3    | Fresh company with 2027 open    | `todo` counts all 0, `declaration.month` = month to declare                                                                                |
-| I-322 | 3    | Drafts                          | 2 drafts (one in the declared month) → drafts 2, declaration.draftCount 1                                                                  |
-| I-323 | 3    | Pending TEIF                    | upload without confirm → teifPending 1; after confirm → 0                                                                                  |
-| I-324 | 3    | Bank lines                      | imported statement with 3 lines, one matched → unmatched 2 for that account                                                                |
-| I-325 | 3    | Earlier open months             | posted entries in Oct and Nov, Nov declared month, Oct open → earlierOpenMonths ["2026-10"]                                                |
-| I-326 | 3    | Tenant isolation                | another company's drafts and bank lines are not counted                                                                                    |
-| I-331 | 4    | Receivables                     | posted sale 1 191 TTC → clients 1191.000; matches the trial balance for 4111                                                               |
-| I-332 | 4    | Payables                        | posted purchase 595 → suppliers 595.000                                                                                                    |
-| I-333 | 4    | Bank                            | opening OD 10 000 on the bank account → bank 10000.000, no double count with BANK_DEFAULT                                                  |
-| I-334 | 4    | Drafts and future dates ignored | draft sale, sale dated after today → not in figures                                                                                        |
+| ID    | Step | Behaviour                       | Expected                                                                                                                                    |
+| ----- | ---- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| I-321 | 3    | Fresh company with 2027 open    | `todo` counts all 0, `declaration.month` = month to declare                                                                                 |
+| I-322 | 3    | Drafts                          | 2 drafts (one in the declared month) → drafts 2, declaration.draftCount 1                                                                   |
+| I-323 | 3    | Pending TEIF                    | upload without confirm → teifPending 1; after confirm → 0                                                                                   |
+| I-324 | 3    | Bank lines                      | imported statement with 3 lines, one matched → unmatched 2 for that account                                                                 |
+| I-325 | 3    | Earlier open months             | posted entries in Oct and Nov, Nov declared month, Oct open → earlierOpenMonths ["2026-10"]                                                 |
+| I-326 | 3    | Tenant isolation                | another company's drafts and bank lines are not counted                                                                                     |
+| I-331 | 4    | Receivables                     | posted sale 1 191 TTC → clients 1191.000; matches the trial balance for 4111                                                                |
+| I-332 | 4    | Payables                        | posted purchase 595 → suppliers 595.000                                                                                                     |
+| I-333 | 4    | Bank                            | opening OD 10 000 on the bank account → bank 10000.000, no double count with BANK_DEFAULT                                                   |
+| I-334 | 4    | Drafts and future dates ignored | draft sale, sale dated after today → not in figures                                                                                         |
 | I-335 | 4    | Taxes to pay                    | month with collected 380, deductible 190, RS withheld 35.700, stamp 1 → toPay 226.700; a credit month → credit shown, toPay RS + stamp only |
 
 ## Web tests

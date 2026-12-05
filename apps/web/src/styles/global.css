@@ -817,9 +817,11 @@ button {
   gap: var(--space-5);
   align-items: start;
 }
-.dash-side {
+.dash-side,
+.dash-main {
   display: grid;
   gap: var(--space-5);
+  align-content: start;
 }
 .onboarding .progress {
   margin-bottom: var(--space-4);
@@ -4366,4 +4368,97 @@ a.tag:hover {
 .invoice-paper--compact .invoice-paper__missing {
   order: -1;
   margin: 0 0 16px;
+}
+
+/* Dashboard "À traiter" (dashboard-todo step 5): one row per open item, a tone bar on the left
+   (red blocks the declaration, blue is ordinary work, green is ready), the whole row a link. */
+.todo-list {
+  list-style: none;
+  margin: 0 calc(var(--space-6) * -1) calc(var(--space-5) * -1);
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+.todo-item:last-child .todo-link {
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.todo-item + .todo-item {
+  border-top: 1px solid var(--border);
+}
+.todo-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  color: var(--text);
+  text-decoration: none;
+}
+.todo-link::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+.todo-item[data-tone='block'] .todo-link::before {
+  background: var(--danger);
+}
+.todo-item[data-tone='ready'] .todo-link::before {
+  background: var(--success);
+}
+.todo-link:hover {
+  background: var(--surface-2);
+}
+.todo-link:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus);
+}
+.todo-link > svg {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+.todo-link:hover > svg {
+  color: var(--primary-text);
+}
+.todo-body {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.todo-text {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.todo-hint {
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+.todo-empty {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+.todo-empty-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+}
+.todo-empty-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-lg, 1.05rem);
+}
+.todo-empty-text {
+  margin: 2px 0 0;
+  color: var(--text-soft);
 }
