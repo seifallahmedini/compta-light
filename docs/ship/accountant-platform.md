@@ -8,7 +8,7 @@ Branch: feature/accountant-platform (stacked on feature/dashboard-todo)
 | --- | ---------- | ----------- | ------------------------------------------------- | ---------- |
 | 1   | Brainstorm | Done        | docs/brainstorm/2026-12-05-accountant-platform.md | 2026-12-05 |
 | 2   | Plan       | Done        | docs/plans/2026-12-05-accountant-platform/        | 2026-12-05 |
-| 3   | Build      | In progress |                                                   |            |
+| 3   | Build      | Done        | 13 commits; build-notes.md                        |            |
 | 4   | Review     | Not started |                                                   |            |
 | 5   | QA         | Not started |                                                   |            |
 
