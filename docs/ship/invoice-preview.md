@@ -4,13 +4,13 @@ Slug: invoice-preview
 Started: 2026-12-05
 Branch: feature/invoice-preview (from feature/accounting-mvp, not merged yet)
 
-| #   | Step       | Status      | Output                                        | Approved |
-| --- | ---------- | ----------- | --------------------------------------------- | -------- |
-| 1   | Brainstorm | Done        | docs/brainstorm/2026-12-05-invoice-preview.md |          |
-| 2   | Plan       | Not started |                                               |          |
-| 3   | Build      | Not started |                                               |          |
-| 4   | Review     | Not started |                                               |          |
-| 5   | QA         | Not started |                                               |          |
+| #   | Step       | Status      | Output                                        | Approved   |
+| --- | ---------- | ----------- | --------------------------------------------- | ---------- |
+| 1   | Brainstorm | Done        | docs/brainstorm/2026-12-05-invoice-preview.md | 2026-12-05 |
+| 2   | Plan       | Done        | docs/plans/2026-12-05-invoice-preview/        | 2026-12-05 |
+| 3   | Build      | Done        | 11 commits; build-notes.md                    |            |
+| 4   | Review     | Not started |                                               |            |
+| 5   | QA         | Not started |                                               |            |
 
 Status values: Not started, In progress, Done, Blocked, Redo.
 
