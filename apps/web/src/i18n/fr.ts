@@ -170,6 +170,22 @@ export const fr = {
             : `Échéance dans ${days} jours`,
       tones: { block: 'Bloquant', todo: 'À faire', ready: 'Prêt' },
     },
+    figures: {
+      title: 'Chiffres clés',
+      bank: 'Banque',
+      cash: 'Caisse',
+      clients: 'Clients',
+      suppliers: 'Fournisseurs',
+      balanceAt: (date: string) => `Solde comptable au ${date}`,
+      overdrawnAt: (date: string) => `À découvert au ${date}`,
+      clientsHint: 'Ce que vos clients vous doivent',
+      suppliersHint: 'Ce que vous devez à vos fournisseurs',
+      toPay: (date: string) => `À payer le ${date}`,
+      toPayHint: (month: string) => `TVA, retenues et timbre de ${month}`,
+      credit: 'Crédit de TVA',
+      creditHint: (amount: string, date: string) =>
+        amount === '0,000' ? 'Reporté sur le mois suivant' : `${amount} à payer le ${date}`,
+    },
     deadlineName: {
       MONTHLY_RETURN: (period: string) => `déclaration mensuelle de ${period}`,
       IS_RETURN: (period: string) => `déclaration de l’IS ${period}`,

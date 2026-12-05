@@ -55,7 +55,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: web tests.
 - Tests: W-341 … W-345
 
-## Step 6: Figures row
+## Step 6: Figures row ✅
 
 - Files: `apps/web/src/pages/dashboard/Figures.tsx` (+ test), `Dashboard.tsx`, fr.ts, CSS
 - Change: five figures: Banque, Caisse, Clients, Fournisseurs, À payer le 28 (or Crédit de TVA). Each has a hint line with the date and what the figure is, and a link: the balance or grand livre filtered on the account, and the declaration for taxes. Amounts use tabular figures, and negatives are shown plainly.

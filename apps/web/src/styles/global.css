@@ -4462,3 +4462,68 @@ a.tag:hover {
   margin: 2px 0 0;
   color: var(--text-soft);
 }
+
+/* Dashboard figures (dashboard-todo step 6): one strip, cells split by hairlines like ledger
+   columns; what is due on the 28th carries the coral deadline mark. */
+.figures {
+  padding: 0;
+  margin-bottom: var(--space-5);
+  overflow: hidden;
+}
+.figures-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+}
+.figure {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: var(--space-4) var(--space-5);
+  color: var(--text);
+  text-decoration: none;
+  border-left: 1px solid var(--border);
+  margin-left: -1px;
+}
+.figure:hover {
+  background: var(--surface-2);
+}
+.figure:focus-visible {
+  outline: none;
+  box-shadow: inset var(--focus);
+}
+.figure-label {
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.figure-amount {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.figure-hint {
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+.figure[data-negative] .figure-amount {
+  color: var(--danger);
+}
+.figure[data-emphasis] {
+  position: relative;
+  background: color-mix(in srgb, var(--deadline) 6%, var(--surface));
+}
+.figure[data-emphasis]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 3px;
+  background: var(--deadline);
+}
+.figure[data-emphasis] .figure-label {
+  color: var(--deadline-text);
+}

@@ -9,6 +9,8 @@ import { entriesQueryKey, fetchEntries } from './entries/queries';
 import { fetchFiscalYears, fiscalYearsQueryKey } from './fiscal/queries';
 import { fetchMembers, membersKey } from './members/queries';
 import { TodoCard } from './dashboard/TodoCard';
+import { Figures } from './dashboard/Figures';
+import { fetchSystemAccounts, systemAccountsQueryKey } from './chart/queries';
 import { dashboardQueryKey, fetchDashboard } from './dashboard/queries';
 
 interface Company {
@@ -63,6 +65,8 @@ export function Dashboard() {
   const hasEntries = (posted.data?.length ?? 0) > 0;
   const members = useQuery({ queryKey: membersKey, queryFn: fetchMembers });
   const overview = useQuery({ queryKey: dashboardQueryKey, queryFn: fetchDashboard });
+  const system = useQuery({ queryKey: systemAccountsQueryKey, queryFn: fetchSystemAccounts });
+  const roles = Object.fromEntries((system.data ?? []).map((s) => [s.role, s.accountId]));
   const hasAccountant = (members.data?.members.length ?? 0) > 1;
   const steps = t.setup.map((step, i) => ({
     ...step,
@@ -87,6 +91,8 @@ export function Dashboard() {
           {name ? `, ${name}` : ''}
         </p>
       </header>
+
+      {overview.data && <Figures dashboard={overview.data} roles={roles} />}
 
       <div className="dash-grid">
         <div className="dash-main">
