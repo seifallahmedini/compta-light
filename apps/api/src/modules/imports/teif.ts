@@ -193,7 +193,9 @@ export async function confirmTeif(
   const [row] = await tx
     .select()
     .from(imports)
-    .where(and(eq(imports.id, importId), eq(imports.kind, 'teif')));
+    .where(and(eq(imports.id, importId), eq(imports.kind, 'teif')))
+    // A double click waits here, then sees the entry and stops (no second purchase entry).
+    .for('update');
   if (!row) throw notFound('Import');
   if (row.entryId) throw conflict('IMPORT_DONE', 'Cette facture est déjà enregistrée');
 

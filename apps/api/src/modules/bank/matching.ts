@@ -42,13 +42,18 @@ async function roles(tx: Tx) {
   ) as Partial<Record<SystemAccountRole, string>>;
 }
 
-/** The bank line with its account, refusing lines already handled when `mustBeOpen`. */
+/**
+ * The bank line with its account, refusing lines already handled when `mustBeOpen`. The row is
+ * locked until the transaction ends: a second click (or a second user) on the same operation
+ * waits, then sees it handled, instead of booking it twice.
+ */
 async function loadLine(tx: Tx, id: string, mustBeOpen = true) {
   const [row] = await tx
     .select({ line: bankLines, account: bankAccounts })
     .from(bankLines)
     .innerJoin(bankAccounts, eq(bankAccounts.id, bankLines.bankAccountId))
-    .where(eq(bankLines.id, id));
+    .where(eq(bankLines.id, id))
+    .for('update', { of: bankLines });
   if (!row) throw notFound('Opération bancaire');
   if (mustBeOpen && row.line.status !== 'unmatched') {
     throw conflict('BANK_LINE_DONE', 'Cette opération est déjà rapprochée ou ignorée');
@@ -245,10 +250,14 @@ async function markMatched(
   values: { tnd: string; rate: string | null }[],
 ) {
   for (const [i, id] of lineIds.entries()) {
-    await tx
+    const done = await tx
       .update(bankLines)
       .set({ status: 'matched', entryId, amountTnd: values[i]!.tnd, rate: values[i]!.rate })
-      .where(eq(bankLines.id, id));
+      .where(and(eq(bankLines.id, id), eq(bankLines.status, 'unmatched')))
+      .returning({ id: bankLines.id });
+    if (!done.length) {
+      throw conflict('BANK_LINE_DONE', 'Cette opération est déjà rapprochée ou ignorée');
+    }
   }
 }
 
@@ -364,8 +373,14 @@ export async function transferLines_(
   lineId: string,
   body: { otherLineId: string; rate?: string | null },
 ) {
-  const a = await loadLine(tx, lineId);
-  const b = await loadLine(tx, body.otherLineId);
+  // Lock both lines in a fixed order, so two opposite pairings can't deadlock.
+  const [first, second] = [lineId, body.otherLineId].sort();
+  const locked = new Map([
+    [first!, await loadLine(tx, first!)],
+    [second!, await loadLine(tx, second!)],
+  ]);
+  const a = locked.get(lineId)!;
+  const b = locked.get(body.otherLineId)!;
   if (a.account.id === b.account.id)
     throw new AppError(400, 'SAME_ACCOUNT', 'Choisissez une opération d’un autre compte');
   const aOut = Money.fromString(a.line.amount).isNegative();

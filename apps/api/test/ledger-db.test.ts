@@ -139,7 +139,9 @@ describe('ledger database invariants', () => {
       ],
       '2031-01-10',
     );
-    expect(await causeOf(post(co, outside))).toMatch(/Aucun exercice ouvert ne couvre le 10\/01\/2031/);
+    expect(await causeOf(post(co, outside))).toMatch(
+      /Aucun exercice ouvert ne couvre le 10\/01\/2031/,
+    );
   });
 
   it('I-014-07 very large amounts round-trip exactly', async () => {

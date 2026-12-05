@@ -119,6 +119,18 @@ describe('imports API', () => {
     });
   });
 
+  it('review fix: confirming twice at once creates one purchase entry', async () => {
+    const co = await company();
+    const preview = (await upload(co, 'f.xml', fixture('v188-simple.xml'))).json();
+    const body = { accountId: co.account('615'), post: true };
+    const [a, b] = await Promise.all([
+      call(co, 'POST', `/imports/${preview.importId}/confirm`, body),
+      call(co, 'POST', `/imports/${preview.importId}/confirm`, body),
+    ]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([201, 409]);
+    expect((await call(co, 'GET', '/entries')).json()).toHaveLength(1);
+  });
+
   it('I-025-02 a file over 2 MB is refused with 413', async () => {
     const co = await company();
     const big = Buffer.concat([fixture('v188-simple.xml'), Buffer.alloc(2 * 1024 * 1024, 0x20)]);

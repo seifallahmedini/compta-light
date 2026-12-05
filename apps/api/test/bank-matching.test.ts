@@ -226,6 +226,33 @@ describe('bank matching', () => {
     ]);
   });
 
+  it('review fix: two clicks at once on the same operation book it once', async () => {
+    const { co, tnd, by, sale } = await scenario();
+    const fees = by(tnd, 'COMMISSION');
+    const body = { accountId: co.account('6278'), vatCode: 'TVA19' };
+    const [a, b] = await Promise.all([
+      call(co, 'POST', `/bank-lines/${fees.id}/assign`, body),
+      call(co, 'POST', `/bank-lines/${fees.id}/assign`, body),
+    ]);
+    expect([a.statusCode, b.statusCode].sort()).toEqual([201, 409]);
+    const bq = await t.pool.query(
+      `select count(*)::int as n from journal_entries where tenant_id = $1 and source_type = 'bank' and label like '%COMMISSION%'`,
+      [co.tenantId],
+    );
+    expect(bq.rows[0].n).toBe(1);
+
+    // Same for a match.
+    const line = by(tnd, 'BEN SALAH');
+    const s = (await call(co, 'GET', `/bank-lines/${line.id}/suggestions`)).json();
+    const match = { itemLineIds: [s.suggestions[0].item.lineId] };
+    const [m1, m2] = await Promise.all([
+      call(co, 'POST', `/bank-lines/${line.id}/match`, match),
+      call(co, 'POST', `/bank-lines/${line.id}/match`, match),
+    ]);
+    expect([m1.statusCode, m2.statusCode].sort()).toEqual([201, 409]);
+    expect(sale.number).toBeTruthy();
+  });
+
   it('I-027-03 an FX sale pairs the USD and dinar operations, and its rate is remembered', async () => {
     const { co, tnd, usd, by } = await scenario();
     const out = by(usd, 'ACHAT NEGOCIE');
