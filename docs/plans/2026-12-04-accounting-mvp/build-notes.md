@@ -42,7 +42,11 @@
 - **Step 16 (entries UI):** inputs in the lines grid sit flush in their cells (outline on hover/focus) so the grid reads as a ledger; a posted entry's totals sit on a double underline. Amount columns are right-aligned to the same edge in header, inputs and totals.
 - **Step 16 UX:** account picker accepts number or label words (accent-insensitive) and only offers postable, active accounts; an exact number + Tab picks it. A new line is pre-filled with the balancing amount on the right side. Ctrl/⌘ S saves the draft, Ctrl/⌘ Entrée posts. Server 422 errors are shown as a list of French sentences (`fr.entries.errors`). Dashboard step 4 links to the form and, with step 3, is ticked once a posted entry exists.
 
+- **Step 17 (report queries):** opening balances count every posted movement before the period for balance sheet accounts (classes 1–5), but only movements since the start of the fiscal year for income and expense accounts (6–7), so a February balance shows January's revenue and a new year starts them at zero. Class subtotals add each column as displayed. A summary account's grand livre (e.g. 411) includes its sub-accounts. Journal listings follow number order, so an entry posted later with an earlier date comes after.
+
 ## Known issues or follow-ups
+
+- No year-end closing entries yet (résultat, à-nouveaux): the result of a closed year is not carried into class 1. Planned with year-end work after the MVP.
 
 - The entries list has no period filter or paging yet; it will need them once a company has a few hundred entries a month (planned with the ledger queries in step 17).
 

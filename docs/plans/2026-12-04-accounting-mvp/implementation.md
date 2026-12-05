@@ -133,7 +133,7 @@ e2e             Playwright
 
 ## Phase 3: Reports
 
-### Step 17: Ledger queries
+### Step 17: Ledger queries ✅
 
 - Files: `modules/reports/queries.ts`
 - Change: `trialBalance(from, to)`: opening balance (before `from`), movements, closing, per account, with class subtotals; `generalLedger(account, from, to)`: lines with running balance; `journalListing(journal, from, to)`. Posted entries only.
