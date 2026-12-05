@@ -226,4 +226,74 @@ describe('period lock', () => {
 
     expect((await call(co, 'GET', '/tax/summary?month=2027-13')).statusCode).toBe(400);
   });
+
+  it('review fix: once a later month is locked, earlier open months take no entries and cannot be locked', async () => {
+    const co = await ledgerCompany(app, t);
+    await sale(co, '2027-01-10');
+    await call(co, 'POST', `/periods/${(await period(co, 1)).id}/lock`);
+    // February stays empty and open; March is locked with January's credit carried.
+    await sale(co, '2027-03-05');
+    expect((await call(co, 'POST', `/periods/${(await period(co, 3)).id}/lock`)).statusCode).toBe(
+      200,
+    );
+
+    // A late February invoice would never reach a declaration: refused, as a draft…
+    const late = await call(co, 'POST', '/entries/quick', {
+      kind: 'sale',
+      date: '2027-02-20',
+      reference: 'LATE-FEB',
+      lines: [{ accountId: co.account('705'), ht: '100', taxCode: 'TVA19' }],
+      stamp: '1',
+    });
+    expect(late.statusCode).toBe(409);
+    expect(late.json()).toMatchObject({
+      code: 'LATER_PERIOD_LOCKED',
+      details: { month: '2027-03' },
+    });
+    expect(late.json().title).toMatch(/^Mars 2027 est déjà clôturé/);
+
+    // …and posting a draft moved there is refused by the database too.
+    const draft = await sale(co, '2027-04-02', '10', false);
+    await t.pool.query(`update journal_entries set entry_date = '2027-02-20' where id = $1`, [
+      draft.id,
+    ]);
+    const posted = await call(co, 'POST', `/entries/${draft.id}/post`);
+    expect(posted.statusCode).toBe(409);
+    expect(posted.json().code).toBe('LATER_PERIOD_LOCKED');
+    await t.pool.query(`update journal_entries set entry_date = '2027-04-02' where id = $1`, [
+      draft.id,
+    ]);
+
+    // Locking February now is refused: months are locked in order.
+    const feb = await call(co, 'POST', `/periods/${(await period(co, 2)).id}/lock`);
+    expect(feb.statusCode).toBe(409);
+    expect(feb.json()).toMatchObject({
+      code: 'LATER_PERIOD_LOCKED',
+      details: { months: ['2027-03'] },
+    });
+
+    // April (after the last locked month) is fine.
+    expect((await call(co, 'POST', `/entries/${draft.id}/post`)).statusCode).toBe(200);
+  });
+
+  it('review fix: the database refuses posting before a locked month even if the API is bypassed', async () => {
+    const co = await ledgerCompany(app, t);
+    const draft = await sale(co, '2027-05-02', '10', false);
+    await sale(co, '2027-06-02');
+    // Lock June directly (the API would refuse because of May's draft).
+    await t.pool.query(
+      `update periods set status = 'locked', locked_at = now() where tenant_id = $1 and start_date = '2027-06-01'`,
+      [co.tenantId],
+    );
+    const err = await t.pool
+      .query(
+        `update journal_entries set status = 'posted', number = 'X', sequence = 999, fiscal_year_id = (select fiscal_year_id from periods where tenant_id = $2 limit 1) where id = $1`,
+        [draft.id, co.tenantId],
+      )
+      .then(
+        () => null,
+        (e: Error) => e.message,
+      );
+    expect(err).toMatch(/a later period than 2027-05-02 is locked/);
+  });
 });

@@ -129,7 +129,7 @@ describe('ledger database invariants', () => {
       '2027-03-10',
     );
     expect(await causeOf(post(co, locked))).toMatch(
-      /period of 2027-03-10 is locked|No fiscal period/,
+      /period of 2027-03-10 is locked|Cette période est clôturée/,
     );
     const outside = await draft(
       co,
@@ -139,7 +139,7 @@ describe('ledger database invariants', () => {
       ],
       '2031-01-10',
     );
-    expect(await causeOf(post(co, outside))).toMatch(/No fiscal period/);
+    expect(await causeOf(post(co, outside))).toMatch(/Aucun exercice ouvert ne couvre le 10\/01\/2031/);
   });
 
   it('I-014-07 very large amounts round-trip exactly', async () => {

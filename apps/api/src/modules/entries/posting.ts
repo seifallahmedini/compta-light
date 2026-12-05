@@ -1,4 +1,5 @@
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, lte, sql } from 'drizzle-orm';
+import { AppError, conflict } from '../../errors.js';
 import { recordAudit } from '../../audit.js';
 import type { Tx } from '../../db/withTenant.js';
 import {
@@ -15,6 +16,7 @@ export async function periodOf(tx: Tx, isoDate: string) {
     .select({
       periodId: periods.id,
       status: periods.status,
+      startDate: periods.startDate,
       fiscalYearId: periods.fiscalYearId,
       year: fiscalYears.year,
     })
@@ -23,6 +25,69 @@ export async function periodOf(tx: Tx, isoDate: string) {
     .where(and(lte(periods.startDate, isoDate), gte(periods.endDate, isoDate)))
     .limit(1);
   return row;
+}
+
+const MONTHS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+const monthName = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+
+/**
+ * Checks that entries can be dated `isoDate`: a fiscal year covers it, its month is open, and no
+ * later month is locked. A locked month has declared its TVA and carried the credit forward, so an
+ * entry in an earlier open month would never reach a declaration.
+ */
+export async function assertWritableDate(tx: Tx, isoDate: string) {
+  const period = await periodOf(tx, isoDate);
+  if (!period) {
+    throw new AppError(
+      422,
+      'NO_PERIOD',
+      `Aucun exercice ouvert ne couvre le ${isoDate.split('-').reverse().join('/')}`,
+    );
+  }
+  if (period.status === 'locked') {
+    throw conflict(
+      'PERIOD_LOCKED',
+      'Cette période est clôturée : choisissez une date dans une période ouverte',
+    );
+  }
+  const [later] = await tx
+    .select({ startDate: periods.startDate })
+    .from(periods)
+    .where(and(gt(periods.startDate, period.startDate), eq(periods.status, 'locked')))
+    .orderBy(desc(periods.startDate))
+    .limit(1);
+  if (later) {
+    throw conflict(
+      'LATER_PERIOD_LOCKED',
+      `${monthName(later.startDate).replace(/^./, (c) => c.toUpperCase())} est déjà clôturé et son crédit de TVA reporté : datez l’écriture après, ou rouvrez d’abord les mois clôturés`,
+      { month: later.startDate.slice(0, 7) },
+    );
+  }
+  return period;
+}
+
+/** Whether entries can be dated `isoDate` (see assertWritableDate). */
+export async function isWritableDate(tx: Tx, isoDate: string): Promise<boolean> {
+  try {
+    await assertWritableDate(tx, isoDate);
+    return true;
+  } catch (e) {
+    if (e instanceof AppError) return false;
+    throw e;
+  }
 }
 
 /**
@@ -46,8 +111,7 @@ export async function postEntry(tx: Tx, entryId: string, userId: string): Promis
     .where(eq(journalEntries.id, entryId))
     .limit(1);
   if (!entry) throw new Error('Entry not found');
-  const period = await periodOf(tx, entry.entryDate);
-  if (!period) throw new Error('No fiscal period for this date');
+  const period = await assertWritableDate(tx, entry.entryDate);
 
   await tx
     .insert(journalSequences)

@@ -28,6 +28,20 @@ export async function lockPeriod(tx: Tx, ids: Ids, periodId: string): Promise<Ta
   const p = await periodForUpdate(tx, periodId);
   if (p.status === 'locked') throw conflict('PERIOD_ALREADY_LOCKED', 'Ce mois est déjà clôturé');
 
+  // Months are declared in order: a later locked month already carried the TVA credit forward.
+  const [later] = await tx
+    .select({ startDate: periods.startDate })
+    .from(periods)
+    .where(and(gt(periods.startDate, p.startDate), eq(periods.status, 'locked')))
+    .limit(1);
+  if (later) {
+    throw conflict(
+      'LATER_PERIOD_LOCKED',
+      'Un mois plus récent est déjà clôturé : les mois se clôturent dans l’ordre',
+      { months: [monthOf(later.startDate)] },
+    );
+  }
+
   const drafts = await tx
     .select({
       id: journalEntries.id,

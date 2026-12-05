@@ -19,7 +19,7 @@ import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
-import { periodOf, postEntry } from './posting.js';
+import { assertWritableDate, periodOf, postEntry } from './posting.js';
 import { recordAudit } from '../../audit.js';
 import { entriesRepo } from './repo.js';
 
@@ -87,13 +87,7 @@ export async function checkDraft(tx: Tx, input: EntryInput) {
       .where(inArray(partners.id, partnerIds));
     if (found.length !== partnerIds.length) throw notFound('Tiers');
   }
-  const period = await periodOf(tx, input.date);
-  if (period?.status === 'locked') {
-    throw conflict(
-      'PERIOD_LOCKED',
-      'Cette période est clôturée : choisissez une date dans une période ouverte',
-    );
-  }
+  await assertWritableDate(tx, input.date);
 }
 
 /** Full validation before posting, with every error at once. */

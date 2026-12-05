@@ -183,6 +183,13 @@
       "when": 1796450418074,
       "tag": "0025_invitations_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796459281453,
+      "tag": "0026_declared_months",
+      "breakpoints": true
     }
   ]
 }

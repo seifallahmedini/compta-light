@@ -29,7 +29,7 @@ import {
 import type { Tx } from '../../db/withTenant.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { accountsRepo } from '../accounts/repo.js';
-import { periodOf, postEntry } from '../entries/posting.js';
+import { assertWritableDate, isWritableDate, postEntry } from '../entries/posting.js';
 import { entriesRepo } from '../entries/repo.js';
 import { checkDraft } from '../entries/routes.js';
 
@@ -199,13 +199,7 @@ async function bankJournal(tx: Tx) {
 
 /** Creates and posts the BQ entry, returning its id. */
 async function post(tx: Tx, ids: Ids, date: string, label: string, lines: EntryInput['lines']) {
-  if (!(await periodOf(tx, date))) {
-    throw new AppError(
-      422,
-      'NO_PERIOD',
-      `Aucun exercice ouvert ne couvre le ${date.split('-').reverse().join('/')}`,
-    );
-  }
+  await assertWritableDate(tx, date);
   const entry: EntryInput = {
     journalId: await bankJournal(tx),
     date,
@@ -449,8 +443,9 @@ export async function unmatchLine(tx: Tx, ids: Ids, lineId: string) {
     taxCode: l.taxCode,
     taxBase: l.taxBase,
   }));
-  const period = await periodOf(tx, entry.date);
-  const date = period?.status === 'open' ? entry.date : new Date().toISOString().slice(0, 10);
+  // Reverse on the entry's own date when it can still take entries, otherwise today (Tunis).
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(new Date());
+  const date = (await isWritableDate(tx, entry.date)) ? entry.date : today;
   const reversalId = await repo.createDraft(
     ids.tenantId,
     ids.userId,
