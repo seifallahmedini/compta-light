@@ -2273,6 +2273,13 @@ a.tag:hover {
 .subtotal-row td.amount {
   text-align: right;
 }
+.subtotal-row th {
+  padding: var(--space-2) var(--space-3);
+}
+.page-head-actions .head-actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
 .report-table tfoot th,
 .report-table tfoot td {
   padding: var(--space-4) var(--space-3);

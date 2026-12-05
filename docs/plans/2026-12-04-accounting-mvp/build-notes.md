@@ -46,6 +46,8 @@
 
 - **Step 18 (reports UI):** three screens under "États": Balance générale, Grand livre, Journaux. The period (`?du=…&au=…`) lives in the URL, defaults to the fiscal year containing today and offers the year or any of its months in one pick. Drill-down: account code in the balance → its grand livre for the same period → the entry. The grand livre accepts a summary account (e.g. 411) and then shows each line's sub-account. Balances read "1 190,000 D / C". CSV export sits in each report's header; files use `;`, comma decimals, CRLF and a BOM so Excel FR opens them directly.
 
+- **Step 19 (PDF):** pdfmake 0.3 on the server with the standard Helvetica font (WinAnsi covers French), so no font files ship and URL loading is disabled. Every page carries the company name, matricule fiscal, report title and period, plus "Page x / y" and the print date. The balance prints landscape with class subtotals; the grand livre and journals print portrait. A journal PDF was added alongside the two in the plan. Each report header has CSV and PDF buttons.
+
 ## Known issues or follow-ups
 
 - No year-end closing entries yet (résultat, à-nouveaux): the result of a closed year is not carried into class 1. Planned with year-end work after the MVP.
@@ -57,4 +59,4 @@
 
 ## Test results
 
-Unit + integration + web: 165 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 168 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

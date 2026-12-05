@@ -18,6 +18,9 @@ test('E-018-01 balance → grand livre → entry, and a CSV download for Excel',
   await page.getByRole('link', { name: 'Exporter en CSV' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe(`balance_${year}-01-01_${year}-12-31.csv`);
+  const pdf = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Exporter en PDF' }).click();
+  expect((await pdf).suggestedFilename()).toBe(`balance_${year}-01-01_${year}-12-31.pdf`);
 
   await page.getByRole('link', { name: 'Ouvrir le grand livre du compte 4111' }).click();
   await expect(page.getByRole('heading', { name: 'Grand livre' })).toBeVisible();

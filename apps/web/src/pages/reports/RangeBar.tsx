@@ -111,6 +111,7 @@ export function ReportHeader({
 }: {
   title: string;
   sub: string;
+  /** The CSV export URL; the PDF export is the same report with format=pdf. */
   csvHref?: string;
 }) {
   return (
@@ -126,9 +127,19 @@ export function ReportHeader({
             href={csvHref}
             download
             title={fr.reports.exportCsvHint}
+            aria-label={fr.reports.exportCsv}
           >
             <Icon name="download" size={16} />
-            {fr.reports.exportCsv}
+            CSV
+          </a>
+          <a
+            className="button-secondary button-icon"
+            href={csvHref.replace('format=csv', 'format=pdf')}
+            download
+            aria-label={fr.reports.exportPdf}
+          >
+            <Icon name="download" size={16} />
+            PDF
           </a>
         </div>
       )}

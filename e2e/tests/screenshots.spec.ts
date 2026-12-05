@@ -132,3 +132,27 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.screenshot({ path: `${dir}/report-journal-${scheme}.png` });
   });
 }
+
+test('report PDFs', async ({ page, tenant: _t }) => {
+  const { writeFile } = await import('node:fs/promises');
+  const { seedLedger } = await import('../fixtures/ledger');
+  const { year } = await seedLedger(page.request);
+  const accounts: { id: string; code: string }[] = await (
+    await page.request.get('/api/accounts')
+  ).json();
+  const journals: { id: string; code: string }[] = await (
+    await page.request.get('/api/journals')
+  ).json();
+  const range = `from=${year}-01-01&to=${year}-12-31&format=pdf`;
+  const save = async (url: string, name: string) =>
+    writeFile(`${dir}/${name}.pdf`, await (await page.request.get(url)).body());
+  await save(`/api/reports/trial-balance?${range}`, 'balance');
+  await save(
+    `/api/reports/general-ledger?accountId=${accounts.find((a) => a.code === '411')!.id}&${range}`,
+    'grand-livre-411',
+  );
+  await save(
+    `/api/reports/journal?journalId=${journals.find((j) => j.code === 'VT')!.id}&${range}`,
+    'journal-VT',
+  );
+});

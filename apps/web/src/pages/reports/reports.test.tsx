@@ -175,6 +175,10 @@ describe('reports', () => {
       'href',
       '/api/reports/trial-balance?from=2027-02-01&to=2027-02-28&format=csv',
     );
+    expect(screen.getByRole('link', { name: 'Exporter en PDF' })).toHaveAttribute(
+      'href',
+      '/api/reports/trial-balance?from=2027-02-01&to=2027-02-28&format=pdf',
+    );
     expect(screen.getByLabelText('Période')).toHaveValue('2027-02-01_2027-02-28');
   });
 

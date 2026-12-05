@@ -1,3 +1,4 @@
+import { PDFParse } from 'pdf-parse';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp, type App } from '../src/app.js';
 import { withTenant } from '../src/db/withTenant.js';
@@ -257,5 +258,74 @@ describe('reports API', () => {
       url: '/reports/trial-balance?from=2027-01-01&to=2027-01-31',
     });
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('PDF export', () => {
+  const get = (co: Co, url: string) =>
+    app.inject({ method: 'GET', url, headers: { cookie: co.cookie } });
+  const text = async (body: Buffer) => {
+    const parser = new PDFParse({ data: new Uint8Array(body) });
+    try {
+      return (await parser.getText()).text;
+    } finally {
+      await parser.destroy();
+    }
+  };
+
+  it('I-019-01 ?format=pdf returns a PDF file', async () => {
+    const { co } = await scenario();
+    const res = await get(co, '/reports/trial-balance?from=2027-01-01&to=2027-12-31&format=pdf');
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toBe(
+      'attachment; filename="balance_2027-01-01_2027-12-31.pdf"',
+    );
+    expect(res.rawPayload.subarray(0, 4).toString()).toBe('%PDF');
+  });
+
+  it('I-019-02 the PDF names the company, its matricule fiscal and the period', async () => {
+    const { co } = await scenario();
+    const company = (await get(co, '/company')).json();
+    const tb = await text(
+      (await get(co, '/reports/trial-balance?from=2027-01-01&to=2027-01-31&format=pdf')).rawPayload,
+    );
+    expect(tb).toContain(company.name);
+    expect(tb).toContain(`Matricule fiscal : ${company.matriculeFiscal}`);
+    expect(tb).toContain('Période du 01/01/2027 au 31/01/2027');
+    expect(tb).toContain('Balance générale');
+    expect(tb).toContain('1 785,000');
+    expect(tb).toMatch(/Page 1 \/ 1/);
+
+    const gl = await text(
+      (
+        await get(
+          co,
+          `/reports/general-ledger?accountId=${co.account('4111')}&from=2027-01-01&to=2027-12-31&format=pdf`,
+        )
+      ).rawPayload,
+    );
+    expect(gl).toContain('Compte 4111');
+    expect(gl).toContain('VT-2027-0001');
+    expect(gl).toContain('Total et solde final');
+
+    const jl = await text(
+      (
+        await get(
+          co,
+          `/reports/journal?journalId=${co.journal('AC')}&from=2027-01-01&to=2027-12-31&format=pdf`,
+        )
+      ).rawPayload,
+    );
+    expect(jl).toContain('AC - Achats');
+    expect(jl).toContain('Fournitures');
+  });
+
+  it('a period without entries still gives a PDF that says so', async () => {
+    const co = await ledgerCompany(app, t);
+    const res = await get(co, '/reports/trial-balance?from=2027-03-01&to=2027-03-31&format=pdf');
+    expect(await text(res.rawPayload)).toContain(
+      'Aucune écriture comptabilisée sur cette période.',
+    );
   });
 });

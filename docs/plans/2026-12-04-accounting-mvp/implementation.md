@@ -145,7 +145,7 @@ e2e             Playwright
 - Change: endpoints for the 3 reports + `?format=csv` (`;` separator, `,` decimals, UTF-8 BOM for Excel FR); UI tables with period pickers and drill-down from balance to grand livre to entry.
 - Tests: U-018-01, I-018-01..02, W-018-01
 
-### Step 19: PDF export
+### Step 19: PDF export ✅
 
 - Files: `apps/api/src/pdf/{layout,trialBalance,generalLedger}.ts`
 - Change: pdfmake documents with company header (name, matricule fiscal), period, page numbers, totals; `?format=pdf`.
