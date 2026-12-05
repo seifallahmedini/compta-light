@@ -3,7 +3,8 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { PartnerInputSchema, PartnerKindSchema, PartnerSchema, TAX_RATES } from '@compta/domain';
-import { partners } from '../../db/schema/index.js';
+import { accounts, partners } from '../../db/schema/index.js';
+import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
@@ -22,12 +23,22 @@ const columns = {
   matriculeFiscal: partners.matriculeFiscal,
   address: partners.address,
   rsCode: partners.rsCode,
+  defaultAccountId: partners.defaultAccountId,
   isArchived: partners.isArchived,
 };
 
 function checkRsCode(code: string | null) {
   if (code && !TAX_RATES.some((r) => r.kind === 'RS' && r.code === code)) {
     throw new AppError(400, 'RS_CODE_UNKNOWN', `Retenue à la source inconnue : ${code}`);
+  }
+}
+
+/** The usual account must be one of the company's postable, active accounts (checked under RLS). */
+async function checkAccount(tx: Tx, accountId: string | null) {
+  if (!accountId) return;
+  const [account] = await tx.select().from(accounts).where(eq(accounts.id, accountId));
+  if (!account || !account.isPostable || account.archivedAt) {
+    throw new AppError(400, 'ACCOUNT_NOT_POSTABLE', 'Choisissez un compte imputable et actif');
   }
 }
 
@@ -91,12 +102,13 @@ export async function partnersRoutes(fastify: FastifyInstance): Promise<void> {
       checkRsCode(request.body.rsCode);
       const { tenantId } = auth(request);
       const [row] = await request
-        .tenantTx((tx) =>
-          tx
+        .tenantTx(async (tx) => {
+          await checkAccount(tx, request.body.defaultAccountId);
+          return tx
             .insert(partners)
             .values({ ...request.body, tenantId })
-            .returning(columns),
-        )
+            .returning(columns);
+        })
         .catch((e: unknown) => {
           throw mfTaken(e);
         });
@@ -110,13 +122,14 @@ export async function partnersRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       checkRsCode(request.body.rsCode);
       const [row] = await request
-        .tenantTx((tx) =>
-          tx
+        .tenantTx(async (tx) => {
+          await checkAccount(tx, request.body.defaultAccountId);
+          return tx
             .update(partners)
             .set(request.body)
             .where(eq(partners.id, request.params.id))
-            .returning(columns),
-        )
+            .returning(columns);
+        })
         .catch((e: unknown) => {
           throw mfTaken(e);
         });

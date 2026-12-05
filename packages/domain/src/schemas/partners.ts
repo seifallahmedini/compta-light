@@ -43,6 +43,12 @@ export const PartnerInputSchema = z.object({
     .max(20)
     .nullish()
     .transform((v) => v || null),
+  /** Usual account for this partner's lines (expense for a supplier). */
+  defaultAccountId: z
+    .string()
+    .uuid()
+    .nullish()
+    .transform((v) => v || null),
   isArchived: z.boolean().default(false),
 });
 export type PartnerInput = z.input<typeof PartnerInputSchema>;
@@ -54,6 +60,7 @@ export const PartnerSchema = z.object({
   matriculeFiscal: z.string().nullable(),
   address: z.string().nullable(),
   rsCode: z.string().nullable(),
+  defaultAccountId: z.string().nullable(),
   isArchived: z.boolean(),
 });
 export type Partner = z.infer<typeof PartnerSchema>;

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   formatMf,
@@ -9,11 +9,13 @@ import {
   type PartnerKind,
 } from '@compta/domain';
 import { ApiError } from '../../api/client';
+import { AccountPicker } from '../../components/AccountPicker';
 import { Alert } from '../../components/Alert';
 import { Field } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
+import { accountsQueryKey, fetchAccounts } from '../chart/queries';
 import { createPartner, partnersQueryKey, updatePartner } from './queries';
 
 const RS_RATES = TAX_RATES.filter((r) => r.kind === 'RS' && r.validTo === null);
@@ -48,6 +50,10 @@ export function PartnerDialog({
   const [address, setAddress] = useState(partner?.address ?? '');
   const [rsCode, setRsCode] = useState(partner?.rsCode ?? '');
   const [isArchived, setArchived] = useState(partner?.isArchived ?? false);
+  const [defaultAccountId, setDefaultAccountId] = useState<string | null>(
+    partner?.defaultAccountId ?? null,
+  );
+  const accounts = useQuery({ queryKey: accountsQueryKey, queryFn: fetchAccounts });
   const [errors, setErrors] = useState<{ name?: string; mf?: string }>({});
 
   useEffect(() => {
@@ -64,6 +70,7 @@ export function PartnerDialog({
         matriculeFiscal: mf.trim() || null,
         address: address.trim() || null,
         rsCode: kind === 'client' ? null : rsCode || null,
+        defaultAccountId: kind === 'client' ? null : defaultAccountId,
         isArchived,
       };
       return partner ? updatePartner(partner.id, body) : createPartner(body);
@@ -163,6 +170,23 @@ export function PartnerDialog({
               <p id={`${titleId}-rs-hint`} className="field-hint">
                 {t.rsHint}
               </p>
+            </div>
+          )}
+          {kind !== 'client' && (
+            <div className="field">
+              <span className="field-label">{t.account}</span>
+              <div className="report-picker">
+                <AccountPicker
+                  accounts={(accounts.data ?? []).filter(
+                    (a) => a.code.startsWith('6') || a.code.startsWith('2'),
+                  )}
+                  value={defaultAccountId}
+                  onChange={setDefaultAccountId}
+                  label={t.account}
+                  placeholder={t.accountPlaceholder}
+                />
+              </div>
+              <p className="field-hint">{t.accountHint}</p>
             </div>
           )}
           {partner && (

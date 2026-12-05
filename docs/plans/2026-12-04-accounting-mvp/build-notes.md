@@ -57,7 +57,11 @@
 
 - **Step 23 (TEIF parser):** open question 4 answered by research: the parser follows TTN's official XSD 1.8.8 (versions 1.8.1–1.8.8 accepted, no namespace) and the guide's code lists (I-1601 timbre, I-1602 TVA, I-1603 other such as FODEC; I-171/176/177/178/180 amounts; I-62/I-64 parties; I-31 issue date). Amounts accept a decimal comma (before 1.8.8) and up to five decimals, rounded to the millime. DOCTYPE declarations are refused (no entity expansion). The signature is detected but not verified; the TTN reference is read from `RefTtnVal`. Fixtures are hand-written from the schema (see their README) until real invoices arrive. Test U-023-03 uses 1.8.7 as the second version since 1.8.9 does not exist.
 
+- **Step 24 (TEIF → purchase):** `teifToPurchase` (domain) maps a parsed invoice to the quick-entry purchase input, so imports and typed invoices share `buildQuickEntry`. The buyer's matricule must match the company's (`TEIF_WRONG_BUYER`); when the company's own MF is not in the official format it is flagged, not blocking. Lines use the supplier's usual expense account (new `partners.default_account_id`, set in the Tiers dialog) or DEFAULT_EXPENSE, flagged for review. FODEC and other taxes become a cost line bearing the TVA rate whose base includes them. Credit notes (I-12) are refused for now with a message. The import service (`modules/imports/teif.ts`) finds or creates the supplier by MF (a customer becomes "both"), refuses the same file (`DUPLICATE_FILE`) and the same supplier invoice, typed or imported (`DUPLICATE_INVOICE`), and stores the file as received in `imports.content` (companies cannot rewrite it). Deleting the draft frees the file for a new import. Everything runs in one transaction, so a refused import leaves nothing behind. The upload route and screen are step 25.
+
 ## Known issues or follow-ups
+
+- Imported credit notes (avoirs) and RS recorded at payment rather than on the invoice are not handled yet.
 
 - The company's own matricule fiscal at sign-up is still free text; tightening it to the same rules needs a migration of existing values.
 
@@ -70,4 +74,4 @@
 
 ## Test results
 
-Unit + integration + web: 214 passed. E2E: 5 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 232 passed. E2E: 5 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

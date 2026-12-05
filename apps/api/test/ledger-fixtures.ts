@@ -5,8 +5,12 @@ import type { TestDatabase } from './pg.js';
 import { signup } from './helpers.js';
 
 /** A company with the 2027 fiscal year open, and handy ids. */
-export async function ledgerCompany(app: App, t: TestDatabase) {
-  const s = await signup(app);
+export async function ledgerCompany(
+  app: App,
+  t: TestDatabase,
+  overrides: Record<string, string> = {},
+) {
+  const s = await signup(app, overrides);
   const res = await app.inject({
     method: 'POST',
     url: '/fiscal-years',

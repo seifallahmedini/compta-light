@@ -36,7 +36,12 @@ export interface TeifLine {
   rateBp: number;
 }
 
-export type TeifErrorCode = 'TEIF_INVALID' | 'TEIF_UNSUPPORTED_VERSION' | 'TEIF_TOTALS_MISMATCH';
+export type TeifErrorCode =
+  | 'TEIF_INVALID'
+  | 'TEIF_UNSUPPORTED_VERSION'
+  | 'TEIF_TOTALS_MISMATCH'
+  | 'TEIF_UNSUPPORTED_DOCUMENT'
+  | 'TEIF_WRONG_BUYER';
 
 export class TeifError extends Error {
   constructor(

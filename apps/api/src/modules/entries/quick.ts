@@ -18,27 +18,39 @@ import { auth, requireAuth } from '../auth/session.js';
 import { checkDraft } from './routes.js';
 import { entriesRepo } from './repo.js';
 
+export type InvoiceSource = 'quick-sale' | 'quick-purchase' | 'teif';
+
+/** Sources that represent the same kind of document, for duplicate detection. */
+const SAME_DOCUMENTS: Record<'sale' | 'purchase', InvoiceSource[]> = {
+  sale: ['quick-sale'],
+  purchase: ['quick-purchase', 'teif'],
+};
+
 /** Builds the draft from a sale or purchase invoice, with the same domain code as the preview. */
-async function build(tx: Tx, input: QuickEntryInput) {
+async function build(tx: Tx, input: QuickEntryInput, duplicateCode: string) {
   let partnerName = input.partnerName ?? null;
   if (input.partnerId) {
     const [partner] = await tx.select().from(partners).where(eq(partners.id, input.partnerId));
     if (!partner) throw notFound('Tiers');
     partnerName = partnerName || partner.name;
-    const sourceType = input.kind === 'sale' ? 'quick-sale' : 'quick-purchase';
-    // The same invoice number from the same partner was already entered.
+    const sources = SAME_DOCUMENTS[input.kind];
+    // The same invoice number from the same partner was already entered (typed or imported).
     const [dup] = await tx
       .execute<{ number: string | null }>(
         sql`
       select e.number from journal_entries e
-      where e.source_type = ${sourceType} and e.source_ref = ${input.reference}
+      where e.source_type in (${sql.join(
+        sources.map((x) => sql`${x}`),
+        sql`, `,
+      )})
+        and e.source_ref = ${input.reference}
         and exists (select 1 from entry_lines l where l.entry_id = e.id and l.partner_id = ${input.partnerId})
       limit 1`,
       )
       .then((r) => r.rows);
     if (dup) {
       throw conflict(
-        'QUICK_DUPLICATE',
+        duplicateCode,
         `La facture ${input.reference} de ${partner.name} est déjà saisie${dup.number ? ` (${dup.number})` : ' (brouillon)'}`,
       );
     }
@@ -76,7 +88,23 @@ async function build(tx: Tx, input: QuickEntryInput) {
     label: built.label,
     lines: built.lines.map(({ role: _role, ...l }) => l),
   };
-  return { entry, sourceType: input.kind === 'sale' ? 'quick-sale' : 'quick-purchase' };
+  return entry;
+}
+
+/** Creates the draft entry for an invoice (typed or imported) and returns its id. */
+export async function createInvoiceDraft(
+  tx: Tx,
+  ids: { tenantId: string; userId: string },
+  input: QuickEntryInput,
+  source: InvoiceSource,
+  duplicateCode = 'QUICK_DUPLICATE',
+): Promise<string> {
+  const entry = await build(tx, input, duplicateCode);
+  await checkDraft(tx, entry);
+  return entriesRepo(tx).createDraft(ids.tenantId, ids.userId, entry, {
+    sourceType: source,
+    sourceRef: input.reference,
+  });
 }
 
 export async function quickEntryRoutes(fastify: FastifyInstance): Promise<void> {
@@ -89,14 +117,9 @@ export async function quickEntryRoutes(fastify: FastifyInstance): Promise<void> 
     async (request, reply) => {
       const { tenantId, userId } = auth(request);
       const created = await request.tenantTx(async (tx) => {
-        const { entry, sourceType } = await build(tx, request.body);
-        await checkDraft(tx, entry);
-        const repo = entriesRepo(tx);
-        const id = await repo.createDraft(tenantId, userId, entry, {
-          sourceType,
-          sourceRef: request.body.reference,
-        });
-        return repo.get(id);
+        const source = request.body.kind === 'sale' ? 'quick-sale' : 'quick-purchase';
+        const id = await createInvoiceDraft(tx, { tenantId, userId }, request.body, source);
+        return entriesRepo(tx).get(id);
       });
       return reply.status(201).send(created!);
     },

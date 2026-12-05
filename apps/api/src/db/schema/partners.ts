@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { accounts } from './accounts.js';
 import { tenants } from './core.js';
 
 export const partnerKind = pgEnum('partner_kind', ['client', 'supplier', 'both']);
@@ -28,6 +29,8 @@ export const partners = pgTable(
     matriculeFiscal: text('matricule_fiscal'),
     address: text('address'),
     rsCode: text('rs_code'),
+    /** Usual expense (or revenue) account for this partner's invoice lines. */
+    defaultAccountId: uuid('default_account_id').references(() => accounts.id),
     isArchived: boolean('is_archived').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -184,7 +184,7 @@ e2e             Playwright
 - Change: `parseTeif(xml) → SupplierInvoice {version, supplier {name, matriculeFiscal}, buyer {matriculeFiscal}, number, date, lines[{label, ht, taxCode}], taxes[{code, base, amount}], stamp, totalTtc, ttnRef?}` using fast-xml-parser; supported versions whitelisted; field mapping from the real fixtures (open question 4). Signature is **not** verified in MVP; we keep the file.
 - Tests: U-023-01..06
 
-### Step 24: TEIF → purchase entry
+### Step 24: TEIF → purchase entry ✅
 
 - Files: `packages/domain/src/teif/toPurchase.ts` (+ test), `db/schema/imports.ts`, `drizzle/0008_imports.sql`
 - Change: build a QuickEntry Achat input from `SupplierInvoice` (default expense account per supplier, editable); check that the buyer matricule equals the tenant's; `imports(id, tenant_id, kind teif|bank, file_hash, original_name, stored_path, status, entry_id)`; duplicate detection by (supplier MF, invoice number) and by file hash.

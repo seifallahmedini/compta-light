@@ -14,3 +14,4 @@ export * from './schemas/partners.js';
 export * from './templates.js';
 export * from './teif/types.js';
 export * from './teif/parse.js';
+export * from './teif/toPurchase.js';
