@@ -8,3 +8,4 @@ export * from './entries.js';
 export * from './schemas/entries.js';
 export * from './reports.js';
 export * from './csv.js';
+export * from './tax.js';

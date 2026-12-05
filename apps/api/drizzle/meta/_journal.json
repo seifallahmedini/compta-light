@@ -64,6 +64,20 @@
       "when": 1796422001620,
       "tag": "0008_unaccent",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796432621324,
+      "tag": "0009_tax",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796432621953,
+      "tag": "0010_tax_access",
+      "breakpoints": true
     }
   ]
 }

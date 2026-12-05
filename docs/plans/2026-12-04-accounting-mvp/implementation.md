@@ -155,7 +155,7 @@ e2e             Playwright
 
 ## Phase 4: Tax rules and quick entry
 
-### Step 20: Tax rates as data
+### Step 20: Tax rates as data ✅
 
 - Files: `packages/domain/src/tax.ts` (+ test), `db/schema/tax.ts`, `drizzle/0006_tax.sql`, `seed/tax-rates.ts`
 - Change: global table `tax_rates(code, kind TVA|RS, rate_bp, label, valid_from, valid_to)`, seeded with TVA19/TVA13/TVA7/TVA0/EXO + the RS rates from open question 3; `rateFor(code, date)`; `computeTvaLine(base, rate)` rounding to the millime.

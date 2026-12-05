@@ -48,6 +48,8 @@
 
 - **Step 19 (PDF):** pdfmake 0.3 on the server with the standard Helvetica font (WinAnsi covers French), so no font files ship and URL loading is disabled. Every page carries the company name, matricule fiscal, report title and period, plus "Page x / y" and the print date. The balance prints landscape with class subtotals; the grand livre and journals print portrait. A journal PDF was added alongside the two in the plan. Each report header has CSV and PDF buttons.
 
+- **Step 20 (tax rates):** open question 3 answered by research (`docs/research/2026-12-05-rs-rates-and-teif.md`), to be confirmed by the accountant. Rates live in `TAX_RATES` (domain) and are upserted into the global `tax_rates` table after every migration; companies can read but not change them. Migration numbers moved on (0009/0010) because earlier steps added migrations.
+
 ## Known issues or follow-ups
 
 - No year-end closing entries yet (résultat, à-nouveaux): the result of a closed year is not carried into class 1. Planned with year-end work after the MVP.
@@ -59,4 +61,4 @@
 
 ## Test results
 
-Unit + integration + web: 168 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 176 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
