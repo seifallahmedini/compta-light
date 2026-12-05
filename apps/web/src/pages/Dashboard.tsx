@@ -4,12 +4,13 @@ import { api } from '../api/client';
 import { useMe } from '../auth/useMe';
 import { Icon } from '../components/Icon';
 import { fr } from '../i18n/fr';
-import { MONTHLY_DUE_DAY, monthName, monthlyDeadline } from '../lib/deadline';
+import { isoDay, monthName } from '../lib/deadline';
 import { entriesQueryKey, fetchEntries } from './entries/queries';
 import { fetchFiscalYears, fiscalYearsQueryKey } from './fiscal/queries';
 import { fetchMembers, membersKey } from './members/queries';
 import { TodoCard } from './dashboard/TodoCard';
 import { Figures } from './dashboard/Figures';
+import { Deadlines } from './dashboard/Deadlines';
 import { fetchSystemAccounts, systemAccountsQueryKey } from './chart/queries';
 import { dashboardQueryKey, fetchDashboard } from './dashboard/queries';
 
@@ -23,39 +24,12 @@ const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
 const longDate = (d: Date) =>
   `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${monthName(d.getMonth())} ${d.getFullYear()}`;
 
-/** The due month as a track: where today is, and the 28th. */
-function MonthTrack({ today, due }: { today: Date; due: Date }) {
-  const daysInMonth = new Date(due.getFullYear(), due.getMonth() + 1, 0).getDate();
-  const sameMonth =
-    today.getFullYear() === due.getFullYear() && today.getMonth() === due.getMonth();
-  const todayPct = sameMonth ? ((today.getDate() - 0.5) / daysInMonth) * 100 : 0;
-  const duePct = ((MONTHLY_DUE_DAY - 0.5) / daysInMonth) * 100;
-  return (
-    <div className="track" aria-hidden="true">
-      <div className="track-bar">
-        <span className="track-fill" style={{ width: `${todayPct}%` }} />
-        {sameMonth && <span className="track-today" style={{ left: `${todayPct}%` }} />}
-        <span className="track-due" style={{ left: `${duePct}%` }} />
-      </div>
-      <div className="track-labels">
-        <span>1</span>
-        <span className="track-due-label" style={{ left: `${duePct}%` }}>
-          {MONTHLY_DUE_DAY}
-        </span>
-        <span>{daysInMonth}</span>
-      </div>
-    </div>
-  );
-}
-
 export function Dashboard() {
   const t = fr.dashboard;
   const me = useMe().data;
   const company = useQuery({ queryKey: ['company'], queryFn: () => api<Company>('/company') });
 
   const today = new Date();
-  const deadline = monthlyDeadline(today);
-  const urgent = deadline.daysLeft <= 5;
   const fiscalYears = useQuery({ queryKey: fiscalYearsQueryKey, queryFn: fetchFiscalYears });
   const hasFiscalYear = (fiscalYears.data?.length ?? 0) > 0;
   const posted = useQuery({
@@ -150,25 +124,7 @@ export function Dashboard() {
         </div>
 
         <div className="dash-side">
-          <section
-            className="card tva"
-            data-urgent={urgent || undefined}
-            aria-labelledby="tva-title"
-          >
-            <div className="card-head">
-              <h2 id="tva-title">{t.tvaTitle(monthName(deadline.declaredMonth.month))}</h2>
-              {urgent && <span className="badge badge-warn">{t.tvaUrgent}</span>}
-            </div>
-            <p className="tva-count">
-              <span className="tva-days num">{t.tvaDays(deadline.daysLeft)}</span>
-              <span className="tva-left">{t.tvaLeft(deadline.daysLeft)}</span>
-            </p>
-            <MonthTrack today={today} due={deadline.dueDate} />
-            <p className="tva-due">
-              <Icon name="calendar" size={16} />
-              {t.tvaDue(longDate(deadline.dueDate))}
-            </p>
-          </section>
+          <Deadlines today={isoDay(today)} />
 
           <section className="card" aria-labelledby="company-title">
             <div className="card-head">

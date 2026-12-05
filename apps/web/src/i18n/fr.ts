@@ -129,11 +129,9 @@ export const fr = {
       },
     ],
     availableSoon: 'Disponible prochainement',
-    tvaTitle: (month: string) => `Déclaration de TVA de ${month}`,
     tvaDays: (n: number) => (n === 0 ? 'Aujourd’hui' : n === 1 ? '1 jour' : `${n} jours`),
     tvaLeft: (n: number) => (n === 0 ? 'dernier jour pour déposer' : 'pour déposer'),
     tvaDue: (date: string) => `Date limite : ${date}`,
-    tvaToday: 'Aujourd’hui',
     tvaUrgent: 'Échéance proche',
     todo: {
       title: 'À traiter',
@@ -185,6 +183,11 @@ export const fr = {
       credit: 'Crédit de TVA',
       creditHint: (amount: string, date: string) =>
         amount === '0,000' ? 'Reporté sur le mois suivant' : `${amount} à payer le ${date}`,
+    },
+    deadlines: {
+      title: 'Prochaines échéances',
+      later: 'Échéances suivantes',
+      note: 'Dates légales, non décalées pour les week-ends et jours fériés : vérifiez-les sur le site des impôts.',
     },
     deadlineName: {
       MONTHLY_RETURN: (period: string) => `déclaration mensuelle de ${period}`,

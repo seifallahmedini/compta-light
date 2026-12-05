@@ -62,7 +62,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: web tests.
 - Tests: W-351 … W-354
 
-## Step 7: "Prochaines échéances" card
+## Step 7: "Prochaines échéances" card ✅
 
 - Files: `apps/web/src/pages/dashboard/Deadlines.tsx` (+ test), `Dashboard.tsx`, fr.ts, CSS
 - Change: replaces the TVA card. The nearest deadline keeps the countdown and the month track (urgent within 5 days, in the coral used for deadlines). The next four are listed with their date and the period they cover. A footnote says to check the official dates.

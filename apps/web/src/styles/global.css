@@ -4527,3 +4527,35 @@ a.tag:hover {
 .figure[data-emphasis] .figure-label {
   color: var(--deadline-text);
 }
+
+/* Deadlines card (dashboard-todo step 7): the nearest deadline keeps the TVA card's countdown and
+   month track; the next ones follow as a quiet two-column list. */
+.deadline-next {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.deadline-list {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: var(--space-2);
+}
+.deadline-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.deadline-list .num {
+  color: var(--text);
+  white-space: nowrap;
+}
+.deadline-note {
+  margin: var(--space-3) 0 0;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
