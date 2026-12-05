@@ -20,6 +20,7 @@ import { reportsRoutes } from './modules/reports/routes.js';
 import { taxRoutes } from './modules/tax/routes.js';
 import { partnersRoutes } from './modules/partners/routes.js';
 import { quickEntryRoutes } from './modules/entries/quick.js';
+import { importsRoutes } from './modules/imports/routes.js';
 import { periodsRoutes } from './modules/periods/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
@@ -87,6 +88,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(taxRoutes);
   await app.register(partnersRoutes);
   await app.register(quickEntryRoutes);
+  await app.register(importsRoutes);
   if (config.NODE_ENV === 'test') await app.register(testSupportRoutes);
 
   return app;

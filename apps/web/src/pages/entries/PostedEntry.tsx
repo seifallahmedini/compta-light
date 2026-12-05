@@ -11,6 +11,7 @@ import { fr } from '../../i18n/fr';
 import { formatAmount, formatDate, todayIso } from '../../lib/format';
 import { fetchFiscalYears, fiscalYearsQueryKey } from '../fiscal/queries';
 import { errorMessages } from './EntryForm';
+import { SourceNote } from './SourceNote';
 import { entriesQueryKey, reverseEntry } from './queries';
 
 function ReverseDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
@@ -136,6 +137,8 @@ export function PostedEntry({ entry }: { entry: Entry }) {
         )}
       </div>
 
+      <SourceNote entry={entry} />
+
       <section className="card table-card">
         <div className="entry-view-label">{entry.label}</div>
         <table className="data-table lines-table read-only">
@@ -157,7 +160,14 @@ export function PostedEntry({ entry }: { entry: Entry }) {
                 <td>
                   <span className="num line-code">{l.accountCode}</span> {l.accountLabel}
                 </td>
-                <td>{l.label}</td>
+                <td>
+                  {l.label}
+                  {l.taxCode && (
+                    <span className="tag tag-quiet line-tax" title={t.taxCodeTitle}>
+                      {l.taxCode}
+                    </span>
+                  )}
+                </td>
                 <td className="amount num">{formatAmount(l.debit)}</td>
                 <td className="amount num">{formatAmount(l.credit)}</td>
               </tr>

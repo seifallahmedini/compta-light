@@ -202,3 +202,40 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.screenshot({ path: `${dir}/quick-purchase-${scheme}.png`, fullPage: true });
   });
 }
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`teif import (${scheme})`, async ({ page, tenant: _t }) => {
+    const { fileURLToPath } = await import('node:url');
+    const fx = (n: string) =>
+      fileURLToPath(new URL(`../../packages/domain/test/fixtures/teif/${n}`, import.meta.url));
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 1000 });
+    await page.request.post('/api/fiscal-years', { data: { year: 2027 } });
+    await page.request.post('/api/partners', {
+      data: { kind: 'supplier', name: 'Garage Auto Lac', matriculeFiscal: '1234567RAM000' },
+    });
+    await page.goto('/ecritures/import');
+    await page
+      .locator('input[type=file]')
+      .setInputFiles([fx('v188-multirate.xml'), fx('v188-simple.xml')]);
+    await page.getByRole('article', { name: /ÉQUIPEMENTS DU SAHEL SA/ }).waitFor();
+    await page.getByRole('article', { name: /Garage Auto Lac/ }).waitFor();
+    await page
+      .getByRole('article', { name: /ÉQUIPEMENTS/ })
+      .getByRole('button', { name: 'Voir l’écriture' })
+      .click();
+    await page.screenshot({ path: `${dir}/import-preview-${scheme}.png`, fullPage: true });
+    await page
+      .getByRole('article', { name: /Garage Auto Lac/ })
+      .getByRole('button', { name: 'Créer le brouillon' })
+      .click();
+    await page.getByText('Brouillon créé', { exact: true }).first().waitFor();
+    await page.getByRole('link', { name: 'Ouvrir' }).click();
+    await page.getByRole('button', { name: 'Comptabiliser' }).waitFor();
+    await page
+      .getByLabel('Journal')
+      .locator('option:checked', { hasText: 'AC' })
+      .waitFor({ state: 'attached' });
+    await page.screenshot({ path: `${dir}/import-draft-${scheme}.png` });
+  });
+}

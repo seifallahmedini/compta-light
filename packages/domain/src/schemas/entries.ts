@@ -67,6 +67,10 @@ export const EntrySchema = EntrySummarySchema.extend({
   lines: z.array(EntryLineSchema),
   reversesNumber: z.string().nullable(),
   reversedByNumber: z.string().nullable(),
+  /** Where the entry came from: quick-sale, quick-purchase, teif… (null when typed line by line). */
+  sourceType: z.string().nullable(),
+  /** The import that produced it, to get back to the original file. */
+  importId: z.string().nullable(),
   postedAt: z.string().nullable(),
 });
 export type Entry = z.infer<typeof EntrySchema>;

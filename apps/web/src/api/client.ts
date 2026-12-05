@@ -28,8 +28,17 @@ export async function api<T>(
   const res = await fetch(`${BASE}${path}`, {
     method: init.method ?? 'GET',
     credentials: 'include',
-    headers: init.body === undefined ? {} : { 'content-type': 'application/json' },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    // FormData sets its own multipart content type (file uploads).
+    headers:
+      init.body === undefined || init.body instanceof FormData
+        ? {}
+        : { 'content-type': 'application/json' },
+    body:
+      init.body === undefined
+        ? undefined
+        : init.body instanceof FormData
+          ? init.body
+          : JSON.stringify(init.body),
   });
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => undefined);

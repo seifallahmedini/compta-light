@@ -190,7 +190,7 @@ e2e             Playwright
 - Change: build a QuickEntry Achat input from `SupplierInvoice` (default expense account per supplier, editable); check that the buyer matricule equals the tenant's; `imports(id, tenant_id, kind teif|bank, file_hash, original_name, stored_path, status, entry_id)`; duplicate detection by (supplier MF, invoice number) and by file hash.
 - Tests: U-024-01..05, I-024-01..02
 
-### Step 25: TEIF upload API + UI
+### Step 25: TEIF upload API + UI ✅
 
 - Files: `modules/imports/teif.routes.ts`, `apps/web/src/pages/Imports/Teif.tsx`
 - Change: multipart upload (@fastify/multipart, max 2 MB, `.xml` only) → parse → preview response; `POST /imports/:id/confirm` with chosen accounts → creates the draft entry with `source_type=teif`; unknown supplier → create partner on confirm; UI drag-and-drop, preview table, confirm.

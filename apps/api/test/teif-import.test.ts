@@ -50,7 +50,7 @@ describe('TEIF import', () => {
     const co = await company();
     const res = await importFile(co, 'v188-simple.xml');
     expect(res.supplier).toMatchObject({ name: 'GARAGE AUTO LAC SARL', created: true });
-    expect(res.review).toEqual(['DEFAULT_ACCOUNT', 'SUPPLIER_CREATED']);
+    expect(res.review).toEqual(['DEFAULT_ACCOUNT', 'SUPPLIER_NEW']);
 
     const entry: Entry = (await get(co, `/entries/${res.entryId}`)).json();
     expect(entry).toMatchObject({

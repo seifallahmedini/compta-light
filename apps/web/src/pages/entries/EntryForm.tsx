@@ -14,6 +14,7 @@ import { ApiError } from '../../api/client';
 import { AccountPicker } from '../../components/AccountPicker';
 import { Icon } from '../../components/Icon';
 import { MoneyInput } from '../../components/MoneyInput';
+import { SourceNote } from './SourceNote';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { formatAmount, todayIso } from '../../lib/format';
@@ -88,6 +89,8 @@ export function EntryForm({ entry }: { entry?: Entry }) {
       : [emptyLine(), emptyLine()],
   );
   const [errors, setErrors] = useState<string[]>([]);
+  // Only a line the user just added takes the focus (not the lines of a draft being opened).
+  const [focusKey, setFocusKey] = useState<number | null>(null);
 
   const effectiveJournalId = journalId ?? journals.data?.find((j) => j.code === 'OD')?.id ?? null;
   const sums = useMemo(
@@ -197,6 +200,7 @@ export function EntryForm({ entry }: { entry?: Entry }) {
         ? emptyLine(null, diff.toString())
         : emptyLine(diff.neg().toString(), null);
     setLines((all) => [...all, line]);
+    setFocusKey(line.key);
     return line;
   };
 
@@ -269,6 +273,8 @@ export function EntryForm({ entry }: { entry?: Entry }) {
         </div>
       )}
 
+      {entry && <SourceNote entry={entry} />}
+
       <section className="card entry-head">
         <div className="field">
           <label htmlFor="entry-journal">{t.journal}</label>
@@ -337,16 +343,23 @@ export function EntryForm({ entry }: { entry?: Entry }) {
                     value={line.accountId}
                     onChange={(accountId) => update(line.key, { accountId })}
                     label={`${t.colAccount}, ${t.lineN(i + 1)}`}
-                    autoFocus={i === lines.length - 1 && i >= 2}
+                    autoFocus={line.key === focusKey}
                   />
                 </td>
                 <td>
-                  <input
-                    className="cell-input"
-                    aria-label={`${t.colLineLabel}, ${t.lineN(i + 1)}`}
-                    value={line.label}
-                    onChange={(e) => update(line.key, { label: e.target.value })}
-                  />
+                  <div className="cell-with-tag">
+                    <input
+                      className="cell-input"
+                      aria-label={`${t.colLineLabel}, ${t.lineN(i + 1)}`}
+                      value={line.label}
+                      onChange={(e) => update(line.key, { label: e.target.value })}
+                    />
+                    {line.taxCode && (
+                      <span className="tag tag-quiet" title={t.taxCodeTitle}>
+                        {line.taxCode}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="amount">
                   <MoneyInput

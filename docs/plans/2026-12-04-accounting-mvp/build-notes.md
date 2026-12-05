@@ -59,6 +59,10 @@
 
 - **Step 24 (TEIF → purchase):** `teifToPurchase` (domain) maps a parsed invoice to the quick-entry purchase input, so imports and typed invoices share `buildQuickEntry`. The buyer's matricule must match the company's (`TEIF_WRONG_BUYER`); when the company's own MF is not in the official format it is flagged, not blocking. Lines use the supplier's usual expense account (new `partners.default_account_id`, set in the Tiers dialog) or DEFAULT_EXPENSE, flagged for review. FODEC and other taxes become a cost line bearing the TVA rate whose base includes them. Credit notes (I-12) are refused for now with a message. The import service (`modules/imports/teif.ts`) finds or creates the supplier by MF (a customer becomes "both"), refuses the same file (`DUPLICATE_FILE`) and the same supplier invoice, typed or imported (`DUPLICATE_INVOICE`), and stores the file as received in `imports.content` (companies cannot rewrite it). Deleting the draft frees the file for a new import. Everything runs in one transaction, so a refused import leaves nothing behind. The upload route and screen are step 25.
 
+- **Step 25 (TEIF upload):** "Importer des factures" (`/ecritures/import`): drop one or more XML files; each gets a card with the supplier (known or new), matricule, invoice number and date, HT/TVA/timbre/TTC, the proposed expense account (changeable, with "always use this account for this supplier"), the review notes in plain French, and the generated entry on demand (built in the browser with the same domain code). Actions: create the draft, post, or remove. API: `POST /imports/teif` (multipart, one `.xml` file, 2 MB, else 413/415) stores the file as pending and returns the preview without creating anything; `POST /imports/:id/confirm` creates the supplier if new, optionally remembers the account, creates the draft and can post it; `DELETE /imports/:id` removes a pending file; `GET /imports` lists recent imports; `GET /imports/:id/file` downloads the original. Entries now expose `sourceType` and `importId`: imported entries show "Facture importée depuis El Fatoora" with a link to the original XML.
+- Deviation from the test spec (I-025-01): `source_ref` stays the invoice number (it drives duplicate detection across typed and imported invoices); the link to the import is `imports.entry_id`.
+- Fixes from the step 24 screenshots: tax codes (TVA19, TVA0…) now show on each line of a draft and of a posted entry; opening a draft no longer moves the cursor to its last line (only a line you add takes the focus).
+
 ## Known issues or follow-ups
 
 - Imported credit notes (avoirs) and RS recorded at payment rather than on the invoice are not handled yet.
@@ -74,4 +78,4 @@
 
 ## Test results
 
-Unit + integration + web: 232 passed. E2E: 5 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 240 passed. E2E: 6 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

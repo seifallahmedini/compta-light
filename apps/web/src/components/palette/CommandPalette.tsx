@@ -141,6 +141,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/ecritures/facture?type=achat'),
       },
       {
+        id: 'a-import-teif',
+        group: t.actions,
+        label: fr.entries.importInvoices,
+        icon: 'download',
+        keywords: 'importer el fatoora teif xml facture fournisseur achat',
+        run: go('/ecritures/import'),
+      },
+      {
         id: 'a-new-entry',
         group: t.actions,
         label: fr.entries.new,

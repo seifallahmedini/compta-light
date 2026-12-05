@@ -7,7 +7,8 @@ import { TeifError, type TeifInvoice } from './types.js';
 const PURCHASE_DOCUMENTS = new Set(['I-11', 'I-13']);
 
 export interface TeifSupplier {
-  id: string;
+  /** Null while previewing an invoice from a supplier not created yet. */
+  id: string | null;
   name: string;
   /** The supplier's usual expense account, if set on the partner. */
   defaultAccountId: string | null;

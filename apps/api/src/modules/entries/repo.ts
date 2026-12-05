@@ -2,7 +2,14 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 
 import { alias } from 'drizzle-orm/pg-core';
 import { Money, type Entry, type EntryInput, type EntrySummary } from '@compta/domain';
 import type { Tx } from '../../db/withTenant.js';
-import { accounts, entryLines, journalEntries, journals, partners } from '../../db/schema/index.js';
+import {
+  accounts,
+  entryLines,
+  imports,
+  journalEntries,
+  journals,
+  partners,
+} from '../../db/schema/index.js';
 
 const reversal = alias(journalEntries, 'reversal');
 const original = alias(journalEntries, 'original');
@@ -114,10 +121,13 @@ export function entriesRepo(tx: Tx) {
           postedAt: journalEntries.postedAt,
           reversesNumber: original.number,
           reversedByNumber: reversal.number,
+          sourceType: journalEntries.sourceType,
+          importId: imports.id,
         })
         .from(journalEntries)
         .leftJoin(original, eq(original.id, journalEntries.reversesEntryId))
         .leftJoin(reversal, eq(reversal.reversesEntryId, journalEntries.id))
+        .leftJoin(imports, eq(imports.entryId, journalEntries.id))
         .where(eq(journalEntries.id, id));
       const lines = await tx
         .select({
@@ -143,6 +153,8 @@ export function entriesRepo(tx: Tx) {
         postedAt: extra?.postedAt ? extra.postedAt.toISOString() : null,
         reversesNumber: extra?.reversesNumber ?? null,
         reversedByNumber: extra?.reversedByNumber ?? null,
+        sourceType: extra?.sourceType ?? null,
+        importId: extra?.importId ?? null,
         lines: lines.map((l) => ({
           ...l,
           debit: side(l.debit),

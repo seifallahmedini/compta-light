@@ -1,58 +1,66 @@
 import { createHash } from 'node:crypto';
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 import {
   parseTeif,
   QuickEntryError,
   TeifError,
   teifToPurchase,
+  type QuickEntryInput,
   type TeifInvoice,
   type TeifReviewNote,
 } from '@compta/domain';
-import { imports, partners, tenants } from '../../db/schema/index.js';
+import { accounts, imports, journalEntries, partners, tenants } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
-import { AppError, conflict } from '../../errors.js';
+import { AppError, conflict, notFound } from '../../errors.js';
 import { accountsRepo } from '../accounts/repo.js';
 import { createInvoiceDraft } from '../entries/quick.js';
+import { postEntry } from '../entries/posting.js';
 
 export const TEIF_MAX_BYTES = 2 * 1024 * 1024;
 
-export interface TeifImportResult {
+export type ImportReview = TeifReviewNote | 'SUPPLIER_NEW';
+
+export interface TeifPreview {
   importId: string;
-  entryId: string;
+  fileName: string;
   invoice: TeifInvoice;
-  supplier: { id: string; name: string; created: boolean };
-  review: (TeifReviewNote | 'SUPPLIER_CREATED')[];
+  /** The existing partner, or null when it will be created on confirm. */
+  supplier: {
+    id: string | null;
+    name: string;
+    matriculeFiscal: string;
+    hasDefaultAccount: boolean;
+  };
+  /** The purchase as it will be built; `lines[].accountId` is the proposed account. */
+  input: QuickEntryInput;
+  review: ImportReview[];
 }
 
-/**
- * Imports one El Fatoora (TEIF) supplier invoice as a purchase draft. Refuses the same file
- * twice and the same (supplier, invoice number) twice, as long as the earlier draft or entry
- * exists. The file is stored as received.
- */
-export async function importTeif(
-  tx: Tx,
-  ids: { tenantId: string; userId: string },
-  file: { name: string; content: Buffer },
-): Promise<TeifImportResult> {
-  if (file.content.length > TEIF_MAX_BYTES) {
-    throw new AppError(413, 'FILE_TOO_LARGE', 'Fichier trop volumineux (2 Mo au plus)');
-  }
-  const fileHash = createHash('sha256').update(file.content).digest('hex');
-  const [sameFile] = await tx
-    .select({ id: imports.id })
-    .from(imports)
-    .where(and(eq(imports.fileHash, fileHash), isNotNull(imports.entryId)));
-  if (sameFile) throw conflict('DUPLICATE_FILE', 'Ce fichier a déjà été importé');
+export interface ConfirmChoices {
+  /** Account for every invoice line (defaults to the proposed one). */
+  accountId?: string | null;
+  /** Save the chosen account as the supplier's usual account. */
+  rememberAccount?: boolean;
+  /** Post the entry right away instead of leaving a draft. */
+  post?: boolean;
+}
 
-  let invoice: TeifInvoice;
+const asAppError = (e: unknown) =>
+  e instanceof TeifError || e instanceof QuickEntryError
+    ? new AppError(422, e.code, e.message, e.details)
+    : e;
+
+function parse(content: Buffer): TeifInvoice {
   try {
-    invoice = parseTeif(file.content.toString('utf8'));
+    return parseTeif(content.toString('utf8'));
   } catch (e) {
-    if (e instanceof TeifError) throw new AppError(422, e.code, e.message, e.details);
-    throw e;
+    throw asAppError(e);
   }
+}
 
-  const [sameInvoice] = await tx
+/** Refuses an invoice already turned into an entry (another file, or typed by hand). */
+async function checkNotImported(tx: Tx, invoice: TeifInvoice, exceptId?: string) {
+  const [same] = await tx
     .select({ id: imports.id })
     .from(imports)
     .where(
@@ -60,22 +68,149 @@ export async function importTeif(
         eq(imports.partnerMf, invoice.supplier.identifier),
         eq(imports.documentNumber, invoice.number),
         isNotNull(imports.entryId),
+        exceptId ? ne(imports.id, exceptId) : undefined,
       ),
     );
-  if (sameInvoice) {
+  if (same) {
     throw conflict(
       'DUPLICATE_INVOICE',
       `La facture ${invoice.number} de ${invoice.supplier.name ?? invoice.supplier.identifier} est déjà importée`,
     );
   }
+}
 
-  // The supplier, found by matricule fiscal or created from the invoice.
-  let created = false;
-  let [supplier] = await tx
+async function findSupplier(tx: Tx, invoice: TeifInvoice) {
+  const [p] = await tx
     .select()
     .from(partners)
     .where(eq(partners.matriculeFiscal, invoice.supplier.identifier));
-  if (supplier && supplier.kind === 'client') {
+  return p ?? null;
+}
+
+async function buildPurchase(
+  tx: Tx,
+  invoice: TeifInvoice,
+  supplier: Awaited<ReturnType<typeof findSupplier>> | undefined,
+) {
+  const [company] = await tx.select({ mf: tenants.matriculeFiscal }).from(tenants);
+  const defaultExpense = (await accountsRepo(tx).listSystemAccounts()).find(
+    (s) => s.role === 'DEFAULT_EXPENSE',
+  );
+  if (!defaultExpense)
+    throw new AppError(422, 'MISSING_SYSTEM_ACCOUNT', 'Compte de charges par défaut manquant');
+  try {
+    return teifToPurchase(invoice, {
+      companyMf: company!.mf,
+      supplier: {
+        id: supplier?.id ?? null,
+        name: supplier?.name ?? invoice.supplier.name ?? invoice.supplier.identifier,
+        defaultAccountId: supplier?.defaultAccountId ?? null,
+        rsCode: supplier?.rsCode ?? null,
+      },
+      defaultExpenseAccountId: defaultExpense.accountId,
+    });
+  } catch (e) {
+    throw asAppError(e);
+  }
+}
+
+/**
+ * Step 1: checks and stores the file, and describes what confirming will create. Nothing is
+ * created in the books or in the partner list yet. Uploading the same pending file again
+ * returns the same preview.
+ */
+export async function previewTeif(
+  tx: Tx,
+  ids: { tenantId: string; userId: string },
+  file: { name: string; content: Buffer },
+): Promise<TeifPreview> {
+  if (file.content.length > TEIF_MAX_BYTES) {
+    throw new AppError(413, 'FILE_TOO_LARGE', 'Fichier trop volumineux (2 Mo au plus)');
+  }
+  const fileHash = createHash('sha256').update(file.content).digest('hex');
+  const sameFile = await tx
+    .select({ id: imports.id, entryId: imports.entryId })
+    .from(imports)
+    .where(eq(imports.fileHash, fileHash));
+  if (sameFile.some((r) => r.entryId))
+    throw conflict('DUPLICATE_FILE', 'Ce fichier a déjà été importé');
+
+  const invoice = parse(file.content);
+  await checkNotImported(tx, invoice);
+  const supplier = await findSupplier(tx, invoice);
+  const purchase = await buildPurchase(tx, invoice, supplier);
+  const review: ImportReview[] = [
+    ...purchase.review,
+    ...(supplier ? [] : (['SUPPLIER_NEW'] as const)),
+  ];
+
+  let importId = sameFile[0]?.id;
+  if (!importId) {
+    const [row] = await tx
+      .insert(imports)
+      .values({
+        tenantId: ids.tenantId,
+        kind: 'teif',
+        fileHash,
+        originalName: file.name.slice(0, 255),
+        content: file.content,
+        partnerMf: invoice.supplier.identifier,
+        documentNumber: invoice.number,
+        review,
+        createdBy: ids.userId,
+      })
+      .returning({ id: imports.id });
+    importId = row!.id;
+  }
+
+  return {
+    importId,
+    fileName: file.name,
+    invoice,
+    supplier: {
+      id: supplier?.id ?? null,
+      name: supplier?.name ?? invoice.supplier.name ?? invoice.supplier.identifier,
+      matriculeFiscal: invoice.supplier.identifier,
+      hasDefaultAccount: Boolean(supplier?.defaultAccountId),
+    },
+    input: purchase.input,
+    review,
+  };
+}
+
+/**
+ * Step 2: creates the supplier if needed, then the draft (or posted) purchase. The invoice is
+ * read again from the stored file, so what is booked is what was received.
+ */
+export async function confirmTeif(
+  tx: Tx,
+  ids: { tenantId: string; userId: string },
+  importId: string,
+  choices: ConfirmChoices = {},
+): Promise<{ entryId: string; supplierId: string; supplierCreated: boolean }> {
+  const [row] = await tx
+    .select()
+    .from(imports)
+    .where(and(eq(imports.id, importId), eq(imports.kind, 'teif')));
+  if (!row) throw notFound('Import');
+  if (row.entryId) throw conflict('IMPORT_DONE', 'Cette facture est déjà enregistrée');
+
+  const invoice = parse(row.content);
+  await checkNotImported(tx, invoice, row.id);
+
+  if (choices.accountId) {
+    const [account] = await tx.select().from(accounts).where(eq(accounts.id, choices.accountId));
+    if (!account || !account.isPostable || account.archivedAt) {
+      throw new AppError(400, 'ACCOUNT_NOT_POSTABLE', 'Choisissez un compte imputable et actif');
+    }
+  }
+
+  let supplier: Awaited<ReturnType<typeof findSupplier>> | undefined = await findSupplier(
+    tx,
+    invoice,
+  );
+  let created = false;
+  if (supplier?.kind === 'client') {
     [supplier] = await tx
       .update(partners)
       .set({ kind: 'both' })
@@ -95,55 +230,69 @@ export async function importTeif(
       .returning();
     created = true;
   }
-
-  const [company] = await tx.select({ mf: tenants.matriculeFiscal }).from(tenants);
-  const defaultExpense = (await accountsRepo(tx).listSystemAccounts()).find(
-    (s) => s.role === 'DEFAULT_EXPENSE',
-  );
-  if (!defaultExpense)
-    throw new AppError(422, 'MISSING_SYSTEM_ACCOUNT', 'Compte de charges par défaut manquant');
-
-  let purchase;
-  try {
-    purchase = teifToPurchase(invoice, {
-      companyMf: company!.mf,
-      supplier: {
-        id: supplier!.id,
-        name: supplier!.name,
-        defaultAccountId: supplier!.defaultAccountId,
-        rsCode: supplier!.rsCode,
-      },
-      defaultExpenseAccountId: defaultExpense.accountId,
-    });
-  } catch (e) {
-    if (e instanceof TeifError || e instanceof QuickEntryError)
-      throw new AppError(422, e.code, e.message, e.details);
-    throw e;
+  if (choices.rememberAccount && choices.accountId) {
+    [supplier] = await tx
+      .update(partners)
+      .set({ defaultAccountId: choices.accountId })
+      .where(eq(partners.id, supplier!.id))
+      .returning();
   }
 
-  const entryId = await createInvoiceDraft(tx, ids, purchase.input, 'teif', 'DUPLICATE_INVOICE');
-  const review = [...purchase.review, ...(created ? (['SUPPLIER_CREATED'] as const) : [])];
-  const [row] = await tx
-    .insert(imports)
-    .values({
-      tenantId: ids.tenantId,
-      kind: 'teif',
-      fileHash,
-      originalName: file.name.slice(0, 255),
-      content: file.content,
-      partnerMf: invoice.supplier.identifier,
-      documentNumber: invoice.number,
-      entryId,
-      review,
-      createdBy: ids.userId,
-    })
-    .returning({ id: imports.id });
+  const { input } = await buildPurchase(tx, invoice, supplier);
+  if (choices.accountId)
+    input.lines = input.lines.map((l) => ({ ...l, accountId: choices.accountId! }));
+  const entryId = await createInvoiceDraft(tx, ids, input, 'teif', 'DUPLICATE_INVOICE');
+  await tx.update(imports).set({ entryId }).where(eq(imports.id, row.id));
+  if (choices.post) await postEntry(tx, entryId, ids.userId);
+  return { entryId, supplierId: supplier!.id, supplierCreated: created };
+}
 
+/** Removes a pending upload (one not turned into an entry). */
+export async function discardTeif(tx: Tx, importId: string) {
+  const deleted = await tx
+    .delete(imports)
+    .where(and(eq(imports.id, importId), isNull(imports.entryId)))
+    .returning({ id: imports.id });
+  if (!deleted.length) throw notFound('Import en attente');
+}
+
+/** Recent imports with their outcome, newest first. */
+export async function listImports(tx: Tx) {
+  return tx
+    .select({
+      id: imports.id,
+      kind: imports.kind,
+      originalName: imports.originalName,
+      partnerMf: imports.partnerMf,
+      documentNumber: imports.documentNumber,
+      partnerName: partners.name,
+      entryId: imports.entryId,
+      entryNumber: journalEntries.number,
+      entryStatus: journalEntries.status,
+      review: imports.review,
+      createdAt: imports.createdAt,
+    })
+    .from(imports)
+    .leftJoin(partners, eq(partners.matriculeFiscal, imports.partnerMf))
+    .leftJoin(journalEntries, eq(journalEntries.id, imports.entryId))
+    .orderBy(desc(imports.createdAt))
+    .limit(100);
+}
+
+/** Preview then confirm in one go (tests and scripts). */
+export async function importTeif(
+  tx: Tx,
+  ids: { tenantId: string; userId: string },
+  file: { name: string; content: Buffer },
+  choices: ConfirmChoices = {},
+) {
+  const preview = await previewTeif(tx, ids, file);
+  const done = await confirmTeif(tx, ids, preview.importId, choices);
   return {
-    importId: row!.id,
-    entryId,
-    invoice,
-    supplier: { id: supplier!.id, name: supplier!.name, created },
-    review,
+    ...done,
+    importId: preview.importId,
+    invoice: preview.invoice,
+    review: preview.review,
+    supplier: { id: done.supplierId, name: preview.supplier.name, created: done.supplierCreated },
   };
 }

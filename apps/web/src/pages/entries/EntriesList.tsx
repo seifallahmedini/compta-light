@@ -30,6 +30,10 @@ export function EntriesList() {
 
   const newButton = (
     <div className="head-actions">
+      <Link to="/ecritures/import" className="button-secondary button-icon">
+        <Icon name="download" size={16} />
+        {t.importInvoices}
+      </Link>
       <Link to="/ecritures/nouvelle" className="button-secondary button-icon">
         <Icon name="plus" size={16} />
         {t.new}
