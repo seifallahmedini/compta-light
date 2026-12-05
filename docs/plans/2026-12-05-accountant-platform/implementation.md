@@ -101,7 +101,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration tests.
 - Tests: I-441 … I-444
 
-## Step 6: Assignments, ending a link, inviting the gérant
+## Step 6: Assignments, ending a link, inviting the gérant ✅
 
 - Files:
   - `modules/firms/clients.ts`

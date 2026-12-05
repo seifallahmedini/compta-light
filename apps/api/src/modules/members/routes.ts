@@ -1,7 +1,7 @@
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -16,8 +16,15 @@ import {
 } from '@compta/domain';
 import { recordAudit } from '../../audit.js';
 import type { Db } from '../../db/client.js';
-import { invitations, memberships, tenants, users } from '../../db/schema/index.js';
-import { AppError, conflict, notFound } from '../../errors.js';
+import {
+  firmClients,
+  firmMembers,
+  invitations,
+  memberships,
+  tenants,
+  users,
+} from '../../db/schema/index.js';
+import { AppError, conflict, forbidden, notFound } from '../../errors.js';
 import {
   auth,
   hashToken,
@@ -29,6 +36,27 @@ import {
 } from '../auth/session.js';
 import { authRepo } from '../auth/repo.js';
 import { loginAttempts } from '../auth/routes.js';
+
+/** preHandler: the company's owner, or an admin of the firm actively linked to it. */
+async function requireOwnerOrFirmAdmin(request: FastifyRequest): Promise<void> {
+  const { tenantId, userId, role } = auth(request);
+  if (role === 'owner') return;
+  const [admin] = await request.server.db
+    .select({ firmId: firmClients.firmId })
+    .from(firmClients)
+    .innerJoin(
+      firmMembers,
+      and(eq(firmMembers.firmId, firmClients.firmId), eq(firmMembers.userId, userId)),
+    )
+    .where(
+      and(
+        eq(firmClients.tenantId, tenantId),
+        eq(firmClients.status, 'active'),
+        eq(firmMembers.role, 'admin'),
+      ),
+    );
+  if (!admin) throw forbidden();
+}
 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -126,7 +154,8 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
   app.post(
     '/invitations',
     {
-      preHandler: requireRole('owner'),
+      // The gérant, or an admin of the firm that runs this company.
+      preHandler: requireOwnerOrFirmAdmin,
       schema: { body: InvitationInputSchema, response: { 201: CreatedInvitationSchema } },
     },
     async (request, reply) => {

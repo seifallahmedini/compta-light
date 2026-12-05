@@ -383,3 +383,157 @@ describe('client files', () => {
     expect(q.rows[0]).toEqual({ role: 'owner', journals: 5 });
   });
 });
+
+describe('assignments and ending a link', () => {
+  async function setup() {
+    const admin = await signup(app);
+    const firm = (await as(admin, 'POST', '/firms', { name: 'Cabinet Affectations' })).json();
+    const invite = async (email: string, ip: string) => {
+      const { link } = (await as(admin, 'POST', '/firm/invitations', { email })).json();
+      const res = await app.inject({
+        method: 'POST',
+        url: `/firm-invitations/${link.split('/').pop()}/accept`,
+        payload: { password: 'correct-horse-battery' },
+        remoteAddress: ip,
+      });
+      return {
+        userId: res.json().userId as string,
+        cookie: `sid=${res.cookies.find((c) => c.name === 'sid')!.value}`,
+      };
+    };
+    const stamp = Date.now();
+    const col = await invite(`col-${stamp}@cab.tn`, '10.6.0.1');
+    const other = await invite(`other-${stamp}@cab.tn`, '10.6.0.2');
+    const { tenantId } = (
+      await as(admin, 'POST', '/firm/clients', {
+        name: 'Client Affecté',
+        matriculeFiscal: '1111111/A/A/M/000',
+        fiscalYear: 2027,
+      })
+    ).json();
+    return { admin, firm, col, other, tenantId };
+  }
+  const call = (who: { cookie: string }, method: string, url: string, payload?: object) =>
+    app.inject({ method: method as 'GET', url, headers: { cookie: who.cookie }, payload });
+  const switchTo = async (who: { cookie: string }, tenantId: string) => {
+    const res = await call(who, 'POST', '/auth/switch', { tenantId });
+    return {
+      status: res.statusCode,
+      cookie: `sid=${res.cookies.find((c) => c.name === 'sid')?.value}`,
+    };
+  };
+
+  it('I-451 assigning gives the collaborator access to the client', async () => {
+    const { admin, col, tenantId } = await setup();
+    expect((await switchTo(col, tenantId)).status).toBe(404);
+    const res = await as(admin, 'PUT', `/firm/clients/${tenantId}/assignees`, {
+      userIds: [col.userId],
+    });
+    expect(res.statusCode, res.body).toBe(204);
+    const opened = await switchTo(col, tenantId);
+    expect(opened.status).toBe(200);
+    expect((await call(opened, 'GET', '/company')).json().name).toBe('Client Affecté');
+    const audit = await t.pool.query('select action from audit_events where tenant_id = $1', [
+      tenantId,
+    ]);
+    expect(audit.rows.map((r) => r.action)).toContain('firm.access_granted');
+  });
+
+  it('I-452 unassigning removes access and ends their sessions on that client', async () => {
+    const { admin, col, tenantId } = await setup();
+    await as(admin, 'PUT', `/firm/clients/${tenantId}/assignees`, { userIds: [col.userId] });
+    const opened = await switchTo(col, tenantId);
+    await as(admin, 'PUT', `/firm/clients/${tenantId}/assignees`, { userIds: [] });
+    expect((await call(opened, 'GET', '/company')).statusCode).toBe(401);
+    expect((await switchTo(col, tenantId)).status).toBe(401);
+  });
+
+  it('I-453 only admins assign, and only their own collaborators', async () => {
+    const { col, other, tenantId, admin } = await setup();
+    expect(
+      (await call(col, 'PUT', `/firm/clients/${tenantId}/assignees`, { userIds: [col.userId] }))
+        .statusCode,
+    ).toBe(403);
+    const stranger = await signup(app);
+    expect(
+      (
+        await as(admin, 'PUT', `/firm/clients/${tenantId}/assignees`, {
+          userIds: [other.userId, stranger.userId],
+        })
+      ).statusCode,
+    ).toBe(400);
+  });
+
+  it('I-454 a client of another firm is not found', async () => {
+    const a = await setup();
+    const b = await setup();
+    expect(
+      (
+        await as(a.admin, 'PUT', `/firm/clients/${b.tenantId}/assignees`, {
+          userIds: [a.col.userId],
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect((await as(a.admin, 'POST', `/firm/clients/${b.tenantId}/end`)).statusCode).toBe(404);
+  });
+
+  it('I-455 ending a link removes the firm’s access, keeps the gérant, and is audited', async () => {
+    const { admin, col, tenantId } = await setup();
+    await as(admin, 'PUT', `/firm/clients/${tenantId}/assignees`, { userIds: [col.userId] });
+    const gerant = await signup(app);
+    await t.pool.query(
+      `insert into memberships (tenant_id, user_id, role) values ($1, $2, 'owner')`,
+      [tenantId, gerant.userId],
+    );
+    const opened = await switchTo(col, tenantId);
+    const res = await as(admin, 'POST', `/firm/clients/${tenantId}/end`);
+    expect(res.statusCode, res.body).toBe(204);
+    const q = await t.pool.query(
+      `select (select status from firm_clients where tenant_id = $1) as status,
+              (select array_agg(role::text) from memberships where tenant_id = $1) as roles`,
+      [tenantId],
+    );
+    expect(q.rows[0]).toEqual({ status: 'ended', roles: ['owner'] });
+    expect((await call(opened, 'GET', '/company')).statusCode).toBe(401);
+    const audit = await t.pool.query('select action from audit_events where tenant_id = $1', [
+      tenantId,
+    ]);
+    expect(audit.rows.map((r) => r.action)).toContain('firm.client_ended');
+    expect((await as(admin, 'GET', '/firm')).json().clients).toEqual([]);
+  });
+
+  it('I-456 a firm admin may invite the client’s gérant while the link is active', async () => {
+    const { admin, col, tenantId } = await setup();
+    await as(admin, 'PUT', `/firm/clients/${tenantId}/assignees`, { userIds: [col.userId] });
+    const asAdmin = await switchTo(admin, tenantId);
+    const invite = await call(asAdmin, 'POST', '/invitations', {
+      email: 'gerant@client.tn',
+      role: 'owner',
+    });
+    expect(invite.statusCode, invite.body).toBe(201);
+    const asCol = await switchTo(col, tenantId);
+    expect(
+      (await call(asCol, 'POST', '/invitations', { email: 'x@client.tn', role: 'owner' }))
+        .statusCode,
+    ).toBe(403);
+    // After the link ends, the admin has no access at all.
+    // (switching replaced the admin's first session: use the new one for firm routes too)
+    expect((await call(asAdmin, 'POST', `/firm/clients/${tenantId}/end`)).statusCode).toBe(204);
+    expect(
+      (await call(asAdmin, 'POST', '/invitations', { email: 'y@client.tn', role: 'owner' }))
+        .statusCode,
+    ).toBe(401);
+  });
+
+  it('I-457 a company is run by one firm at a time', async () => {
+    const a = await setup();
+    const b = await setup();
+    await expect(
+      t.db.insert(firmClients).values({
+        firmId: b.firm.id,
+        tenantId: a.tenantId,
+        createdBy: b.admin.userId,
+      }),
+    ).rejects.toThrow();
+  });
+});
