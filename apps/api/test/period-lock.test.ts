@@ -68,7 +68,9 @@ describe('period lock', () => {
     expect(s.period!.lockedAt).not.toBeNull();
     expect((await period(co, 1)).status).toBe('locked');
     const events = await audit(co);
-    expect(events.map((e) => [e.action, e.details])).toEqual([
+    expect(
+      events.filter((e) => e.action.startsWith('period.')).map((e) => [e.action, e.details]),
+    ).toEqual([
       [
         'period.lock',
         { month: '2027-01', tvaDue: '190.000', tvaCredit: '0.000', withheld: '0.000' },

@@ -117,6 +117,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/membres'),
       },
       {
+        id: 'p-history',
+        group: t.pages,
+        label: fr.nav.history,
+        icon: 'history',
+        keywords: 'historique audit journal des actions qui a fait quoi traces',
+        run: go('/historique'),
+      },
+      {
         id: 'p-bank',
         group: t.pages,
         label: fr.nav.bank,

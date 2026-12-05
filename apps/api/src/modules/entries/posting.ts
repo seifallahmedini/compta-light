@@ -1,4 +1,5 @@
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { recordAudit } from '../../audit.js';
 import type { Tx } from '../../db/withTenant.js';
 import {
   fiscalYears,
@@ -35,6 +36,9 @@ export async function postEntry(tx: Tx, entryId: string, userId: string): Promis
       tenantId: journalEntries.tenantId,
       journalId: journalEntries.journalId,
       entryDate: journalEntries.entryDate,
+      label: journalEntries.label,
+      sourceType: journalEntries.sourceType,
+      reversesEntryId: journalEntries.reversesEntryId,
       journalCode: journals.code,
     })
     .from(journalEntries)
@@ -77,5 +81,31 @@ export async function postEntry(tx: Tx, entryId: string, userId: string): Promis
       postedBy: userId,
     })
     .where(eq(journalEntries.id, entryId));
+
+  let reversed: string | null = null;
+  if (entry.reversesEntryId) {
+    const [r] = await tx
+      .select({ number: journalEntries.number })
+      .from(journalEntries)
+      .where(eq(journalEntries.id, entry.reversesEntryId));
+    reversed = r?.number ?? null;
+  }
+  await recordAudit(tx, {
+    tenantId: entry.tenantId,
+    userId,
+    action: entry.reversesEntryId ? 'entry.reverse' : 'entry.post',
+    targetType: 'entry',
+    targetId: entryId,
+    details: {
+      number,
+      date: entry.entryDate,
+      journal: entry.journalCode,
+      label: entry.label,
+      source: entry.sourceType,
+      ...(entry.reversesEntryId
+        ? { reversedId: entry.reversesEntryId, reversedNumber: reversed }
+        : {}),
+    },
+  });
   return number;
 }

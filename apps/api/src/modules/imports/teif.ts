@@ -15,6 +15,7 @@ import { AppError, conflict, notFound } from '../../errors.js';
 import { accountsRepo } from '../accounts/repo.js';
 import { createInvoiceDraft } from '../entries/quick.js';
 import { postEntry } from '../entries/posting.js';
+import { recordAudit } from '../../audit.js';
 
 export const TEIF_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -244,17 +245,46 @@ export async function confirmTeif(
     input.lines = input.lines.map((l) => ({ ...l, accountId: choices.accountId! }));
   const entryId = await createInvoiceDraft(tx, ids, input, 'teif', 'DUPLICATE_INVOICE');
   await tx.update(imports).set({ entryId }).where(eq(imports.id, row.id));
+  await recordAudit(tx, {
+    tenantId: ids.tenantId,
+    userId: ids.userId,
+    action: 'import.confirm',
+    targetType: 'import',
+    targetId: row.id,
+    details: {
+      kind: 'teif',
+      file: row.originalName,
+      documentNumber: row.documentNumber,
+      supplier: supplier!.name,
+      entryId,
+      posted: Boolean(choices.post),
+    },
+  });
   if (choices.post) await postEntry(tx, entryId, ids.userId);
   return { entryId, supplierId: supplier!.id, supplierCreated: created };
 }
 
 /** Removes a pending upload (one not turned into an entry). */
-export async function discardTeif(tx: Tx, importId: string) {
+export async function discardTeif(
+  tx: Tx,
+  importId: string,
+  ids?: { tenantId: string; userId: string },
+) {
   const deleted = await tx
     .delete(imports)
     .where(and(eq(imports.id, importId), isNull(imports.entryId), isNull(imports.confirmedAt)))
-    .returning({ id: imports.id });
+    .returning({ id: imports.id, kind: imports.kind, file: imports.originalName });
   if (!deleted.length) throw notFound('Import en attente');
+  if (ids) {
+    await recordAudit(tx, {
+      tenantId: ids.tenantId,
+      userId: ids.userId,
+      action: 'import.discard',
+      targetType: 'import',
+      targetId: importId,
+      details: { kind: deleted[0]!.kind, file: deleted[0]!.file },
+    });
+  }
 }
 
 /** Recent imports with their outcome, newest first. */

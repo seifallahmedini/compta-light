@@ -67,6 +67,22 @@ describe('entries API', () => {
     expect(both.json().code).toBe('LINE_BOTH_SIDES');
   });
 
+  it('refuses a group account (not postable) with the line number', async () => {
+    const co = await ledgerCompany(app, t);
+    const res = await call(co, 'POST', '/entries', {
+      ...purchase(co),
+      lines: [
+        { accountId: co.account('606'), debit: '5', credit: null },
+        { accountId: co.account('401'), debit: null, credit: '5' },
+      ],
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({
+      code: 'ACCOUNT_NOT_POSTABLE',
+      title: 'Ligne 2 : le compte 401 est un compte de regroupement, choisissez un sous-compte',
+    });
+  });
+
   it('I-015-02 edits a draft', async () => {
     const co = await ledgerCompany(app, t);
     const created: Entry = (await call(co, 'POST', '/entries', purchase(co))).json();

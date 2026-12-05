@@ -14,8 +14,9 @@ import {
   SwitchTenantSchema,
   type Invitation,
 } from '@compta/domain';
+import { recordAudit } from '../../audit.js';
 import type { Db } from '../../db/client.js';
-import { auditEvents, invitations, memberships, tenants, users } from '../../db/schema/index.js';
+import { invitations, memberships, tenants, users } from '../../db/schema/index.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { auth, hashToken, requireAuth, requireRole, startSession } from '../auth/session.js';
 import { authRepo } from '../auth/repo.js';
@@ -51,15 +52,17 @@ async function pendingByToken(db: Db, token: string) {
 
 const audit = (
   db: Db,
-  e: { tenantId: string; userId: string; action: string; targetId?: string; details: object },
+  e: {
+    tenantId: string;
+    userId: string;
+    action: 'invitation.create' | 'invitation.revoke' | 'member.join' | 'member.remove';
+    targetId?: string;
+    details: Record<string, unknown>;
+  },
 ) =>
-  db.insert(auditEvents).values({
-    tenantId: e.tenantId,
-    userId: e.userId,
-    action: e.action,
+  recordAudit(db, {
+    ...e,
     targetType: e.action.startsWith('invitation') ? 'invitation' : 'member',
-    targetId: e.targetId,
-    details: e.details as Record<string, unknown>,
   });
 
 /**
@@ -215,6 +218,10 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
           )
           .returning();
         if (!removed) throw notFound('Membre');
+        const [person] = await tx
+          .select({ email: users.email, fullName: users.fullName })
+          .from(users)
+          .where(eq(users.id, request.params.userId));
         // Their open sessions on this company end now.
         await tx.execute(
           sql`delete from sessions where user_id = ${request.params.userId} and tenant_id = ${tenantId}`,
@@ -224,7 +231,7 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
           userId,
           action: 'member.remove',
           targetId: request.params.userId,
-          details: { role: removed.role },
+          details: { role: removed.role, email: person?.email, name: person?.fullName },
         });
       });
       return reply.status(204).send();

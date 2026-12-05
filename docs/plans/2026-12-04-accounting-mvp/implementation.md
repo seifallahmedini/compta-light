@@ -238,7 +238,7 @@ e2e             Playwright
 - Change: owner creates an invite (email, role) → one-time token link (MVP: link shown to copy, no email sending); accept flow creates the user or attaches an existing one; role checks via a `requireRole` preHandler (members/unlock = owner only).
 - Tests: I-030-01..05, E-030-01
 
-### Step 31: Audit log
+### Step 31: Audit log ✅
 
 - Files: `db/schema/audit.ts`, `drizzle/0011_audit.sql`, `apps/api/src/audit.ts`, `apps/web/src/pages/Settings/Audit.tsx`
 - Change: append-only `audit_events(tenant_id, actor, action, target, data jsonb, at)`, recorded for post, reverse, import confirm, lock, unlock, member changes; read-only list.

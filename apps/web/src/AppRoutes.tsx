@@ -17,6 +17,7 @@ import { DeclarationPage } from './pages/tax/DeclarationPage';
 import { InvitationPage } from './pages/InvitationPage';
 import { Login } from './pages/Login';
 import { MembersPage } from './pages/members/MembersPage';
+import { HistoryPage } from './pages/history/HistoryPage';
 import { Signup } from './pages/Signup';
 
 export function AppRoutes() {
@@ -47,6 +48,7 @@ export function AppRoutes() {
         <Route path="plan-comptable" element={<ChartOfAccounts />} />
         <Route path="exercices" element={<FiscalYears />} />
         <Route path="membres" element={<MembersPage />} />
+        <Route path="historique" element={<HistoryPage />} />
       </Route>
     </Routes>
   );

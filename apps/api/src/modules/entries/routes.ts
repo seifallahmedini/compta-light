@@ -20,6 +20,7 @@ import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import { periodOf, postEntry } from './posting.js';
+import { recordAudit } from '../../audit.js';
 import { entriesRepo } from './repo.js';
 
 const IdParams = z.object({ id: z.string().uuid() });
@@ -56,6 +57,25 @@ export async function checkDraft(tx: Tx, input: EntryInput) {
       throw new AppError(400, 'LINE_AMOUNT', `Ligne ${i + 1} : saisissez un montant`);
     }
   });
+  // The database refuses a non-postable account: say which line, rather than a 500.
+  const accountIds = [...new Set(input.lines.map((l) => l.accountId))];
+  if (accountIds.length) {
+    const found = await tx
+      .select({ id: accounts.id, code: accounts.code, isPostable: accounts.isPostable })
+      .from(accounts)
+      .where(inArray(accounts.id, accountIds));
+    input.lines.forEach((l, i) => {
+      const a = found.find((f) => f.id === l.accountId);
+      if (!a) throw notFound('Compte');
+      if (!a.isPostable) {
+        throw new AppError(
+          400,
+          'ACCOUNT_NOT_POSTABLE',
+          `Ligne ${i + 1} : le compte ${a.code} est un compte de regroupement, choisissez un sous-compte`,
+        );
+      }
+    });
+  }
   // The foreign key alone would accept another company's partner: check it under RLS.
   const partnerIds = [
     ...new Set(input.lines.map((l) => l.partnerId).filter((p): p is string => Boolean(p))),
@@ -194,6 +214,15 @@ export async function entriesRoutes(fastify: FastifyInstance): Promise<void> {
         );
       }
       await repo.deleteDraft(current.id);
+      const { tenantId, userId } = auth(request);
+      await recordAudit(tx, {
+        tenantId,
+        userId,
+        action: 'entry.delete',
+        targetType: 'entry',
+        targetId: current.id,
+        details: { date: current.entryDate, label: current.label },
+      });
     });
     return reply.status(204).send();
   });

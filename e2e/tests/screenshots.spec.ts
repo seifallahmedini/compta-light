@@ -486,6 +486,32 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`history (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    const { draft } = await seedDeclaration(page.request);
+    await page.request.delete(`/api/entries/${draft}`);
+    const years: { periods: { id: string; month: number }[] }[] = await (
+      await page.request.get('/api/fiscal-years')
+    ).json();
+    const march = years[0]!.periods.find((p) => p.month === 3)!;
+    await page.request.post(`/api/periods/${march.id}/lock`);
+    await page.request.post('/api/invitations', {
+      data: { email: 'leila@cabinet.tn', role: 'accountant' },
+    });
+    await page.request.post(`/api/periods/${march.id}/unlock`, {
+      data: { reason: 'Facture Informatique Plus reçue après la déclaration' },
+    });
+    await page.goto('/historique');
+    await page.getByText(/a rouvert/).waitFor();
+    await page.screenshot({ path: `${dir}/history-${scheme}.png` });
+    await page.getByRole('button', { name: 'Clôtures' }).click();
+    await page.getByText(/a clôturé/).waitFor();
+    await page.screenshot({ path: `${dir}/history-periods-${scheme}.png` });
+  });
+}
+
 async function clearToasts(page: Page) {
   const close = page.locator('.toast').getByRole('button', { name: 'Fermer' });
   while ((await close.count()) > 0) await close.first().click();

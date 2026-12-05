@@ -117,7 +117,8 @@ export async function importsRoutes(fastify: FastifyInstance): Promise<void> {
   );
 
   app.delete('/imports/:id', { schema: { params: IdParams } }, async (request, reply) => {
-    await request.tenantTx((tx) => discardTeif(tx, request.params.id));
+    const { tenantId, userId } = auth(request);
+    await request.tenantTx((tx) => discardTeif(tx, request.params.id, { tenantId, userId }));
     return reply.status(204).send();
   });
 

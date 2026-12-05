@@ -25,6 +25,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
       { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
       { to: '/declaration', label: fr.nav.declaration, icon: 'receipt' },
       { to: '/membres', label: fr.nav.members, icon: 'key' },
+      { to: '/historique', label: fr.nav.history, icon: 'history' },
     ],
   },
   {

@@ -8,6 +8,7 @@ import {
   imports,
   journalEntries,
 } from '../../db/schema/index.js';
+import { recordAudit } from '../../audit.js';
 import type { Tx } from '../../db/withTenant.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { pdfTextItems } from './pdfText.js';
@@ -258,6 +259,22 @@ export async function confirmBank(
       details: { ...(row.details ?? {}), bankAccountId: bankAccount!.id },
     })
     .where(eq(imports.id, row.id));
+  await recordAudit(tx, {
+    tenantId: ids.tenantId,
+    userId: ids.userId,
+    action: 'import.confirm',
+    targetType: 'import',
+    targetId: row.id,
+    details: {
+      kind: 'bank',
+      file: row.originalName,
+      bankAccount: bankAccount!.name,
+      currency: bankAccount!.currency,
+      period: { from: statement.periodFrom, to: statement.periodTo },
+      added: inserted.length,
+      skipped: statement.lines.length - inserted.length,
+    },
+  });
 
   return {
     bankAccountId: bankAccount!.id,

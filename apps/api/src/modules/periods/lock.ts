@@ -1,12 +1,7 @@
 import { and, asc, eq, gt, lt, sql } from 'drizzle-orm';
 import type { TaxSummary } from '@compta/domain';
-import {
-  auditEvents,
-  journalEntries,
-  journals,
-  periods,
-  taxSummaries,
-} from '../../db/schema/index.js';
+import { journalEntries, journals, periods, taxSummaries } from '../../db/schema/index.js';
+import { recordAudit } from '../../audit.js';
 import type { Tx } from '../../db/withTenant.js';
 import { conflict, notFound } from '../../errors.js';
 import { deleteTaxSummary, saveTaxSummary } from '../tax/summary.js';
@@ -85,7 +80,7 @@ export async function lockPeriod(tx: Tx, ids: Ids, periodId: string): Promise<Ta
     .set({ status: 'locked', lockedAt: new Date(), lockedBy: ids.userId })
     .where(eq(periods.id, p.id));
   const summary = await saveTaxSummary(tx, ids, { id: p.id, month: monthOf(p.startDate) });
-  await tx.insert(auditEvents).values({
+  await recordAudit(tx, {
     tenantId: ids.tenantId,
     userId: ids.userId,
     action: 'period.lock',
@@ -137,7 +132,7 @@ export async function unlockPeriod(
     .set({ status: 'open', lockedAt: null, lockedBy: null })
     .where(eq(periods.id, p.id));
   await deleteTaxSummary(tx, p.id);
-  await tx.insert(auditEvents).values({
+  await recordAudit(tx, {
     tenantId: ids.tenantId,
     userId: ids.userId,
     action: 'period.unlock',

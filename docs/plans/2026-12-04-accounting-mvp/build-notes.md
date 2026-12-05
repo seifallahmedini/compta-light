@@ -89,6 +89,10 @@
 - Audit events: `invitation.create`, `invitation.revoke`, `member.join`, `member.remove`.
 - The dashboard's "Inviter votre expert-comptable" step is now live and ticks once a second member exists.
 
+- **Step 31 (audit log):** `recordAudit` (`apps/api/src/audit.ts`) writes every event in the caller's transaction. `postEntry` records `entry.post` or `entry.reverse` for every path (manual posting, quick entry, TEIF confirm-and-post, bank matching, unmatching), with number, date, journal, label and source. Also recorded: `entry.delete` (draft), `import.confirm` (TEIF and bank, with file, document or statement figures) and `import.discard`, plus the lock, unlock and member events from steps 29–30.
+- `GET /audit-events?family=entry|import|period|member&before=<id>&limit=` lists newest first with the actor's name; paging is keyset on (created_at, id) compared in SQL, since events of one transaction share a timestamp. Owner and accountant both see it. `/historique` shows it as a day-by-day timeline with links to entries and months, filters and "load older".
+- Fixed on the way: a draft with a group (non-postable) account returned a 500 from the database trigger; the API now answers 400 `ACCOUNT_NOT_POSTABLE` naming the line.
+
 ## Known issues or follow-ups
 
 - Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
@@ -106,4 +110,4 @@
 
 ## Test results
 
-Unit + integration + web: 309 passed. E2E: 10 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 314 passed. E2E: 10 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
