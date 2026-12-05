@@ -72,6 +72,10 @@
 - **FX defaults (not confirmed by the user, chosen to keep going):** the rate (dinars per unit) is typed per operation and prefilled with the last rate used on that account; pairing a transfer derives the exact rate; a foreign receipt settles a dinar invoice and the difference goes to 756 (gain) or 655 (loss); a currency sale is an internal transfer, paired or through 58. Rate and dinar value are stored on the bank line.
 - New system roles (16 → 20, backfilled for existing companies): EXCHANGE_GAIN 756, EXCHANGE_LOSS 655, INTERNAL_TRANSFER 58, BANK_FEES 6278 — to confirm with the accountant.
 
+- **Step 28 (TVA / RS summary):** `buildTaxSummary` (domain) reads a month's posted lines. Bases come from class 7 (collected), class 6 (deductible) and class 2 (deductible on fixed assets) lines carrying a TVA code; tax amounts from the TVA accounts. Amounts are signed by their normal side, so a reversal cancels its entry in the same month and lowers a later month. Withholding is listed per rate and per partner, split into withheld on suppliers (to pay) and suffered from customers (a credit); stamp duty is what the sales journal collected. Lines on TVA accounts without a tax code are settlements when in OD and ignored; elsewhere they raise an `UNTAGGED_TVA` warning. A rate whose tax differs from base × rate by more than 5 millimes per entry raises `TAX_MISMATCH`.
+- The credit carried forward is the `newCredit` of the latest stored month before it (`previousCreditMonth` says which; none means 0). Stored summaries live in `tax_summaries` (migrations 0020/0021, RLS, no UPDATE); a locked month returns what was stored. Saving happens on lock (step 29); unlock will delete it.
+- A company starting mid-year with a TVA credit from before Compta-light has no way to enter it yet: to add with the opening balances.
+
 ## Known issues or follow-ups
 
 - Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
@@ -89,4 +93,4 @@
 
 ## Test results
 
-Unit + integration + web: 275 passed. E2E: 8 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 287 passed. E2E: 8 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

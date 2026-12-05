@@ -216,7 +216,7 @@ e2e             Playwright
 
 ## Phase 7: Monthly tax summary and close
 
-### Step 28: TVA / RS summary computation
+### Step 28: TVA / RS summary computation ✅
 
 - Files: `packages/domain/src/taxSummary.ts` (+ test), `modules/tax/summary.ts`
 - Change: for a month, from posted lines with `tax_code`: collected TVA per rate (base, tax), deductible TVA per rate, previous carried-forward credit (from the last locked month's summary), `net = collected − deductible − credit` → `due` or `newCredit`; RS withheld per rate with partner list; stamp duty collected. Stored as a snapshot when the period is locked.

@@ -18,3 +18,4 @@ export * from './teif/toPurchase.js';
 export * from './bank/types.js';
 export * from './bank/biat.js';
 export * from './bank/matching.js';
+export * from './taxSummary.js';
