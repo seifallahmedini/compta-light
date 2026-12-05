@@ -9,3 +9,4 @@ export * from './bank.js';
 export * from './lettering.js';
 export * from './audit.js';
 export * from './invitations.js';
+export * from './firms.js';

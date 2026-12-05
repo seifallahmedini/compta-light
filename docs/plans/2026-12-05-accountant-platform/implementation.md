@@ -22,7 +22,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: domain unit tests.
 - Tests: U-401 … U-406
 
-## Step 2: Firm tables (migration 0028)
+## Step 2: Firm tables (migration 0028) ✅
 
 - Files:
   - `apps/api/src/db/schema/firms.ts`
