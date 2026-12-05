@@ -125,3 +125,12 @@ Bonjour Seif / Samedi 5 décembre 2026, Société
 - **À traiter:** rows that bleed to the card edges, each a link with a 3px tone bar on the left (red: blocks the declaration, blue: ordinary work, green: ready to declare), a bold sentence with the count in it, a soft detail line and a chevron. Most pressing first. Empty state: a green check, "Rien à traiter" and the next deadline.
 - **Prochaines échéances** replaces the TVA card: the nearest deadline keeps the countdown and month track; four more as a quiet two-column list; a footnote asks to check the official dates.
 - **Setup checklist:** first while steps are left; once done it folds to one line under "À traiter" ("Mise en place terminée", "Revoir les étapes" expands it).
+
+## Accounting firm (accountant-platform, 2026-12-05)
+
+- **Portefeuille** (`/cabinet`): a page header with the firm name and one primary action ("Nouveau dossier client"); a search box with a one-line summary ("4 dossiers : 1 bloqué, 2 en cours, 1 déclaré"); one table of client files, the most pressing first. Columns: file (name, MF), declaration status, drafts, El Fatoora, bank, amount due on the 28th, collaborators, "Ouvrir". Zero counts show as a dash so the numbers that matter stand out. Under 800px only the file, its status and "Ouvrir" remain.
+- **Status chips**: small pills with a dot, sharing the dashboard's tones: red "Bloqué", green "Prêt à déclarer", blue "En cours", amber "Pas d'exercice", grey "Déclaré" (the row's name goes soft too). A sentence under the chip says why or when ("1 brouillon de novembre", "Novembre, échéance dans 23 jours").
+- **Active client banner**: on every page of a client file (not on the firm's own pages), a slim primary-tinted bar with a 4px primary left rule: "Dossier client", the company name, its MF, and on the right the admin's quiet links ("Inviter le gérant", "Retirer du portefeuille") and a secondary "← Portefeuille" button. It is the one strong cue that says which company you are writing in.
+- **Team** (`/cabinet/equipe`): the members table and invite card reuse the company members page layout; "Accès aux dossiers" is a client × collaborator check grid that answers at once (optimistic) and confirms with a toast ("Accès mis à jour pour …").
+- **Company switcher**: grouped under the firm's name, then "Autres sociétés".
+- **Opening balances** (`/ouverture`): the entry form's ledger cells (bordered here, since every cell is to be filled), totals on a double rule, and the running "Écart" in red beside the save button, turning to a green "Équilibré".

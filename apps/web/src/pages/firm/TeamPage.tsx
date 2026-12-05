@@ -171,15 +171,23 @@ function AccessGrid({
   const queryClient = useQueryClient();
   const toast = useToast();
   const collaborators = members.filter((m) => m.role === 'collaborator');
+  // The box answers at once; the server's answer confirms it, or puts it back.
+  const [shown, setShown] = useState<Record<string, string[]>>({});
+  const assigneesOf = (c: { tenantId: string; assignees: string[] }) =>
+    shown[c.tenantId] ?? c.assignees;
   const save = useMutation({
     mutationFn: (v: { tenantId: string; name: string; userIds: string[] }) =>
       setAssignees(v.tenantId, v.userIds),
+    onMutate: (v) => setShown((all) => ({ ...all, [v.tenantId]: v.userIds })),
     onSuccess: async (_d, v) => {
       await queryClient.invalidateQueries({ queryKey: firmQueryKey });
       await queryClient.invalidateQueries({ queryKey: portfolioQueryKey });
       toast(t.accessSaved(v.name));
     },
-    onError: (e) => toast(e instanceof ApiError ? e.message : fr.errors.generic, 'error'),
+    onError: (e, v) => {
+      setShown(({ [v.tenantId]: _dropped, ...rest }) => rest);
+      toast(e instanceof ApiError ? e.message : fr.errors.generic, 'error');
+    },
   });
   return (
     <section className="card access-card" aria-labelledby="access-title">
@@ -210,21 +218,21 @@ function AccessGrid({
                 <tr key={client.tenantId}>
                   <th scope="row">{client.name}</th>
                   {collaborators.map((c) => {
-                    const on = client.assignees.includes(c.userId);
+                    const current = assigneesOf(client);
+                    const on = current.includes(c.userId);
                     return (
                       <td key={c.userId} className="access-cell">
                         <input
                           type="checkbox"
                           checked={on}
-                          disabled={save.isPending}
                           aria-label={t.accessLabel(nameOf(c), client.name)}
                           onChange={() =>
                             save.mutate({
                               tenantId: client.tenantId,
                               name: client.name,
                               userIds: on
-                                ? client.assignees.filter((id) => id !== c.userId)
-                                : [...client.assignees, c.userId],
+                                ? current.filter((id) => id !== c.userId)
+                                : [...current, c.userId],
                             })
                           }
                         />

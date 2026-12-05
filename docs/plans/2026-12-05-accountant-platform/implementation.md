@@ -203,7 +203,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: web tests.
 - Tests: W-501 … W-505
 
-## Step 12: End-to-end tests and screenshots
+## Step 12: End-to-end tests and screenshots ✅
 
 - Files:
   - `e2e/tests/firm.spec.ts`

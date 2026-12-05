@@ -138,7 +138,7 @@ export function OpeningBalancesPage() {
   return page(
     <section className="card table-card opening-card">
       {serverError && <Alert>{serverError}</Alert>}
-      <table className="data-table opening-table">
+      <table className="data-table lines-table opening-table">
         <thead>
           <tr>
             <th scope="col">{t.colAccount}</th>
@@ -167,7 +167,7 @@ export function OpeningBalancesPage() {
               </td>
               <td className="num">
                 <MoneyInput
-                  className="input num"
+                  className="money-input num"
                   aria-label={t.debit(i + 1)}
                   value={l.debit}
                   onChange={(debit) => update(l.key, { debit })}
@@ -175,7 +175,7 @@ export function OpeningBalancesPage() {
               </td>
               <td className="num">
                 <MoneyInput
-                  className="input num"
+                  className="money-input num"
                   aria-label={t.credit(i + 1)}
                   value={l.credit}
                   onChange={(credit) => update(l.key, { credit })}

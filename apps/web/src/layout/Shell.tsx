@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { api } from '../api/client';
 import { meQueryKey, useMe } from '../auth/useMe';
 import { CreateFirmDialog } from '../pages/firm/CreateFirmDialog';
@@ -62,7 +62,11 @@ export function Shell() {
   const [creatingFirm, setCreatingFirm] = useState(false);
   const firm = useQuery({ queryKey: firmQueryKey, queryFn: fetchFirm, enabled: Boolean(me?.firm) });
   const firmClientIds = new Set((firm.data?.clients ?? []).map((c) => c.tenantId));
-  const inFirmClient = Boolean(me?.firm && me.tenant && firmClientIds.has(me.tenant.id));
+  const location = useLocation();
+  // Not on the firm's own pages: there the portfolio is the context, not one client.
+  const inFirmClient =
+    Boolean(me?.firm && me.tenant && firmClientIds.has(me.tenant.id)) &&
+    !location.pathname.startsWith('/cabinet');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);

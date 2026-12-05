@@ -4660,10 +4660,8 @@ a.tag:hover {
   color: var(--text-soft);
 }
 @media (max-width: 800px) {
-  .portfolio-table th:nth-child(n + 3):nth-child(-n + 5),
-  .portfolio-table td:nth-child(n + 3):nth-child(-n + 5),
-  .portfolio-table th:nth-child(7),
-  .portfolio-table td:nth-child(7) {
+  .portfolio-table th:nth-child(n + 3):nth-child(-n + 7),
+  .portfolio-table td:nth-child(n + 3):nth-child(-n + 7) {
     display: none;
   }
 }
@@ -4677,7 +4675,9 @@ a.tag:hover {
   overflow-x: auto;
   margin: var(--space-2) calc(var(--space-6) * -1) calc(var(--space-5) * -1);
 }
-.access-table th[scope='row'] {
+.access-table th[scope='row'],
+.access-table th:first-child {
+  padding-left: var(--space-6);
   font-weight: 500;
   text-align: start;
 }
@@ -4772,12 +4772,25 @@ a.tag:hover {
 .opening-table td:first-child {
   min-width: 18rem;
 }
-.opening-table .input.num {
-  width: 9rem;
-  text-align: end;
+.opening-table .money-input {
+  width: 10rem;
+  border-color: var(--border);
 }
-.opening-table tr[data-invalid] .input {
+.opening-table tr[data-invalid] .money-input {
   border-color: var(--danger);
+}
+.opening-table th.num,
+.opening-table td.num,
+.portfolio-table th.num,
+.portfolio-table td.num {
+  text-align: right;
+}
+.opening-table td.num {
+  width: 11rem;
+}
+.opening-totals th {
+  text-align: start;
+  padding-left: var(--space-5);
 }
 .opening-totals th,
 .opening-totals td {

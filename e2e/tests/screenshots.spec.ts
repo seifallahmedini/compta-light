@@ -4,7 +4,8 @@ import { seedDeclaration } from '../fixtures/declaration';
 import { seedLedger } from '../fixtures/ledger';
 import { fileURLToPath } from 'node:url';
 import { signUpExempleSarl } from '../fixtures/exemple';
-import { busyCompany } from '../fixtures/busy';
+import { busyCompany, monthToDeclare } from '../fixtures/busy';
+import { collaborator, comptableWithFirm } from '../fixtures/firm';
 
 const teif = (name: string) =>
   fileURLToPath(new URL(`../fixtures/month-end/${name}`, import.meta.url));
@@ -651,5 +652,104 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/');
     await page.getByText('Rien à traiter').waitFor();
     await page.screenshot({ path: `${dir}/dashboard-clear-${scheme}.png`, fullPage: true });
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`firm portfolio (${scheme})`, async ({ page, browser, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await comptableWithFirm(page);
+    const month = monthToDeclare();
+    const year = Number(month.slice(0, 4));
+    const client = async (name: string, mf: string) => {
+      const res = await page.request.post('/api/firm/clients', {
+        data: { name, matriculeFiscal: mf, fiscalYear: year },
+      });
+      return (await res.json()).tenantId as string;
+    };
+    /** Runs `fn` inside a client company, then comes back to the firm. */
+    const inside = async (tenantId: string, fn: () => Promise<void>) => {
+      await page.request.post('/api/auth/switch', { data: { tenantId } });
+      await fn();
+    };
+    const accounts = async () =>
+      (await (await page.request.get('/api/accounts')).json()) as { id: string; code: string }[];
+    const sale = async (date: string, ht: string, post: boolean) => {
+      const acc = await accounts();
+      const e = await (
+        await page.request.post('/api/entries/quick', {
+          data: {
+            kind: 'sale',
+            date,
+            reference: `FV-${Math.random().toString(16).slice(2, 6)}`,
+            partnerName: 'Client comptoir',
+            lines: [{ accountId: acc.find((a) => a.code === '705')!.id, ht, taxCode: 'TVA19' }],
+            stamp: '1',
+          },
+        })
+      ).json();
+      if (post) await page.request.post(`/api/entries/${e.id}/post`);
+    };
+
+    const atelier = await client('Atelier Zitouna', '4567891/D/A/M/000');
+    await inside(atelier, async () => {
+      await sale(`${month}-08`, '3200', true);
+      await sale(`${month}-21`, '850', false);
+    });
+    const boulangerie = await client('Boulangerie El Manar', '2345678/B/A/M/000');
+    await inside(boulangerie, async () => {
+      await sale(`${month}-12`, '12400', true);
+    });
+    const dentiste = await client('Cabinet dentaire Lac 2', '3456789/C/P/M/000');
+    await inside(dentiste, async () => {
+      await sale(`${month}-05`, '6000', true);
+      const years = await (await page.request.get('/api/fiscal-years')).json();
+      const period = years[0].periods.find((p: { startDate: string }) =>
+        p.startDate.startsWith(month),
+      );
+      await page.request.post(`/api/periods/${period.id}/lock`);
+    });
+    await client('Dar El Kitab', '5678912/E/A/M/000');
+    const sami = await collaborator(page, browser);
+    await page.request.put(`/api/firm/clients/${atelier}/assignees`, {
+      data: { userIds: [(await (await sami.page.request.get('/api/auth/me')).json()).user.id] },
+    });
+    await sami.context.close();
+
+    await page.goto('/cabinet');
+    await page.getByRole('table', { name: 'Dossiers clients' }).waitFor();
+    await page.screenshot({ path: `${dir}/firm-portfolio-${scheme}.png`, fullPage: true });
+    if (scheme === 'light') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: `${dir}/firm-portfolio-mobile.png`, fullPage: true });
+      await page.setViewportSize({ width: 1360, height: 900 });
+      await page.getByRole('button', { name: 'Nouveau dossier client' }).first().click();
+      await page.getByLabel('Raison sociale').fill('Société Nour');
+      await page.getByLabel('Matricule fiscal').fill('6789123/F/A/M/000');
+      await page.screenshot({ path: `${dir}/firm-new-client.png` });
+      await page.keyboard.press('Escape');
+    }
+    await page.goto('/cabinet/equipe');
+    await page.getByRole('table', { name: 'Accès aux dossiers' }).waitFor();
+    await page.screenshot({ path: `${dir}/firm-team-${scheme}.png`, fullPage: true });
+
+    await page.goto('/cabinet');
+    await page.getByRole('button', { name: 'Ouvrir le dossier Dar El Kitab' }).click();
+    await page.getByRole('region', { name: 'Dossier en cours' }).waitFor();
+    await page.screenshot({ path: `${dir}/firm-banner-${scheme}.png` });
+    await page.goto('/ouverture');
+    await page.getByRole('combobox', { name: 'Compte, ligne 1' }).fill('5321');
+    await page.getByRole('combobox', { name: 'Compte, ligne 1' }).press('Enter');
+    await page.getByRole('textbox', { name: 'Débit, ligne 1' }).fill('18 450,250');
+    await page.getByRole('combobox', { name: 'Compte, ligne 2' }).fill('5411');
+    await page.getByRole('combobox', { name: 'Compte, ligne 2' }).press('Enter');
+    await page.getByRole('textbox', { name: 'Débit, ligne 2' }).fill('640');
+    await page.getByRole('button', { name: 'Ajouter un compte' }).click();
+    await page.getByRole('combobox', { name: 'Compte, ligne 3' }).fill('1011');
+    await page.getByRole('combobox', { name: 'Compte, ligne 3' }).press('Enter');
+    await page.getByRole('textbox', { name: 'Crédit, ligne 3' }).fill('15000');
+    await page.getByRole('textbox', { name: 'Crédit, ligne 3' }).press('Tab');
+    await page.screenshot({ path: `${dir}/opening-balances-${scheme}.png`, fullPage: true });
   });
 }
