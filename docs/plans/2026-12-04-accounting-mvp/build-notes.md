@@ -55,6 +55,8 @@
 - **Step 22 (quick entry):** "Saisir une facture" (`/ecritures/facture`). `buildQuickEntry` (domain) runs in the browser for the live preview and again on the server (`POST /entries/quick`), which saves a draft in VT or AC. TVA is computed once per rate on the rate's total base; purchases of class 2 accounts recover TVA on TVA_DEDUCTIBLE_FIXED_ASSETS. RS is computed on the TTC without the timbre and reduces what the partner is owed (purchase: RS_PAYABLE; sale: RS_RECEIVABLE). A printed TTC up to 5 millimes per taxed rate away is absorbed on ROUNDING, beyond that it is refused. Entry lines now carry `partnerId`, `taxCode` and `taxBase` (kept by the manual form and by reversals, ready for the TVA return). The same supplier invoice number cannot be entered twice. The new-partner dialog opens from the picker ("Créer « … »").
 - Fixed during QA: the partner dialog rendered inside the invoice form submitted it (nested forms); it now renders outside.
 
+- **Step 23 (TEIF parser):** open question 4 answered by research: the parser follows TTN's official XSD 1.8.8 (versions 1.8.1–1.8.8 accepted, no namespace) and the guide's code lists (I-1601 timbre, I-1602 TVA, I-1603 other such as FODEC; I-171/176/177/178/180 amounts; I-62/I-64 parties; I-31 issue date). Amounts accept a decimal comma (before 1.8.8) and up to five decimals, rounded to the millime. DOCTYPE declarations are refused (no entity expansion). The signature is detected but not verified; the TTN reference is read from `RefTtnVal`. Fixtures are hand-written from the schema (see their README) until real invoices arrive. Test U-023-03 uses 1.8.7 as the second version since 1.8.9 does not exist.
+
 ## Known issues or follow-ups
 
 - The company's own matricule fiscal at sign-up is still free text; tightening it to the same rules needs a migration of existing values.
@@ -64,8 +66,8 @@
 - The entries list has no period filter or paging yet; it will need them once a company has a few hundred entries a month (planned with the ledger queries in step 17).
 
 - **Open question 2:** the NC 01 draft chart is seeded, but the accountant still has to confirm the "Comptes clés" (shared sheet). Changing a default later is a settings change per company.
-- Open questions 3–5 block steps 20, 23 and 26.
+- Open questions 3 and 4 were answered by research (to confirm with the accountant and with real invoices); open question 5 (BIAT CSV sample) still blocks step 26.
 
 ## Test results
 
-Unit + integration + web: 207 passed. E2E: 5 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 214 passed. E2E: 5 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

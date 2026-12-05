@@ -178,7 +178,7 @@ e2e             Playwright
 
 ## Phase 5: TEIF inbound import
 
-### Step 23: TEIF parser
+### Step 23: TEIF parser ✅
 
 - Files: `packages/domain/src/teif/{parse,types}.ts`, `packages/domain/test/fixtures/teif/*.xml`
 - Change: `parseTeif(xml) → SupplierInvoice {version, supplier {name, matriculeFiscal}, buyer {matriculeFiscal}, number, date, lines[{label, ht, taxCode}], taxes[{code, base, amount}], stamp, totalTtc, ttnRef?}` using fast-xml-parser; supported versions whitelisted; field mapping from the real fixtures (open question 4). Signature is **not** verified in MVP; we keep the file.

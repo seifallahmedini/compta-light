@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TEIF version="1.8.8" controlingAgency="TTN">
+  <InvoiceHeader>
+    <MessageSenderIdentifier type="I-01">0987654BAP000</MessageSenderIdentifier>
+    <MessageRecieverIdentifier type="I-01">7654321CAM000</MessageRecieverIdentifier>
+  </InvoiceHeader>
+  <InvoiceBody>
+    <Bgm>
+      <DocumentIdentifier>2027/00042</DocumentIdentifier>
+      <DocumentType code="I-11">Facture</DocumentType>
+    </Bgm>
+    <Dtm>
+      <DateText functionCode="I-31" format="ddMMyy">030227</DateText>
+    </Dtm>
+    <PartnerSection>
+      <PartnerDetails functionCode="I-62">
+        <Nad>
+          <PartnerIdentifier type="I-01">0987654BAP000</PartnerIdentifier>
+          <PartnerName nameType="Qualification">ÉQUIPEMENTS DU SAHEL SA</PartnerName>
+        </Nad>
+      </PartnerDetails>
+      <PartnerDetails functionCode="I-64">
+        <Nad>
+          <PartnerIdentifier type="I-01">7654321CAM000</PartnerIdentifier>
+          <PartnerName nameType="Qualification">TITANCORE SUARL</PartnerName>
+        </Nad>
+      </PartnerDetails>
+    </PartnerSection>
+    <LinSection>
+      <Lin>
+        <ItemIdentifier>1</ItemIdentifier>
+        <LinImd>
+          <ItemDescription>Groupe électrogène 20 kVA</ItemDescription>
+        </LinImd>
+        <LinTax>
+          <TaxTypeName code="I-1602">TVA</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>19</TaxRate>
+          </TaxDetails>
+        </LinTax>
+        <LinMoa>
+          <MoaDetails>
+            <Moa currencyCodeList="ISO_4217" amountTypeCode="I-171">
+              <Amount currencyIdentifier="TND">10000.000</Amount>
+            </Moa>
+          </MoaDetails>
+        </LinMoa>
+      </Lin>
+      <Lin>
+        <ItemIdentifier>2</ItemIdentifier>
+        <LinImd>
+          <ItemDescription>Huile moteur</ItemDescription>
+        </LinImd>
+        <LinTax>
+          <TaxTypeName code="I-1602">TVA</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>13</TaxRate>
+          </TaxDetails>
+        </LinTax>
+        <LinMoa>
+          <MoaDetails>
+            <Moa currencyCodeList="ISO_4217" amountTypeCode="I-171">
+              <Amount currencyIdentifier="TND">200.000</Amount>
+            </Moa>
+          </MoaDetails>
+        </LinMoa>
+      </Lin>
+      <Lin>
+        <ItemIdentifier>3</ItemIdentifier>
+        <LinImd>
+          <ItemDescription>Livres techniques</ItemDescription>
+        </LinImd>
+        <LinTax>
+          <TaxTypeName code="I-1602">TVA</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>7</TaxRate>
+          </TaxDetails>
+        </LinTax>
+        <LinMoa>
+          <MoaDetails>
+            <Moa currencyCodeList="ISO_4217" amountTypeCode="I-171">
+              <Amount currencyIdentifier="TND">150.000</Amount>
+            </Moa>
+          </MoaDetails>
+        </LinMoa>
+      </Lin>
+    </LinSection>
+    <InvoiceMoa>
+      <AmountDetails>
+        <Moa currencyCodeList="ISO_4217" amountTypeCode="I-176">
+          <Amount currencyIdentifier="TND">10350.000</Amount>
+        </Moa>
+      </AmountDetails>
+      <AmountDetails>
+        <Moa currencyCodeList="ISO_4217" amountTypeCode="I-180">
+          <Amount currencyIdentifier="TND">12406.500</Amount>
+        </Moa>
+      </AmountDetails>
+    </InvoiceMoa>
+    <InvoiceTax>
+      <InvoiceTaxDetails>
+        <Tax>
+          <TaxTypeName code="I-1603">FODEC</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>1</TaxRate>
+          </TaxDetails>
+        </Tax>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-177">
+            <Amount currencyIdentifier="TND">10000.000</Amount>
+          </Moa>
+        </AmountDetails>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-178">
+            <Amount currencyIdentifier="TND">100.000</Amount>
+          </Moa>
+        </AmountDetails>
+      </InvoiceTaxDetails>
+      <InvoiceTaxDetails>
+        <Tax>
+          <TaxTypeName code="I-1602">TVA</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>19</TaxRate>
+          </TaxDetails>
+        </Tax>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-177">
+            <Amount currencyIdentifier="TND">10100.000</Amount>
+          </Moa>
+        </AmountDetails>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-178">
+            <Amount currencyIdentifier="TND">1919.000</Amount>
+          </Moa>
+        </AmountDetails>
+      </InvoiceTaxDetails>
+      <InvoiceTaxDetails>
+        <Tax>
+          <TaxTypeName code="I-1602">TVA</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>13</TaxRate>
+          </TaxDetails>
+        </Tax>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-177">
+            <Amount currencyIdentifier="TND">200.000</Amount>
+          </Moa>
+        </AmountDetails>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-178">
+            <Amount currencyIdentifier="TND">26.000</Amount>
+          </Moa>
+        </AmountDetails>
+      </InvoiceTaxDetails>
+      <InvoiceTaxDetails>
+        <Tax>
+          <TaxTypeName code="I-1602">TVA</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>7</TaxRate>
+          </TaxDetails>
+        </Tax>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-177">
+            <Amount currencyIdentifier="TND">150.000</Amount>
+          </Moa>
+        </AmountDetails>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-178">
+            <Amount currencyIdentifier="TND">10.500</Amount>
+          </Moa>
+        </AmountDetails>
+      </InvoiceTaxDetails>
+      <InvoiceTaxDetails>
+        <Tax>
+          <TaxTypeName code="I-1601">Droit de timbre</TaxTypeName>
+          <TaxDetails>
+            <TaxRate>0</TaxRate>
+          </TaxDetails>
+        </Tax>
+        <AmountDetails>
+          <Moa currencyCodeList="ISO_4217" amountTypeCode="I-178">
+            <Amount currencyIdentifier="TND">1.000</Amount>
+          </Moa>
+        </AmountDetails>
+      </InvoiceTaxDetails>
+    </InvoiceTax>
+  </InvoiceBody>
+</TEIF>
