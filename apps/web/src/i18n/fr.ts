@@ -331,6 +331,7 @@ export const fr = {
     cannotPost: 'L’écriture ne peut pas être comptabilisée :',
     postedOn: (date: string) => `Comptabilisée le ${date}`,
     reverse: 'Extourner',
+    undoInBank: 'Annuler dans Banque',
     reverseTitle: 'Extourner l’écriture',
     reverseText: (n: string) =>
       `Une écriture inverse de ${n} est comptabilisée à la date choisie. L’écriture d’origine reste inchangée.`,

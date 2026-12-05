@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -260,6 +260,28 @@ export async function entriesRoutes(fastify: FastifyInstance): Promise<void> {
           throw conflict(
             'IS_REVERSAL',
             'Une extourne ne s’extourne pas : saisissez une nouvelle écriture',
+          );
+        }
+        // Bank bookings and settled invoices are undone from the bank screen, which also
+        // reopens the operation and the lettering; a plain reversal would leave them stale.
+        if (original.sourceType === 'bank') {
+          throw conflict(
+            'BANK_MATCHED',
+            'Cette écriture vient d’un rapprochement bancaire : utilisez « Annuler le rapprochement » dans Banque, qui l’extourne et rouvre l’opération',
+          );
+        }
+        const settledBy = await tx.execute(sql`
+          select distinct e2.number from lettering_lines ll
+          join entry_lines l on l.id = ll.entry_line_id and l.entry_id = ${original.id}
+          join lettering_lines ll2 on ll2.lettering_id = ll.lettering_id
+          join entry_lines l2 on l2.id = ll2.entry_line_id and l2.entry_id <> ${original.id}
+          join journal_entries e2 on e2.id = l2.entry_id`);
+        if (settledBy.rows.length) {
+          const numbers = (settledBy.rows as { number: string }[]).map((r) => r.number).join(', ');
+          throw conflict(
+            'LETTERED',
+            `Cette facture est réglée par ${numbers} : annulez d’abord ce rapprochement dans Banque`,
+            { settledBy: numbers },
           );
         }
         const lines = reverseLines(

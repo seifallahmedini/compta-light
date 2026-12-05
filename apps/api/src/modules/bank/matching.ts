@@ -449,6 +449,15 @@ export async function unmatchLine(tx: Tx, ids: Ids, lineId: string) {
       .delete(letterings)
       .where(inArray(letterings.id, [...new Set(groups.map((g) => g.id))]));
 
+  if (entry.reversedById) {
+    // Reversed already (before plain reversals of bank entries were refused): just reopen.
+    await tx
+      .update(bankLines)
+      .set({ status: 'unmatched', entryId: null, amountTnd: null, rate: null })
+      .where(eq(bankLines.entryId, entry.id));
+    return { reversalId: entry.reversedById };
+  }
+
   const reversalLines = entry.lines.map((l) => ({
     accountId: l.accountId,
     debit: l.credit,

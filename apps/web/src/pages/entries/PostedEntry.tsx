@@ -96,7 +96,10 @@ function ReverseDialog({ entry, onClose }: { entry: Entry; onClose: () => void }
 export function PostedEntry({ entry }: { entry: Entry }) {
   const t = fr.entries;
   const [reversing, setReversing] = useState(false);
-  const canReverse = !entry.reversedById && !entry.reversesEntryId;
+  const open = !entry.reversedById && !entry.reversesEntryId;
+  // Bank bookings are undone from the bank screen, which also reopens the operation.
+  const fromBank = entry.sourceType === 'bank';
+  const canReverse = open && !fromBank;
 
   return (
     <div className="page">
@@ -110,6 +113,14 @@ export function PostedEntry({ entry }: { entry: Entry }) {
             {entry.journal.code} {entry.journal.label}, {formatDate(entry.date)}
           </p>
         </div>
+        {open && fromBank && (
+          <div className="head-actions">
+            <Link className="button-secondary" to="/banque">
+              <Icon name="bank" size={16} />
+              {t.undoInBank}
+            </Link>
+          </div>
+        )}
         {canReverse && (
           <div className="head-actions">
             <button type="button" className="button-secondary" onClick={() => setReversing(true)}>

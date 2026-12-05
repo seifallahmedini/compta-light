@@ -253,6 +253,29 @@ describe('bank matching', () => {
     expect(sale.number).toBeTruthy();
   });
 
+  it('review fix: a bank entry or a settled invoice is not reversed from the entries screen', async () => {
+    const { co, tnd, by, sale } = await scenario();
+    const line = by(tnd, 'BEN SALAH');
+    const s = (await call(co, 'GET', `/bank-lines/${line.id}/suggestions`)).json();
+    const m = await call(co, 'POST', `/bank-lines/${line.id}/match`, {
+      itemLineIds: [s.suggestions[0].item.lineId],
+    });
+    const bq = (await entry(co, m.json().entryId)) as Entry;
+
+    const r1 = await call(co, 'POST', `/entries/${bq.id}/reverse`, { date: '2027-03-31' });
+    expect(r1.statusCode).toBe(409);
+    expect(r1.json().code).toBe('BANK_MATCHED');
+    const r2 = await call(co, 'POST', `/entries/${sale.id}/reverse`, { date: '2027-03-31' });
+    expect(r2.statusCode).toBe(409);
+    expect(r2.json()).toMatchObject({ code: 'LETTERED', details: { settledBy: bq.number } });
+
+    // Undoing the match from the bank screen still works, and then the invoice can be reversed.
+    expect((await call(co, 'POST', `/bank-lines/${line.id}/unmatch`)).statusCode).toBe(200);
+    expect(
+      (await call(co, 'POST', `/entries/${sale.id}/reverse`, { date: '2027-03-31' })).statusCode,
+    ).toBe(201);
+  });
+
   it('I-027-03 an FX sale pairs the USD and dinar operations, and its rate is remembered', async () => {
     const { co, tnd, usd, by } = await scenario();
     const out = by(usd, 'ACHAT NEGOCIE');
