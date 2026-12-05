@@ -4667,3 +4667,27 @@ a.tag:hover {
     display: none;
   }
 }
+
+/* Firm team (accountant-platform step 9): who works on which client, as a check grid. */
+.access-card {
+  display: grid;
+  gap: var(--space-2);
+}
+.access-scroll {
+  overflow-x: auto;
+  margin: var(--space-2) calc(var(--space-6) * -1) calc(var(--space-5) * -1);
+}
+.access-table th[scope='row'] {
+  font-weight: 500;
+  text-align: start;
+}
+.access-person,
+.access-cell {
+  text-align: center;
+  white-space: nowrap;
+}
+.access-cell input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--primary);
+}

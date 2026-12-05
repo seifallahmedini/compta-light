@@ -155,7 +155,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: web tests.
 - Tests: W-471 … W-476
 
-## Step 9: Team page and collaborator invitation acceptance
+## Step 9: Team page and collaborator invitation acceptance ✅
 
 - Files:
   - `pages/firm/TeamPage.tsx`

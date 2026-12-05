@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { RequireAuth } from './auth/RequireAuth';
 import { RequireCompany } from './auth/RequireCompany';
 import { PortfolioPage } from './pages/firm/PortfolioPage';
+import { TeamPage } from './pages/firm/TeamPage';
 import { Shell } from './layout/Shell';
 import { ChartOfAccounts } from './pages/chart/ChartOfAccounts';
 import { Dashboard } from './pages/Dashboard';
@@ -29,6 +30,7 @@ export function AppRoutes() {
       <Route path="/connexion" element={<Login />} />
       <Route path="/inscription" element={<Signup />} />
       <Route path="/invitation/:token" element={<InvitationPage />} />
+      <Route path="/invitation-cabinet/:token" element={<InvitationPage firm />} />
       <Route
         element={
           <RequireAuth>
@@ -37,6 +39,7 @@ export function AppRoutes() {
         }
       >
         <Route path="cabinet" element={<PortfolioPage />} />
+        <Route path="cabinet/equipe" element={<TeamPage />} />
         <Route element={<RequireCompany />}>
           <Route index element={<Dashboard />} />
           <Route path="ecritures" element={<EntriesList />} />

@@ -81,10 +81,10 @@ export function PortfolioPage() {
 
   return (
     <div className="page portfolio">
-      <header className="page-header">
+      <header className="page-head page-head-actions">
         <div>
-          <h1>{t.portfolio}</h1>
-          {me?.firm && <p className="page-subtitle">{me.firm.name}</p>}
+          <h1 className="page-title">{t.portfolio}</h1>
+          {me?.firm && <p className="page-sub">{me.firm.name}</p>}
         </div>
         {newButton}
       </header>

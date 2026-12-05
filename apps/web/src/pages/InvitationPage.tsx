@@ -10,11 +10,15 @@ import { PasswordField } from '../components/PasswordField';
 import { fr } from '../i18n/fr';
 import { AuthLayout } from './AuthLayout';
 import { acceptInvitation, fetchInvitation } from './members/queries';
+import { acceptFirmInvitation, fetchFirmInvitation } from './firm/queries';
 
 const t = fr.invitation;
 
-/** Public page behind the one-time link: join the company, with a new or an existing account. */
-export function InvitationPage() {
+/**
+ * Public page behind a one-time link: join a company (or, with `firm`, an accounting firm as a
+ * collaborator), with a new or an existing account.
+ */
+export function InvitationPage({ firm = false }: { firm?: boolean }) {
   const { token = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -23,16 +27,26 @@ export function InvitationPage() {
   const [error, setError] = useState<string>();
 
   const preview = useQuery({
-    queryKey: ['invitation', token],
-    queryFn: () => fetchInvitation(token),
+    queryKey: ['invitation', firm ? 'firm' : 'company', token],
+    queryFn: async () => {
+      if (!firm) {
+        const inv = await fetchInvitation(token);
+        return { ...inv, name: inv.companyName, role: inv.role as string };
+      }
+      const inv = await fetchFirmInvitation(token);
+      return { ...inv, name: inv.firmName, role: 'collaborator' };
+    },
     retry: false,
   });
   const accept = useMutation({
-    mutationFn: () => acceptInvitation(token, { password, fullName: fullName.trim() || undefined }),
-    onSuccess: () => {
+    mutationFn: (): Promise<{ tenantId: string | null }> => {
+      const body = { password, fullName: fullName.trim() || undefined };
+      return firm ? acceptFirmInvitation(token, body) : acceptInvitation(token, body);
+    },
+    onSuccess: (joined) => {
       // A previous session's data must not show under the new company.
       queryClient.removeQueries();
-      navigate('/', { replace: true });
+      navigate(joined.tenantId ? '/' : '/cabinet', { replace: true });
     },
   });
 
@@ -48,7 +62,7 @@ export function InvitationPage() {
     return (
       <AuthLayout
         title={gone ? t.goneTitle : t.notFoundTitle}
-        intro={gone ? t.goneText : t.notFoundText}
+        intro={gone ? (firm ? t.firmGoneText : t.goneText) : t.notFoundText}
       >
         <Link className="button-secondary" to="/connexion">
           {t.toLogin}
@@ -83,8 +97,12 @@ export function InvitationPage() {
 
   return (
     <AuthLayout
-      title={t.title(inv.companyName)}
-      intro={t.intro(inv.invitedBy, fr.dashboard.roles[inv.role].toLowerCase())}
+      title={t.title(inv.name)}
+      intro={
+        firm
+          ? t.firmIntro(inv.invitedBy)
+          : t.intro(inv.invitedBy, fr.dashboard.roles[inv.role as 'owner'].toLowerCase())
+      }
     >
       <form className="form" onSubmit={onSubmit} noValidate>
         {serverError && <Alert>{serverError}</Alert>}
@@ -100,7 +118,7 @@ export function InvitationPage() {
         )}
         <PasswordField
           label={inv.existingUser ? t.existingPassword : t.password}
-          hint={inv.existingUser ? t.existingHint : undefined}
+          hint={inv.existingUser ? (firm ? t.firmExistingHint : t.existingHint) : undefined}
           autoComplete={inv.existingUser ? 'current-password' : 'new-password'}
           showStrength={!inv.existingUser}
           value={password}
@@ -110,7 +128,7 @@ export function InvitationPage() {
         />
         <button type="submit" className="button-primary" disabled={accept.isPending}>
           {accept.isPending && <span className="spinner" aria-hidden="true" />}
-          {accept.isPending ? t.submitting : t.submit(inv.companyName)}
+          {accept.isPending ? t.submitting : t.submit(inv.name)}
         </button>
       </form>
     </AuthLayout>

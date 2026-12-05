@@ -23,3 +23,27 @@ export function useOpenClient() {
     },
   });
 }
+
+export const createFirmInvitation = (email: string) =>
+  api<{ id: string; email: string; createdAt: string; expiresAt: string; link: string }>(
+    '/firm/invitations',
+    { method: 'POST', body: { email } },
+  );
+export const revokeFirmInvitation = (id: string) =>
+  api(`/firm/invitations/${id}`, { method: 'DELETE' });
+export const removeFirmMember = (userId: string) =>
+  api(`/firm/members/${userId}`, { method: 'DELETE' });
+export const setAssignees = (tenantId: string, userIds: string[]) =>
+  api(`/firm/clients/${tenantId}/assignees`, { method: 'PUT', body: { userIds } });
+export const fetchFirmInvitation = (token: string) =>
+  api<{ firmName: string; email: string; invitedBy: string; existingUser: boolean }>(
+    `/firm-invitations/${encodeURIComponent(token)}`,
+  );
+export const acceptFirmInvitation = (
+  token: string,
+  body: { password: string; fullName?: string },
+) =>
+  api<{ userId: string; tenantId: string | null }>(
+    `/firm-invitations/${encodeURIComponent(token)}/accept`,
+    { method: 'POST', body },
+  );
