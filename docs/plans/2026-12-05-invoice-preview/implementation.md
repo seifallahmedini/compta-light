@@ -21,7 +21,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: unit tests.
 - Tests: U-111 … U-117
 
-## Step 3 ✅: TEIF parser reads the extra fields
+## Step 3: TEIF parser reads the extra fields ✅
 
 - Files: `packages/domain/src/teif/types.ts`, `parse.ts`, `parse.test.ts`, new fixture
   `packages/domain/test/fixtures/teif/v188-minimal.xml` (no addresses, no quantities, no CEV)
@@ -30,7 +30,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: unit tests on the four fixtures; existing TEIF tests unchanged.
 - Tests: U-121 … U-125
 
-## Step 4: Invoice view-model from TEIF
+## Step 4: Invoice view-model from TEIF ✅
 
 - Files: `packages/domain/src/invoiceView.ts` (+ test)
 - Change: `invoiceViewFromTeif(invoice)`: supplier sells, buyer buys, title from document type

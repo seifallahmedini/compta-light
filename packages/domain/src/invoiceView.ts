@@ -3,6 +3,7 @@ import { amountInWords } from './amountInWords.js';
 import { formatMf } from './matriculeFiscal.js';
 import { Money } from './money.js';
 import { rateFor, type TaxRate } from './tax.js';
+import type { TeifInvoice } from './teif/types.js';
 import type { BuiltEntry, QuickEntryInput } from './templates.js';
 
 /**
@@ -144,6 +145,67 @@ export function invoiceViewFromQuick(
     cev: null,
     signed: false,
     signingTime: null,
+  };
+  return { ...view, missing: missingMentions(view) };
+}
+
+/** TEIF document types (I-1x) as printed titles; anything else reads as an invoice. */
+const TEIF_TITLES: Record<string, string> = {
+  'I-11': 'Facture',
+  'I-12': 'Facture d’avoir',
+  'I-13': 'Note d’honoraires',
+  'I-14': 'Décompte',
+  'I-15': 'Facture export',
+};
+
+/** 1900 → "19 %", 1350 → "13,5 %". */
+const percent = (bp: number) => `${String(bp / 100).replace('.', ',')} %`;
+
+/**
+ * An El Fatoora invoice as the supplier issued it: the supplier sells, the totals are the
+ * printed ones (D3), the TTN validation marks are carried over.
+ */
+export function invoiceViewFromTeif(inv: TeifInvoice): InvoiceView {
+  const party = (p: TeifInvoice['supplier']): InvoiceParty => ({
+    name: p.name,
+    mf: p.identifierType === 'I-01' ? mf(p.identifier) : p.identifier || null,
+    address: p.address ?? null,
+  });
+  const view = {
+    source: 'teif' as const,
+    title: TEIF_TITLES[inv.documentType] ?? 'Facture',
+    number: inv.number,
+    date: inv.date,
+    seller: party(inv.supplier),
+    buyer: party(inv.buyer),
+    lines: inv.lines.map((l) => ({
+      label: l.label,
+      quantity: l.quantity ?? null,
+      unitPrice: l.unitPrice ?? null,
+      ht: l.ht,
+      taxLabel: `TVA ${percent(l.rateBp)}`,
+    })),
+    taxes: inv.taxes.map((t) => ({
+      label: `TVA ${percent(t.rateBp)}`,
+      base: t.base,
+      amount: t.amount,
+    })),
+    otherTaxes: inv.otherTaxes.map((t) => ({
+      name: `${t.name} ${percent(t.rateBp)}`,
+      base: t.base,
+      amount: t.amount,
+    })),
+    totalHt: inv.totalHt,
+    totalTva: Money.sum(inv.taxes.map((t) => Money.fromString(t.amount))).toString(),
+    stamp: inv.stamp,
+    totalTtc: inv.totalTtc,
+    withholding: null,
+    net: inv.totalTtc,
+    amountInWords: amountInWords(inv.totalTtc),
+    ttnRef: inv.ttnRef,
+    cev: inv.cev,
+    signed: inv.signed,
+    signingTime: inv.signingTime,
   };
   return { ...view, missing: missingMentions(view) };
 }
