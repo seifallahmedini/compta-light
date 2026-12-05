@@ -17,5 +17,6 @@ Status values: Not started, In progress, Done, Blocked, Redo.
 ## Decisions
 
 - 2026-12-05: brainstorm gate - Option A (rendered HTML invoice preview: quick entry, TEIF import, posted entries). Defaults taken for the open questions: no quantity/unit price on quick entry lines; no company address yet.
+- 2026-12-05: plan gate - approved as written.
 
 ## Blockers

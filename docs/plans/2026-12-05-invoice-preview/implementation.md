@@ -2,7 +2,7 @@
 
 Branch: `feature/invoice-preview`. One commit per step, tests first.
 
-## Step 1: Amount in words (French, dinars and millimes)
+## Step 1: Amount in words (French, dinars and millimes) ✅
 
 - Files: `packages/domain/src/amountInWords.ts`, `packages/domain/src/amountInWords.test.ts`, `packages/domain/src/index.ts`
 - Change: `amountInWords(amount: string | Money): string`. Integer part → "dinar(s)", remainder →
