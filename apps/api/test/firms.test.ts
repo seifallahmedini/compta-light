@@ -155,3 +155,137 @@ describe('firm-only sessions', () => {
     expect((await as(u, 'GET', '/auth/me')).statusCode).toBe(401);
   });
 });
+
+describe('firm collaborators', () => {
+  const tokenOf = (link: string) => link.split('/').pop()!;
+  async function firmWithAdmin(name = 'Cabinet Équipe') {
+    const admin = await signup(app);
+    const firm = (await as(admin, 'POST', '/firms', { name })).json();
+    return { admin, firm };
+  }
+  const accept = (token: string, payload: object, remoteAddress = '10.8.0.1') =>
+    app.inject({
+      method: 'POST',
+      url: `/firm-invitations/${token}/accept`,
+      payload,
+      remoteAddress,
+    });
+
+  it('I-431 only an admin creates an invitation link', async () => {
+    const { admin } = await firmWithAdmin();
+    const res = await as(admin, 'POST', '/firm/invitations', { email: 'Sami@Cabinet.tn' });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json()).toMatchObject({ email: 'sami@cabinet.tn' });
+    expect(res.json().link).toMatch(/\/invitation-cabinet\/[\w-]{40,}$/);
+    const preview = await app.inject({
+      method: 'GET',
+      url: `/firm-invitations/${tokenOf(res.json().link)}`,
+    });
+    expect(preview.json()).toMatchObject({
+      firmName: 'Cabinet Équipe',
+      email: 'sami@cabinet.tn',
+      existingUser: false,
+    });
+    expect((await as(admin, 'GET', '/firm')).json().invitations).toHaveLength(1);
+  });
+
+  it('I-432 a new person accepts, joins as collaborator and is signed in to the firm', async () => {
+    const { admin } = await firmWithAdmin();
+    const { link } = (await as(admin, 'POST', '/firm/invitations', { email: 'new@cab.tn' })).json();
+    const res = await accept(tokenOf(link), {
+      fullName: 'Sami',
+      password: 'correct-horse-battery',
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().tenantId).toBeNull();
+    const cookie = `sid=${res.cookies.find((c) => c.name === 'sid')!.value}`;
+    const me = (await app.inject({ method: 'GET', url: '/auth/me', headers: { cookie } })).json();
+    expect(me.firm).toMatchObject({ name: 'Cabinet Équipe', role: 'collaborator' });
+    expect(me.tenant).toBeNull();
+    const firm = (await as(admin, 'GET', '/firm')).json();
+    expect(firm.members.map((m: { role: string }) => m.role)).toEqual(['admin', 'collaborator']);
+    expect(firm.invitations).toEqual([]);
+  });
+
+  it('I-433 an existing account accepts with its password', async () => {
+    const { admin } = await firmWithAdmin();
+    const existing = await signup(app);
+    const { link } = (
+      await as(admin, 'POST', '/firm/invitations', { email: existing.email })
+    ).json();
+    expect((await accept(tokenOf(link), { password: 'wrong-password-1' })).statusCode).toBe(401);
+    const ok = await accept(tokenOf(link), { password: existing.password });
+    expect(ok.statusCode, ok.body).toBe(200);
+    // They keep their own company: the session opens it.
+    expect(ok.json().tenantId).toBe(existing.tenantId);
+  });
+
+  it('I-434 a link is single use; revoked or expired links are gone', async () => {
+    const { admin } = await firmWithAdmin();
+    const first = (await as(admin, 'POST', '/firm/invitations', { email: 'a@cab.tn' })).json();
+    await accept(tokenOf(first.link), { password: 'correct-horse-battery' });
+    expect(
+      (await accept(tokenOf(first.link), { password: 'correct-horse-battery' })).statusCode,
+    ).toBe(410);
+
+    const second = (await as(admin, 'POST', '/firm/invitations', { email: 'b@cab.tn' })).json();
+    expect((await as(admin, 'DELETE', `/firm/invitations/${second.id}`)).statusCode).toBe(204);
+    expect(
+      (await accept(tokenOf(second.link), { password: 'correct-horse-battery' })).statusCode,
+    ).toBe(410);
+
+    const third = (await as(admin, 'POST', '/firm/invitations', { email: 'c@cab.tn' })).json();
+    await t.pool.query(
+      `update firm_invitations set expires_at = now() - interval '1 day' where id = $1`,
+      [third.id],
+    );
+    expect(
+      (await accept(tokenOf(third.link), { password: 'correct-horse-battery' })).statusCode,
+    ).toBe(410);
+  });
+
+  it('I-435 someone already in a firm cannot join another', async () => {
+    const { admin } = await firmWithAdmin('Cabinet A');
+    const other = await firmWithAdmin('Cabinet B');
+    const { link } = (
+      await as(admin, 'POST', '/firm/invitations', { email: other.admin.email })
+    ).json();
+    const res = await accept(tokenOf(link), { password: other.admin.password });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('ALREADY_IN_FIRM');
+  });
+
+  it('I-436 removing a collaborator removes their client access; an admin cannot remove themselves', async () => {
+    const { admin, firm } = await firmWithAdmin();
+    const { link } = (await as(admin, 'POST', '/firm/invitations', { email: 'col@cab.tn' })).json();
+    const joined = await accept(tokenOf(link), { password: 'correct-horse-battery' });
+    const colId = joined.json().userId;
+    const client = await signup(app, { companyName: 'Client Équipe' });
+    await t.db
+      .insert(firmClients)
+      .values({ firmId: firm.id, tenantId: client.tenantId, createdBy: admin.userId });
+    await t.pool.query(
+      `insert into memberships (tenant_id, user_id, role) values ($1, $2, 'accountant')`,
+      [client.tenantId, colId],
+    );
+    await t.pool.query(
+      `insert into sessions (id, user_id, tenant_id, expires_at) values ('s-col', $1, $2, now() + interval '1 day')`,
+      [colId, client.tenantId],
+    );
+    expect((await as(admin, 'DELETE', `/firm/members/${admin.userId}`)).statusCode).toBe(409);
+    const res = await as(admin, 'DELETE', `/firm/members/${colId}`);
+    expect(res.statusCode, res.body).toBe(204);
+    const left = await t.pool.query(
+      `select (select count(*) from memberships where user_id = $1)::int as m,
+              (select count(*) from sessions where user_id = $1 and tenant_id = $2)::int as s,
+              (select count(*) from firm_members where user_id = $1)::int as f`,
+      [colId, client.tenantId],
+    );
+    expect(left.rows[0]).toEqual({ m: 0, s: 0, f: 0 });
+    const audit = await t.pool.query(
+      `select action from audit_events where tenant_id = $1 order by created_at`,
+      [client.tenantId],
+    );
+    expect(audit.rows.map((r) => r.action)).toContain('firm.access_revoked');
+  });
+});

@@ -126,6 +126,12 @@ function describe(e: AuditEvent): { object: ReactNode; detail?: ReactNode } {
       };
     case 'member.remove':
       return { object: str(d.name) || str(d.email) };
+    case 'firm.client_created':
+    case 'firm.client_ended':
+      return { object: str(d.firmName) };
+    case 'firm.access_granted':
+    case 'firm.access_revoked':
+      return { object: str(d.name) || str(d.email) };
     default:
       return { object: '' };
   }
@@ -137,6 +143,7 @@ const FAMILY_OF: Record<string, AuditFamily> = {
   period: 'period',
   member: 'member',
   invitation: 'member',
+  firm: 'member',
 };
 
 function Event({ e }: { e: AuditEvent }) {

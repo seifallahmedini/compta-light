@@ -99,3 +99,14 @@ export const PortfolioRowSchema = z.object({
   tvaCredit: z.string().nullable(),
 });
 export type PortfolioRow = z.infer<typeof PortfolioRowSchema>;
+
+export const CreatedFirmInvitationSchema = FirmInvitationSchema.extend({ link: z.string() });
+
+/** What the invited collaborator sees before accepting. */
+export const FirmInvitationPreviewSchema = z.object({
+  firmName: z.string(),
+  email: z.string(),
+  invitedBy: z.string(),
+  existingUser: z.boolean(),
+});
+export type FirmInvitationPreview = z.infer<typeof FirmInvitationPreviewSchema>;

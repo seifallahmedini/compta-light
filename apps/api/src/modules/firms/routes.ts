@@ -1,23 +1,14 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { CreateFirmInputSchema, FirmRefSchema, FirmSchema, type FirmRef } from '@compta/domain';
-import { AppError, conflict, notFound } from '../../errors.js';
+import { CreateFirmInputSchema, FirmRefSchema, FirmSchema } from '@compta/domain';
+import { myFirm } from './access.js';
+import { conflict } from '../../errors.js';
 import { requireUser, user } from '../auth/session.js';
 import { firmsRepo } from './repo.js';
 
 export async function firmRoutes(fastify: FastifyInstance): Promise<void> {
   const app = fastify.withTypeProvider<ZodTypeProvider>();
   const repo = firmsRepo(app.db);
-
-  /** The signed-in user's firm, or 404; with `admin`, 403 for collaborators. */
-  const myFirm = async (request: FastifyRequest, admin = false): Promise<FirmRef> => {
-    const firm = await repo.membershipOf(user(request).userId);
-    if (!firm) throw notFound('Cabinet');
-    if (admin && firm.role !== 'admin') {
-      throw new AppError(403, 'FORBIDDEN', 'Réservé aux administrateurs du cabinet');
-    }
-    return firm;
-  };
 
   app.post(
     '/firms',
@@ -38,14 +29,6 @@ export async function firmRoutes(fastify: FastifyInstance): Promise<void> {
   app.get(
     '/firm',
     { preHandler: requireUser, schema: { response: { 200: FirmSchema } } },
-    async (request) => repo.view(await myFirm(request)),
+    async (request) => repo.view(await myFirm(app.db, request)),
   );
-
-  app.decorate('myFirm', myFirm);
-}
-
-declare module 'fastify' {
-  interface FastifyInstance {
-    myFirm: (request: FastifyRequest, admin?: boolean) => Promise<FirmRef>;
-  }
 }

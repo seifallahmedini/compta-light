@@ -10,7 +10,7 @@ const FAMILY_PREFIXES: Record<string, string[]> = {
   entry: ['entry.'],
   import: ['import.'],
   period: ['period.'],
-  member: ['member.', 'invitation.'],
+  member: ['member.', 'invitation.', 'firm.'],
 };
 
 export async function auditRoutes(fastify: FastifyInstance): Promise<void> {

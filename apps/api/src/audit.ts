@@ -14,13 +14,17 @@ export type AuditAction =
   | 'invitation.create'
   | 'invitation.revoke'
   | 'member.join'
-  | 'member.remove';
+  | 'member.remove'
+  | 'firm.client_created'
+  | 'firm.access_granted'
+  | 'firm.access_revoked'
+  | 'firm.client_ended';
 
 export interface AuditInput {
   tenantId: string;
   userId: string | null;
   action: AuditAction;
-  targetType: 'entry' | 'import' | 'period' | 'invitation' | 'member';
+  targetType: 'entry' | 'import' | 'period' | 'invitation' | 'member' | 'firm';
   targetId?: string | null;
   details?: Record<string, unknown>;
 }

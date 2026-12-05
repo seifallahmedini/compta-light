@@ -935,6 +935,10 @@ export const fr = {
       'invitation.revoke': 'a annulé l’invitation de',
       'member.join': 'a rejoint la société',
       'member.remove': 'a retiré l’accès de',
+      'firm.client_created': 'a créé le dossier pour le cabinet',
+      'firm.access_granted': 'a donné accès au dossier à',
+      'firm.access_revoked': 'a retiré l’accès au dossier de',
+      'firm.client_ended': 'a retiré le dossier du portefeuille de',
     } as Record<string, string>,
     reversedBy: (number: string) => `par ${number}`,
     bankStatement: (account: string, n: number) =>

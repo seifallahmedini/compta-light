@@ -66,7 +66,7 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration and web tests.
 - Tests: I-425 … I-428, W-477
 
-## Step 4: Collaborator invitations
+## Step 4: Collaborator invitations ✅
 
 - Files:
   - `modules/firms/invitations.ts`
