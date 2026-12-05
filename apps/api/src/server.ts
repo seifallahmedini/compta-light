@@ -18,4 +18,17 @@ const close = async () => {
 process.on('SIGINT', close);
 process.on('SIGTERM', close);
 
-await app.listen({ port: config.PORT, host: '0.0.0.0' });
+try {
+  await app.listen({ port: config.PORT, host: '0.0.0.0' });
+} catch (err) {
+  if ((err as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+    console.error(
+      `\nPort ${config.PORT} is already used, probably by an API left running from before.\n` +
+        `Stop it (Windows: Get-NetTCPConnection -LocalPort ${config.PORT} | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }),\n` +
+        `or set PORT in apps/api/.env.\n`,
+    );
+    await pool.end();
+    process.exit(1);
+  }
+  throw err;
+}

@@ -5,6 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
+    // Invitation links are built from WEB_ORIGIN (port 5173): fail rather than move to 5174.
+    strictPort: true,
     proxy: {
       '/api': {
         // 127.0.0.1, not localhost: Node may resolve localhost to ::1 (IPv6) first, while the
