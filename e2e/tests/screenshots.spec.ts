@@ -267,10 +267,11 @@ for (const scheme of ['light', 'dark'] as const) {
       .getByRole('button', { name: /Créer|Ajouter/ })
       .click();
     await usd.getByRole('button', { name: /Importer/ }).click();
-    await page
-      .getByText(/opérations importées/)
-      .first()
-      .waitFor();
+    await page.getByRole('listitem').filter({ hasText: 'BIAT USD' }).waitFor();
     await page.screenshot({ path: `${dir}/bank-accounts-${scheme}.png` });
+    await page.getByRole('listitem').filter({ hasText: 'BIAT USD' }).click();
+    await page.getByRole('heading', { name: /Opérations : BIAT USD/ }).waitFor();
+    await page.getByRole('cell', { name: /ACHAT NEGOCIE/ }).waitFor();
+    await page.screenshot({ path: `${dir}/bank-usd-lines-${scheme}.png` });
   });
 }
