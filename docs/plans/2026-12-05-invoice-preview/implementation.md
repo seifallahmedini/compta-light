@@ -89,7 +89,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: integration tests.
 - Tests: I-181 … I-185
 
-## Step 10: "Voir la facture" from an entry
+## Step 10: "Voir la facture" from an entry ✅
 
 - Files: `apps/web/src/pages/entries/SourceNote.tsx`, `PostedEntry.tsx` / `EntryForm.tsx` as
   needed, `entries/queries.ts`, test `entries.test.tsx`, fr.ts

@@ -888,6 +888,7 @@ export const fr = {
     controlHint: 'Reflet de la saisie, ce document ne remplace pas la facture émise.',
     teifHint: 'La facture telle que le fournisseur l’a déposée sur El Fatoora.',
     view: 'Voir la facture',
+    loadError: 'Impossible d’afficher la facture. Réessayez dans un instant.',
     print: 'Imprimer',
     downloadXml: 'Télécharger le XML',
     reduced:

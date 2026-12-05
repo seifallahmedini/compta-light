@@ -4350,3 +4350,9 @@ a.tag:hover {
   justify-self: end;
   margin-top: var(--space-2);
 }
+.source-note .link-button {
+  font-size: inherit;
+}
+.source-note-error {
+  color: var(--danger);
+}
