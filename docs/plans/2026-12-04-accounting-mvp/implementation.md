@@ -167,7 +167,7 @@ e2e             Playwright
 - Change: `partners(id, tenant_id, kind client|supplier|both, name, matricule_fiscal, address)`; matricule fiscal format validation + normalisation; unique per tenant; CRUD + search.
 - Tests: U-021-01..03, I-021-01..02
 
-### Step 22: Quick entry: Vente / Achat templates
+### Step 22: Quick entry: Vente / Achat templates ✅
 
 - Files: `packages/domain/src/templates.ts` (+ test), `modules/entries/templates.ts`, `apps/web/src/pages/Entries/QuickEntry.tsx`
 - Change: input = partner, date, ref, lines `{revenue|expense account, HT, tax code}`, optional timbre, optional RS code → domain builds a balanced draft: client/supplier TTC; revenue/expense per line; TVA lines per rate with `tax_code` + `tax_base`; stamp line; RS line. Rounding difference (≤ 0.005 per rate) goes to the ROUNDING account, otherwise the entry is rejected. Preview before saving.

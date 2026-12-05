@@ -125,6 +125,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/exercices'),
       },
       {
+        id: 'a-new-sale',
+        group: t.actions,
+        label: fr.quick.newSale,
+        icon: 'plus',
+        keywords: 'vente facture client saisie rapide',
+        run: go('/ecritures/facture?type=vente'),
+      },
+      {
+        id: 'a-new-purchase',
+        group: t.actions,
+        label: fr.quick.newPurchase,
+        icon: 'plus',
+        keywords: 'achat facture fournisseur saisie rapide',
+        run: go('/ecritures/facture?type=achat'),
+      },
+      {
         id: 'a-new-entry',
         group: t.actions,
         label: fr.entries.new,

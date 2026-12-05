@@ -52,6 +52,9 @@
 
 - **Step 21 (partners):** "Tiers" screen and `/partners` API. The matricule fiscal is optional (individuals), validated with the TEIF guide's rules, stored canonical (`1234567RAM000`, DB check) and shown printed (`1234567R/A/M/000`); unique per company. Search ignores accents and MF separators. A supplier can carry its usual RS code, used by quick entry. `entry_lines.partner_id` now references `partners`.
 
+- **Step 22 (quick entry):** "Saisir une facture" (`/ecritures/facture`). `buildQuickEntry` (domain) runs in the browser for the live preview and again on the server (`POST /entries/quick`), which saves a draft in VT or AC. TVA is computed once per rate on the rate's total base; purchases of class 2 accounts recover TVA on TVA_DEDUCTIBLE_FIXED_ASSETS. RS is computed on the TTC without the timbre and reduces what the partner is owed (purchase: RS_PAYABLE; sale: RS_RECEIVABLE). A printed TTC up to 5 millimes per taxed rate away is absorbed on ROUNDING, beyond that it is refused. Entry lines now carry `partnerId`, `taxCode` and `taxBase` (kept by the manual form and by reversals, ready for the TVA return). The same supplier invoice number cannot be entered twice. The new-partner dialog opens from the picker ("Créer « … »").
+- Fixed during QA: the partner dialog rendered inside the invoice form submitted it (nested forms); it now renders outside.
+
 ## Known issues or follow-ups
 
 - The company's own matricule fiscal at sign-up is still free text; tightening it to the same rules needs a migration of existing values.
@@ -65,4 +68,4 @@
 
 ## Test results
 
-Unit + integration + web: 189 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 207 passed. E2E: 5 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

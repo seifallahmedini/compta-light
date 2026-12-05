@@ -2431,3 +2431,198 @@ a.tag:hover {
 .partners-table .row-link {
   cursor: pointer;
 }
+
+/* ── Quick entry (step 22) ───────────────────────────────────────────
+   Invoice on the left as the user reads it; on the right, the totals
+   and the entry it becomes, updated on every keystroke. */
+.quick-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+.quick-main {
+  display: grid;
+  gap: var(--space-4);
+}
+.quick-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.quick-kind {
+  grid-column: 1 / -1;
+}
+.segmented-2 {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 20rem;
+}
+.field-like,
+.quick-head input:not([type='radio']) {
+  width: 100%;
+  min-height: 2.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 0 var(--space-3);
+  box-shadow: var(--shadow-sm);
+}
+.field-like:focus,
+.quick-head input:not([type='radio']):focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.quick-lines .col-account {
+  width: 30%;
+}
+.quick-lines th.amount,
+.quick-lines td.amount {
+  width: 9rem;
+}
+.quick-lines .col-tax {
+  width: 7.5rem;
+}
+.cell-select {
+  width: 100%;
+  min-height: 2.25rem;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-2);
+}
+.cell-select:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.cell-select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus);
+}
+.quick-options {
+  display: grid;
+  grid-template-columns: auto 1fr 12rem;
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4);
+}
+.quick-options .checkbox {
+  margin-top: 2rem;
+}
+.quick-side {
+  display: grid;
+  gap: var(--space-4);
+  position: sticky;
+  top: var(--space-4);
+}
+.side-title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.quick-totals,
+.quick-preview {
+  padding: var(--space-4);
+}
+.totals-list {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.totals-list dt {
+  color: var(--text-muted);
+}
+.totals-list dd {
+  margin: 0;
+  text-align: right;
+}
+.totals-list .strong {
+  color: var(--text);
+  font-weight: 700;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.totals-list dd.final {
+  text-decoration: underline double;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-xs);
+}
+.preview-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-faint);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+.preview-table td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.preview-table .amount {
+  text-align: right;
+  white-space: nowrap;
+  padding-left: var(--space-2);
+}
+.preview-table .preview-label {
+  margin-right: var(--space-1);
+}
+.preview-table .tag {
+  font-size: 0.68rem;
+}
+.preview-table tr[data-role='partner'] td {
+  font-weight: 600;
+}
+.preview-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+.small {
+  font-size: var(--fs-xs);
+}
+.combo-meta {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.combo-create {
+  color: var(--primary-text);
+  font-weight: 600;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 1100px) {
+  .quick-grid {
+    grid-template-columns: 1fr;
+  }
+  .quick-side {
+    position: static;
+  }
+}
+@media (max-width: 700px) {
+  .quick-head,
+  .quick-options {
+    grid-template-columns: 1fr;
+  }
+  .quick-options .checkbox {
+    margin-top: 0;
+  }
+}

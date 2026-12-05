@@ -10,6 +10,11 @@ export const EntryLineInputSchema = z.object({
   debit: MoneyString.nullable(),
   credit: MoneyString.nullable(),
   label: z.string().trim().max(200).nullish(),
+  /** The customer or supplier the line concerns (client/supplier and RS lines). */
+  partnerId: z.string().uuid().nullish(),
+  /** For the TVA return: the rate code and taxable base behind an amount or tax line. */
+  taxCode: z.string().max(20).nullish(),
+  taxBase: MoneyString.nullish(),
 });
 
 export const EntryInputSchema = z.object({
@@ -38,6 +43,10 @@ export const EntryLineSchema = z.object({
   debit: z.string().nullable(),
   credit: z.string().nullable(),
   label: z.string().nullable(),
+  partnerId: z.string().nullable(),
+  partnerName: z.string().nullable(),
+  taxCode: z.string().nullable(),
+  taxBase: z.string().nullable(),
 });
 
 export const EntrySummarySchema = z.object({

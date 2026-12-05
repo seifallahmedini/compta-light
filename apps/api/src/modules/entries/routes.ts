@@ -14,7 +14,7 @@ import {
   validateEntry,
   type EntryInput,
 } from '@compta/domain';
-import { accounts } from '../../db/schema/index.js';
+import { accounts, partners } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
@@ -39,7 +39,7 @@ const ListQuery = z.object({
 });
 
 /** Structural checks for a draft: real date, an existing journal, no line on both sides or negative. */
-async function checkDraft(tx: Tx, input: EntryInput) {
+export async function checkDraft(tx: Tx, input: EntryInput) {
   if (!isValidIsoDate(input.date)) throw new AppError(400, 'INVALID_DATE', 'Date invalide');
   if (!(await entriesRepo(tx).findJournal(input.journalId))) throw notFound('Journal');
   input.lines.forEach((l, i) => {
@@ -56,6 +56,17 @@ async function checkDraft(tx: Tx, input: EntryInput) {
       throw new AppError(400, 'LINE_AMOUNT', `Ligne ${i + 1} : saisissez un montant`);
     }
   });
+  // The foreign key alone would accept another company's partner: check it under RLS.
+  const partnerIds = [
+    ...new Set(input.lines.map((l) => l.partnerId).filter((p): p is string => Boolean(p))),
+  ];
+  if (partnerIds.length) {
+    const found = await tx
+      .select({ id: partners.id })
+      .from(partners)
+      .where(inArray(partners.id, partnerIds));
+    if (found.length !== partnerIds.length) throw notFound('Tiers');
+  }
   const period = await periodOf(tx, input.date);
   if (period?.status === 'locked') {
     throw conflict(
@@ -234,6 +245,9 @@ export async function entriesRoutes(fastify: FastifyInstance): Promise<void> {
             debit: l.debit,
             credit: l.credit,
             label: l.label,
+            partnerId: l.partnerId,
+            taxCode: l.taxCode,
+            taxBase: l.taxBase,
           })),
         );
         let id: string;

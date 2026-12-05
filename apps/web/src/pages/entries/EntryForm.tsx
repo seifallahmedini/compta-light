@@ -35,6 +35,10 @@ interface LineState {
   debit: string | null;
   credit: string | null;
   label: string;
+  /** Kept untouched from a quick entry or import: partner and TVA data of the line. */
+  partnerId?: string | null;
+  taxCode?: string | null;
+  taxBase?: string | null;
 }
 
 let nextKey = 1;
@@ -77,6 +81,9 @@ export function EntryForm({ entry }: { entry?: Entry }) {
           debit: l.debit,
           credit: l.credit,
           label: l.label ?? '',
+          partnerId: l.partnerId,
+          taxCode: l.taxCode,
+          taxBase: l.taxBase,
         }))
       : [emptyLine(), emptyLine()],
   );
@@ -106,6 +113,9 @@ export function EntryForm({ entry }: { entry?: Entry }) {
       debit: l.debit,
       credit: l.credit,
       label: l.label.trim() || null,
+      partnerId: l.partnerId ?? null,
+      taxCode: l.taxCode ?? null,
+      taxBase: l.taxBase ?? null,
     })),
   });
 

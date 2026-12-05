@@ -156,3 +156,49 @@ test('report PDFs', async ({ page, tenant: _t }) => {
     'journal-VT',
   );
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`quick entry and partners (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1360, height: 900 });
+    await page.request.post('/api/fiscal-years', { data: { year: new Date().getFullYear() } });
+    for (const p of [
+      {
+        kind: 'supplier',
+        name: 'Cabinet Ben Ali, expert-comptable',
+        matriculeFiscal: '1234567RAM000',
+        rsCode: 'RS_HON_3',
+        address: 'Rue du Lac Léman, Tunis',
+      },
+      {
+        kind: 'client',
+        name: 'Société Dar El Kitab',
+        matriculeFiscal: '7654321CAM000',
+        address: 'Sfax',
+      },
+      { kind: 'both', name: 'Atelier Ben Salah', matriculeFiscal: null },
+      { kind: 'supplier', name: 'STEG', matriculeFiscal: '0000123BAP000', rsCode: null },
+    ]) {
+      await page.request.post('/api/partners', { data: p });
+    }
+    await page.goto('/tiers');
+    await page.getByText('4 tiers').waitFor();
+    await page.screenshot({ path: `${dir}/partners-${scheme}.png` });
+
+    await page.goto('/ecritures/facture?type=achat');
+    await page.getByLabel('N° de facture').fill('NH-2026-031');
+    await page.getByRole('combobox', { name: 'Fournisseur' }).fill('ben ali');
+    await page.getByRole('combobox', { name: 'Fournisseur' }).press('Enter');
+    await page
+      .getByRole('textbox', { name: 'Désignation, Ligne 1' })
+      .fill('Honoraires tenue comptable');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 1' }).fill('1 500');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 1' }).press('Tab');
+    await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
+    await page.getByRole('textbox', { name: 'Désignation, Ligne 2' }).fill('Débours');
+    await page.getByRole('textbox', { name: 'Montant HT, Ligne 2' }).fill('35');
+    await page.getByRole('combobox', { name: 'TVA, Ligne 2' }).selectOption('TVA0');
+    await page.getByText('Net à payer').waitFor();
+    await page.screenshot({ path: `${dir}/quick-purchase-${scheme}.png`, fullPage: true });
+  });
+}

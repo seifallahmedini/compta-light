@@ -11,3 +11,4 @@ export * from './csv.js';
 export * from './tax.js';
 export * from './matriculeFiscal.js';
 export * from './schemas/partners.js';
+export * from './templates.js';

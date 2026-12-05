@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 
 import { alias } from 'drizzle-orm/pg-core';
 import { Money, type Entry, type EntryInput, type EntrySummary } from '@compta/domain';
 import type { Tx } from '../../db/withTenant.js';
-import { accounts, entryLines, journalEntries, journals } from '../../db/schema/index.js';
+import { accounts, entryLines, journalEntries, journals, partners } from '../../db/schema/index.js';
 
 const reversal = alias(journalEntries, 'reversal');
 const original = alias(journalEntries, 'original');
@@ -128,9 +128,14 @@ export function entriesRepo(tx: Tx) {
           debit: entryLines.debit,
           credit: entryLines.credit,
           label: entryLines.label,
+          partnerId: entryLines.partnerId,
+          partnerName: partners.name,
+          taxCode: entryLines.taxCode,
+          taxBase: entryLines.taxBase,
         })
         .from(entryLines)
         .innerJoin(accounts, eq(accounts.id, entryLines.accountId))
+        .leftJoin(partners, eq(partners.id, entryLines.partnerId))
         .where(eq(entryLines.entryId, id))
         .orderBy(asc(entryLines.position));
       return {
@@ -138,7 +143,12 @@ export function entriesRepo(tx: Tx) {
         postedAt: extra?.postedAt ? extra.postedAt.toISOString() : null,
         reversesNumber: extra?.reversesNumber ?? null,
         reversedByNumber: extra?.reversedByNumber ?? null,
-        lines: lines.map((l) => ({ ...l, debit: side(l.debit), credit: side(l.credit) })),
+        lines: lines.map((l) => ({
+          ...l,
+          debit: side(l.debit),
+          credit: side(l.credit),
+          taxBase: l.taxBase === null ? null : Money.fromString(l.taxBase).toString(),
+        })),
       };
     },
 
@@ -146,7 +156,7 @@ export function entriesRepo(tx: Tx) {
       tenantId: string,
       userId: string,
       input: EntryInput,
-      extra: { reversesEntryId?: string } = {},
+      extra: { reversesEntryId?: string; sourceType?: string; sourceRef?: string } = {},
     ) {
       const [entry] = await tx
         .insert(journalEntries)
@@ -157,6 +167,8 @@ export function entriesRepo(tx: Tx) {
           label: input.label,
           createdBy: userId,
           reversesEntryId: extra.reversesEntryId ?? null,
+          sourceType: extra.sourceType ?? null,
+          sourceRef: extra.sourceRef ?? null,
         })
         .returning({ id: journalEntries.id });
       await this.insertLines(tenantId, entry!.id, input.lines);
@@ -183,6 +195,9 @@ export function entriesRepo(tx: Tx) {
           debit: l.debit ?? '0',
           credit: l.credit ?? '0',
           label: l.label ?? null,
+          partnerId: l.partnerId ?? null,
+          taxCode: l.taxCode ?? null,
+          taxBase: l.taxBase ?? null,
         })),
       );
     },

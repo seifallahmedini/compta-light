@@ -9,6 +9,7 @@ import { JournalPage } from './pages/reports/JournalPage';
 import { TrialBalancePage } from './pages/reports/TrialBalancePage';
 import { EntriesList } from './pages/entries/EntriesList';
 import { EntryPage, NewEntryPage } from './pages/entries/EntryPage';
+import { QuickEntryPage } from './pages/entries/QuickEntryPage';
 import { FiscalYears } from './pages/fiscal/FiscalYears';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
@@ -28,6 +29,7 @@ export function AppRoutes() {
         <Route index element={<Dashboard />} />
         <Route path="ecritures" element={<EntriesList />} />
         <Route path="ecritures/nouvelle" element={<NewEntryPage />} />
+        <Route path="ecritures/facture" element={<QuickEntryPage />} />
         <Route path="ecritures/:id" element={<EntryPage />} />
         <Route path="etats/balance" element={<TrialBalancePage />} />
         <Route path="etats/grand-livre" element={<GeneralLedgerPage />} />

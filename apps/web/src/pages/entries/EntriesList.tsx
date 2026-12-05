@@ -29,10 +29,16 @@ export function EntriesList() {
   const filtered = Boolean(params.q || params.journalId || params.status);
 
   const newButton = (
-    <Link to="/ecritures/nouvelle" className="button-primary">
-      <Icon name="plus" size={18} />
-      {t.new}
-    </Link>
+    <div className="head-actions">
+      <Link to="/ecritures/nouvelle" className="button-secondary button-icon">
+        <Icon name="plus" size={16} />
+        {t.new}
+      </Link>
+      <Link to="/ecritures/facture" className="button-primary">
+        <Icon name="plus" size={18} />
+        {t.quick}
+      </Link>
+    </div>
   );
 
   return (
