@@ -163,7 +163,12 @@ const line = (
 
 export class MatchingError extends Error {
   constructor(
-    readonly code: 'MISSING_SYSTEM_ACCOUNT' | 'WRONG_SIDE' | 'AMOUNT_MISMATCH' | 'NOTHING_SELECTED',
+    readonly code:
+      | 'MISSING_SYSTEM_ACCOUNT'
+      | 'WRONG_SIDE'
+      | 'AMOUNT_MISMATCH'
+      | 'NOTHING_SELECTED'
+      | 'EXCHANGE_TOO_LARGE',
     message: string,
   ) {
     super(message);
