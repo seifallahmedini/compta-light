@@ -1,5 +1,8 @@
 /** French UI strings. Accounting terms follow docs/design.md (Voice). */
 export const fr = {
+  firm: {
+    portfolio: 'Portefeuille',
+  },
   app: { name: 'Compta-light' },
   theme: { label: 'Thème', system: 'Auto', light: 'Clair', dark: 'Sombre' },
   auth: {

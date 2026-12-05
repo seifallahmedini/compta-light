@@ -18,7 +18,15 @@ import { recordAudit } from '../../audit.js';
 import type { Db } from '../../db/client.js';
 import { invitations, memberships, tenants, users } from '../../db/schema/index.js';
 import { AppError, conflict, notFound } from '../../errors.js';
-import { auth, hashToken, requireAuth, requireRole, startSession } from '../auth/session.js';
+import {
+  auth,
+  hashToken,
+  requireAuth,
+  requireRole,
+  requireUser,
+  startSession,
+  user,
+} from '../auth/session.js';
 import { authRepo } from '../auth/repo.js';
 import { loginAttempts } from '../auth/routes.js';
 
@@ -337,7 +345,7 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
         return user!;
       });
 
-      if (request.auth) await repo.deleteSession(request.auth.sessionId);
+      if (request.session) await repo.deleteSession(request.session.sessionId);
       await startSession(app, reply, joined.id, inv.tenantId);
       return { userId: joined.id, tenantId: inv.tenantId };
     },
@@ -346,9 +354,9 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
   /** Switches the session to another company the user belongs to. */
   app.post(
     '/auth/switch',
-    { preHandler: requireAuth, schema: { body: SwitchTenantSchema } },
+    { preHandler: requireUser, schema: { body: SwitchTenantSchema } },
     async (request, reply) => {
-      const { userId, sessionId } = auth(request);
+      const { userId, sessionId } = user(request);
       const target = (await repo.listMemberships(userId)).find(
         (m) => m.tenantId === request.body.tenantId,
       );

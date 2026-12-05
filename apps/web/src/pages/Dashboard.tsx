@@ -56,7 +56,7 @@ export function Dashboard() {
   const doneCount = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
   const firstName = me?.user.fullName?.split(' ')[0];
-  const name = company.data?.name ?? me?.tenant.name;
+  const name = company.data?.name ?? me?.tenant?.name;
 
   const setupDone = doneCount === steps.length;
   const stepList = (
@@ -165,12 +165,12 @@ export function Dashboard() {
               <div>
                 <dt>{t.companyMf}</dt>
                 <dd className="num">
-                  {company.data?.matriculeFiscal ?? me?.tenant.matriculeFiscal}
+                  {company.data?.matriculeFiscal ?? me?.tenant?.matriculeFiscal}
                 </dd>
               </div>
               <div>
                 <dt>{t.companyRole}</dt>
-                <dd>{me ? t.roles[me.role] : null}</dd>
+                <dd>{me?.role ? t.roles[me.role] : null}</dd>
               </div>
             </dl>
           </section>

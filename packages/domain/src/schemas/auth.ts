@@ -31,8 +31,9 @@ export type MemberRole = z.infer<typeof MemberRoleSchema>;
 
 export const MeSchema = z.object({
   user: z.object({ id: z.string(), email: z.string(), fullName: z.string().nullable() }),
-  tenant: z.object({ id: z.string(), name: z.string(), matriculeFiscal: z.string() }),
-  role: MemberRoleSchema,
+  /** Null for a firm member signed in to the firm only (no client file open). */
+  tenant: z.object({ id: z.string(), name: z.string(), matriculeFiscal: z.string() }).nullable(),
+  role: MemberRoleSchema.nullable(),
   memberships: z.array(
     z.object({ tenantId: z.string(), tenantName: z.string(), role: MemberRoleSchema }),
   ),

@@ -89,3 +89,69 @@ describe('firms: create and read', () => {
     expect((await as(u, 'GET', '/auth/me')).json().firm).toBeNull();
   });
 });
+
+describe('firm-only sessions', () => {
+  /** A firm admin whose only company link is removed, so they have a firm but no company. */
+  async function firmMemberWithoutCompany() {
+    const u = await signup(app);
+    await as(u, 'POST', '/firms', { name: 'Cabinet Sans Société' });
+    await t.pool.query('delete from memberships where user_id = $1', [u.userId]);
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: u.email, password: u.password },
+      remoteAddress: '10.9.9.9',
+    });
+    return { ...u, res, cookie: `sid=${res.cookies.find((c) => c.name === 'sid')?.value}` };
+  }
+
+  it('I-425 a firm member without a company signs in to the firm', async () => {
+    const u = await firmMemberWithoutCompany();
+    expect(u.res.statusCode, u.res.body).toBe(200);
+    expect(u.res.json().tenantId).toBeNull();
+    const me = (await as(u, 'GET', '/auth/me')).json();
+    expect(me).toMatchObject({ tenant: null, role: null, memberships: [] });
+    expect(me.firm.name).toBe('Cabinet Sans Société');
+  });
+
+  it('I-426 company routes ask to open a client file', async () => {
+    const u = await firmMemberWithoutCompany();
+    for (const url of ['/entries', '/dashboard', '/company']) {
+      const res = await as(u, 'GET', url);
+      expect(res.statusCode, url).toBe(409);
+      expect(res.json().code).toBe('NO_COMPANY');
+    }
+    expect((await as(u, 'GET', '/firm')).statusCode).toBe(200);
+  });
+
+  it('I-427 switching to a company with a membership opens it', async () => {
+    const u = await firmMemberWithoutCompany();
+    const other = await signup(app);
+    await t.pool.query(
+      `insert into memberships (tenant_id, user_id, role) values ($1, $2, 'accountant')`,
+      [other.tenantId, u.userId],
+    );
+    const res = await as(u, 'POST', '/auth/switch', { tenantId: other.tenantId });
+    expect(res.statusCode, res.body).toBe(200);
+    const cookie = `sid=${res.cookies.find((c) => c.name === 'sid')!.value}`;
+    const company = await app.inject({ method: 'GET', url: '/company', headers: { cookie } });
+    expect(company.statusCode).toBe(200);
+  });
+
+  it('I-428 no firm and no company: refused; leaving the firm ends a firm-only session', async () => {
+    const lone = await signup(app);
+    await t.pool.query('delete from memberships where user_id = $1', [lone.userId]);
+    const login = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: lone.email, password: lone.password },
+      remoteAddress: '10.9.9.8',
+    });
+    expect(login.statusCode).toBe(403);
+    expect(login.json().code).toBe('NO_MEMBERSHIP');
+
+    const u = await firmMemberWithoutCompany();
+    await t.pool.query('delete from firm_members where user_id = $1', [u.userId]);
+    expect((await as(u, 'GET', '/auth/me')).statusCode).toBe(401);
+  });
+});

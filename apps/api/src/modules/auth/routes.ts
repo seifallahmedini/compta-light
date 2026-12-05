@@ -6,7 +6,7 @@ import { AppError, conflict } from '../../errors.js';
 import { attemptLimiter } from './attempts.js';
 import { firmsRepo } from '../firms/repo.js';
 import { authRepo } from './repo.js';
-import { auth, requireAuth, SESSION_COOKIE, startSession } from './session.js';
+import { requireUser, SESSION_COOKIE, startSession, user as sessionUser } from './session.js';
 
 // Used to spend the same time on unknown emails as on wrong passwords.
 const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
@@ -79,29 +79,38 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
       }
       loginAttempts.clear(email, request.ip);
       const [first] = await repo.listMemberships(user.id);
-      if (!first) throw new AppError(403, 'NO_MEMBERSHIP', 'Aucune société associée à ce compte');
+      if (!first) {
+        // A firm member without any client file yet signs in to the firm only.
+        if (await firmsRepo(app.db).membershipOf(user.id)) {
+          await startSession(app, reply, user.id, null);
+          return { userId: user.id, tenantId: null };
+        }
+        throw new AppError(403, 'NO_MEMBERSHIP', 'Aucune société associée à ce compte');
+      }
       await startSession(app, reply, user.id, first.tenantId);
       return { userId: user.id, tenantId: first.tenantId };
     },
   );
 
   app.post('/auth/logout', async (request, reply) => {
-    if (request.auth) await repo.deleteSession(request.auth.sessionId);
+    if (request.session) await repo.deleteSession(request.session.sessionId);
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return reply.status(204).send();
   });
 
   app.get(
     '/auth/me',
-    { preHandler: requireAuth, schema: { response: { 200: MeSchema } } },
+    { preHandler: requireUser, schema: { response: { 200: MeSchema } } },
     async (request) => {
-      const { userId, tenantId, role } = auth(request);
-      const { user, tenant } = await repo.findMe(userId, tenantId);
+      const { userId, tenantId } = sessionUser(request);
+      const { user: me, tenant } = await repo.findMe(userId, tenantId);
       const memberships = await repo.listMemberships(userId);
       return {
-        user: { id: user!.id, email: user!.email, fullName: user!.fullName },
-        tenant: { id: tenant!.id, name: tenant!.name, matriculeFiscal: tenant!.matriculeFiscal },
-        role,
+        user: { id: me!.id, email: me!.email, fullName: me!.fullName },
+        tenant: tenant
+          ? { id: tenant.id, name: tenant.name, matriculeFiscal: tenant.matriculeFiscal }
+          : null,
+        role: request.auth?.role ?? null,
         memberships,
         firm: await firmsRepo(app.db).membershipOf(userId),
       };

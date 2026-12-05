@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { RequireAuth } from './auth/RequireAuth';
+import { RequireCompany } from './auth/RequireCompany';
+import { PortfolioPage } from './pages/firm/PortfolioPage';
 import { Shell } from './layout/Shell';
 import { ChartOfAccounts } from './pages/chart/ChartOfAccounts';
 import { Dashboard } from './pages/Dashboard';
@@ -34,23 +36,26 @@ export function AppRoutes() {
           </RequireAuth>
         }
       >
-        <Route index element={<Dashboard />} />
-        <Route path="ecritures" element={<EntriesList />} />
-        <Route path="ecritures/nouvelle" element={<NewEntryPage />} />
-        <Route path="ecritures/facture" element={<QuickEntryPage />} />
-        <Route path="ecritures/import" element={<ImportInvoicesPage />} />
-        <Route path="ecritures/:id" element={<EntryPage />} />
-        <Route path="declaration" element={<DeclarationPage />} />
-        <Route path="etats/balance" element={<TrialBalancePage />} />
-        <Route path="etats/grand-livre" element={<GeneralLedgerPage />} />
-        <Route path="etats/journaux" element={<JournalPage />} />
-        <Route path="tiers" element={<PartnersPage />} />
-        <Route path="banque" element={<BankPage />} />
-        <Route path="plan-comptable" element={<ChartOfAccounts />} />
-        <Route path="exercices" element={<FiscalYears />} />
-        <Route path="membres" element={<MembersPage />} />
-        <Route path="historique" element={<HistoryPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="cabinet" element={<PortfolioPage />} />
+        <Route element={<RequireCompany />}>
+          <Route index element={<Dashboard />} />
+          <Route path="ecritures" element={<EntriesList />} />
+          <Route path="ecritures/nouvelle" element={<NewEntryPage />} />
+          <Route path="ecritures/facture" element={<QuickEntryPage />} />
+          <Route path="ecritures/import" element={<ImportInvoicesPage />} />
+          <Route path="ecritures/:id" element={<EntryPage />} />
+          <Route path="declaration" element={<DeclarationPage />} />
+          <Route path="etats/balance" element={<TrialBalancePage />} />
+          <Route path="etats/grand-livre" element={<GeneralLedgerPage />} />
+          <Route path="etats/journaux" element={<JournalPage />} />
+          <Route path="tiers" element={<PartnersPage />} />
+          <Route path="banque" element={<BankPage />} />
+          <Route path="plan-comptable" element={<ChartOfAccounts />} />
+          <Route path="exercices" element={<FiscalYears />} />
+          <Route path="membres" element={<MembersPage />} />
+          <Route path="historique" element={<HistoryPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   );

@@ -67,14 +67,14 @@ export function UserMenu({
           <div className="user-panel-head">
             <p className="user-panel-name">{me.user.fullName ?? me.user.email}</p>
             <p className="user-panel-meta">{me.user.email}</p>
-            <p className="user-panel-meta">{fr.dashboard.roles[me.role]}</p>
+            {me.role && <p className="user-panel-meta">{fr.dashboard.roles[me.role]}</p>}
           </div>
-          {me.memberships.length > 1 && (
+          {(me.memberships.length > 1 || (!me.tenant && me.memberships.length > 0)) && (
             <div className="user-panel-section">
               <p className="user-panel-label">{fr.nav.switchCompany}</p>
               <ul className="company-switch" role="list">
                 {me.memberships.map((m) => {
-                  const current = m.tenantId === me.tenant.id;
+                  const current = m.tenantId === me.tenant?.id;
                   return (
                     <li key={m.tenantId}>
                       <button

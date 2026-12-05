@@ -49,6 +49,23 @@ Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which
 - Verify: integration tests.
 - Tests: I-421 … I-424
 
+## Step 3b: Firm-only sessions (D10, added during the build) ✅
+
+- Files:
+  - `apps/api/src/db/schema/core.ts`, `drizzle/0029_*.sql` (nullable `sessions.tenant_id`)
+  - `modules/auth/session.ts`, `repo.ts`, `routes.ts`
+  - `modules/members/routes.ts` (switch)
+  - `modules/firms/routes.ts`
+  - `packages/domain/src/schemas/auth.ts` (`MeSchema.tenant` and `role` nullable)
+  - web: `App`/auth guard and the places that read `me.tenant`
+- Change:
+  - `request.session` (user, session, optional company) next to `request.auth` (company sessions only).
+  - `requireAuth` answers `409 NO_COMPANY` for firm-only sessions; `requireUser` for firm and account routes.
+  - Login starts a firm-only session for a firm member without a company.
+  - The web redirects to `/cabinet` when `me.tenant` is null (a placeholder page until step 8).
+- Verify: integration and web tests.
+- Tests: I-425 … I-428, W-477
+
 ## Step 4: Collaborator invitations
 
 - Files:

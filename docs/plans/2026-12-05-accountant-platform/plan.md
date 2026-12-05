@@ -102,6 +102,11 @@ The technical approach is the one the brief chose:
 
 - **D9. Words.** "Cabinet", "Portefeuille", "Dossier client", "Collaborateur", "Ouvrir le dossier", "Retirer du portefeuille", "Soldes d'ouverture". Statuses read as sentences ("Novembre à déclarer", "Bloqué : 2 brouillons").
 
+- **D10. Firm-only sessions** (added during the build, chosen by the user on 2026-12-05). A firm member can be signed in without a company: `sessions.tenant_id` becomes nullable.
+  - Such a session only reaches the firm pages (portfolio, team, new client) and `/auth/me`, `/auth/switch` and `/auth/logout`. Every company route answers `409 NO_COMPANY` ("Ouvrez un dossier client"). RLS is untouched, because `tenantTx` still needs a company.
+  - A firm-only session is valid only while the user belongs to a firm.
+  - Signing in starts one when the user has no company but has a firm. Accepting a firm invitation does the same. The web sends such a user to `/cabinet`.
+
 ## Risks and mitigations
 
 - **A collaborator sees a client they're not assigned to.** Mitigation: access is only a membership (RLS unchanged). Portfolio queries are filtered by the firm link and by assignment. Cross-tenant tests cover an unassigned collaborator, a removed collaborator, an ended link and another firm's admin.

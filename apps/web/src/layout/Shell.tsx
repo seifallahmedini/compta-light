@@ -97,34 +97,50 @@ export function Shell() {
           </button>
         </div>
         <div id="sidebar-body" className="sidebar-body">
-          <div className="company">
-            <span className="company-icon" aria-hidden="true">
-              <Icon name="building" size={18} />
-            </span>
-            <span className="company-text">
-              <span className="company-name">{me?.tenant.name}</span>
-              <span className="company-mf num">
-                {fr.nav.matricule} {me?.tenant.matriculeFiscal}
+          {me?.tenant ? (
+            <div className="company">
+              <span className="company-icon" aria-hidden="true">
+                <Icon name="building" size={18} />
               </span>
-            </span>
-          </div>
-          <nav aria-label={fr.nav.label}>
-            {NAV.map((group) => (
-              <div key={group.label} className="nav-group">
-                <p className="nav-group-label">{group.label}</p>
-                <ul>
-                  {group.items.map((item) => (
-                    <li key={item.to}>
-                      <NavLink to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>
-                        <Icon name={item.icon} size={18} />
-                        {item.label}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
+              <span className="company-text">
+                <span className="company-name">{me.tenant.name}</span>
+                <span className="company-mf num">
+                  {fr.nav.matricule} {me.tenant.matriculeFiscal}
+                </span>
+              </span>
+            </div>
+          ) : (
+            me?.firm && (
+              <div className="company">
+                <span className="company-icon" aria-hidden="true">
+                  <Icon name="users" size={18} />
+                </span>
+                <span className="company-text">
+                  <span className="company-name">{me.firm.name}</span>
+                  <span className="company-mf">{fr.firm.portfolio}</span>
+                </span>
               </div>
-            ))}
-          </nav>
+            )
+          )}
+          {me?.tenant && (
+            <nav aria-label={fr.nav.label}>
+              {NAV.map((group) => (
+                <div key={group.label} className="nav-group">
+                  <p className="nav-group-label">{group.label}</p>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item.to}>
+                        <NavLink to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>
+                          <Icon name={item.icon} size={18} />
+                          {item.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          )}
         </div>
       </aside>
       <div className="workspace">

@@ -18,5 +18,6 @@ Status values: Not started, In progress, Done, Blocked, Redo.
 
 - 2026-12-05: Brainstorm gate - Option A (firm portfolio) with a small slice of E (opening balances form for a new client file), as recommended. B then C as later ship flows.
 - 2026-12-05: Plan gate - plan approved as written (defaults for the four open questions kept).
+- 2026-12-05: Build - gap found (a collaborator with no client could not sign in); user chose firm-only sessions (D10, new step 3b).
 
 ## Blockers
