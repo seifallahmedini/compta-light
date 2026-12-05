@@ -4021,8 +4021,12 @@ a.tag:hover {
   padding: 40px 44px 36px;
   font-size: 13px;
   line-height: 1.5;
+  width: 100%;
   max-width: 794px; /* A4 at 96 dpi */
   margin-inline: auto;
+  container: invoice / inline-size;
+  display: grid;
+  align-content: start;
 }
 :root[data-theme='dark'] .invoice-paper {
   border-color: transparent;
@@ -4171,6 +4175,11 @@ a.tag:hover {
 .invoice-paper__totals th {
   color: var(--ink-soft);
 }
+.invoice-paper__row-detail {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 0.9em;
+}
 .invoice-paper__total th,
 .invoice-paper__total td {
   padding-top: 8px;
@@ -4226,16 +4235,31 @@ a.tag:hover {
   margin: 0;
   padding-left: 18px;
 }
-@media (max-width: 640px) {
-  .invoice-paper {
-    padding: 24px 18px;
+/* Narrow sheets (side column, phones): one column, the tag above the title. */
+@container invoice (max-width: 560px) {
+  .invoice-paper__tag {
+    position: static;
+    justify-self: start;
+    width: fit-content;
+    margin-bottom: 12px;
+  }
+  .invoice-paper__head {
+    flex-wrap: wrap;
+    align-items: flex-start;
   }
   .invoice-paper__parties,
   .invoice-paper__bottom {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
   .invoice-paper__totals {
     grid-column: 1;
+    grid-row: 1;
+  }
+}
+@media (max-width: 640px) {
+  .invoice-paper {
+    padding: 24px 18px;
   }
 }
 /* Printing: the page sets html.printing-invoice, and only the sheet is printed. */
@@ -4259,4 +4283,44 @@ a.tag:hover {
   html.printing-invoice .invoice-paper__tag {
     border-style: solid;
   }
+}
+
+/* Quick entry: invoice or entry in the side column (invoice-preview step 6). */
+.quick-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.quick-preview-head .side-title {
+  margin: 0;
+}
+.segmented-sm {
+  min-width: 11rem;
+}
+.segmented-sm .segment span {
+  min-height: 1.75rem;
+}
+.quick-invoice {
+  display: grid;
+  gap: var(--space-3);
+  /* The sheet bleeds to the card's edges so it reads as paper laid on it. */
+  margin-inline: calc(var(--space-2) * -1);
+}
+.quick-invoice .invoice-paper {
+  max-height: 34rem;
+  overflow: auto;
+}
+.quick-invoice-expand {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.modal-invoice {
+  max-width: 54rem;
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow: auto;
+  background: var(--surface-2);
 }

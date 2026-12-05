@@ -50,7 +50,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: web tests (roles, text, no HTML injection).
 - Tests: W-141 … W-145
 
-## Step 6: Quick entry shows the invoice while typing
+## Step 6: Quick entry shows the invoice while typing ✅
 
 - Files: `apps/web/src/pages/entries/QuickEntryPage.tsx`, test `quick.test.tsx`, CSS, fr.ts
 - Change: "Facture | Écriture" switch (radio group) on the side column; "Facture" renders

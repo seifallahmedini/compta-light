@@ -133,7 +133,11 @@ export function InvoiceDocument({ view, compact = false }: Props) {
             <Row label={t.totalTtc} value={view.totalTtc} strong />
             {view.withholding && (
               <>
-                <Row label={view.withholding.label} value={`-${view.withholding.amount}`} />
+                <Row
+                  label={t.withholding}
+                  detail={view.withholding.label}
+                  value={`-${view.withholding.amount}`}
+                />
                 <Row label={t.net} value={view.net} strong />
               </>
             )}
@@ -199,15 +203,27 @@ function Party({ heading, party }: { heading: string; party: InvoiceParty }) {
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function Row({
+  label,
+  detail,
+  value,
+  strong,
+}: {
+  label: string;
+  detail?: string;
+  value: string;
+  strong?: boolean;
+}) {
   const Cell = strong ? 'strong' : 'span';
+  const negative = value.startsWith('-');
   return (
     <tr className={strong ? 'invoice-paper__total' : undefined}>
       <th scope="row" dir="auto">
         <Cell>{label}</Cell>
+        {detail && <span className="invoice-paper__row-detail">{detail}</span>}
       </th>
       <td className="num">
-        <Cell>{formatAmount(value)}</Cell>
+        <Cell>{negative ? `− ${formatAmount(value.slice(1))}` : formatAmount(value)}</Cell>
       </td>
     </tr>
   );

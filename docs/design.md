@@ -101,3 +101,5 @@ Contrast (checked): all text tokens pass AA on their backgrounds in both themes 
 - **Missing mentions** (art. 18-II) are listed in an amber box under the sheet's content, phrased as what is missing ("Le numéro de la facture").
 - **El Fatoora marks:** CEV QR code (only a checked PNG), TTN reference, "Signée électroniquement".
 - **Printing:** set `html.printing-invoice` before `window.print()`; only the sheet prints.
+- **Narrow sheets:** the sheet is a size container (`container: invoice`); under 560px the parties and the totals stack, the totals come before the TVA summary, and the "Aperçu de contrôle" tag moves above the title.
+- **Quick entry side column:** "Aperçu" with a small "Facture | Écriture" segmented switch (remembered per browser, entry by default); the compact sheet scrolls inside the card, "Agrandir la facture" opens it full size in a wide modal on `--surface-2`.

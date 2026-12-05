@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
+  invoiceViewFromQuick,
   buildQuickEntry,
   QuickEntryError,
   STAMP_DUTY,
@@ -15,6 +16,8 @@ import {
 import { api, ApiError } from '../../api/client';
 import { AccountPicker } from '../../components/AccountPicker';
 import { Icon } from '../../components/Icon';
+import { InvoiceDocument } from '../../components/invoice/InvoiceDocument';
+import { Modal } from '../../components/Modal';
 import { MoneyInput } from '../../components/MoneyInput';
 import { PartnerPicker } from '../../components/PartnerPicker';
 import { useToast } from '../../components/toast/Toasts';
@@ -42,6 +45,17 @@ let nextKey = 1;
 
 const fetchRates = () => api<TaxRate[]>('/tax-rates');
 
+type SideView = 'invoice' | 'entry';
+const SIDE_VIEW_KEY = 'compta-quick-side-view';
+/** The last view chosen in this browser; the generated entry by default. */
+function storedSideView(): SideView {
+  try {
+    return localStorage.getItem(SIDE_VIEW_KEY) === 'invoice' ? 'invoice' : 'entry';
+  } catch {
+    return 'entry';
+  }
+}
+
 /** Sale or purchase invoice → balanced entry, previewed live with the same domain code as the server. */
 export function QuickEntryPage() {
   const t = fr.quick;
@@ -60,9 +74,23 @@ export function QuickEntryPage() {
   const [rsCode, setRsCode] = useState('');
   const [printedTtc, setPrintedTtc] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [sideView, setSideView] = useState<SideView>(storedSideView);
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const chooseSideView = (v: SideView) => {
+    setSideView(v);
+    try {
+      localStorage.setItem(SIDE_VIEW_KEY, v);
+    } catch {
+      // Private mode: the choice simply isn't remembered.
+    }
+  };
 
   const accounts = useQuery({ queryKey: accountsQueryKey, queryFn: fetchAccounts });
   const system = useQuery({ queryKey: systemAccountsQueryKey, queryFn: fetchSystemAccounts });
+  const company = useQuery({
+    queryKey: ['company'],
+    queryFn: () => api<{ name: string; matriculeFiscal: string }>('/company'),
+  });
   const rates = useQuery({ queryKey: ['tax-rates'], queryFn: fetchRates, staleTime: Infinity });
   const partners = useQuery({
     queryKey: [...partnersQueryKey, { kind: kind === 'sale' ? 'client' : 'supplier' }],
@@ -142,6 +170,20 @@ export function QuickEntryPage() {
     }
   }
   const accountOf = (id: string) => accounts.data?.find((a) => a.id === id);
+  const invoice =
+    built && company.data
+      ? invoiceViewFromQuick(input(), built, rates.data!, {
+          company: company.data,
+          partner: partner
+            ? {
+                name: partner.name,
+                matriculeFiscal: partner.matriculeFiscal,
+                address: partner.address,
+              }
+            : null,
+          accountLabel: (id) => accountOf(id)?.label ?? null,
+        })
+      : null;
 
   const save = useMutation({
     mutationFn: async (thenPost: boolean) => {
@@ -430,14 +472,47 @@ export function QuickEntryPage() {
             </section>
 
             <section className="card quick-preview">
-              <h2 className="side-title">{t.preview}</h2>
+              <div className="quick-preview-head">
+                <h2 className="side-title">{t.sidePreview}</h2>
+                <div
+                  className="segmented segmented-2 segmented-sm"
+                  role="radiogroup"
+                  aria-label={t.sideViewLabel}
+                >
+                  {(['invoice', 'entry'] as const).map((v) => (
+                    <label key={v} className="segment">
+                      <input
+                        type="radio"
+                        name={`${ids}-side`}
+                        checked={sideView === v}
+                        onChange={() => chooseSideView(v)}
+                      />
+                      <span>{v === 'invoice' ? t.sideInvoice : t.sideEntry}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
               {previewError ? (
                 <p className="preview-error" role="alert">
                   <Icon name="alert" size={16} />
                   {previewError}
                 </p>
               ) : !built ? (
-                <p className="muted">{t.previewEmpty}</p>
+                <p className="muted">{sideView === 'invoice' ? t.invoiceEmpty : t.previewEmpty}</p>
+              ) : sideView === 'invoice' ? (
+                invoice && (
+                  <div className="quick-invoice">
+                    <InvoiceDocument view={invoice} compact />
+                    <button
+                      type="button"
+                      className="button-secondary button-small quick-invoice-expand"
+                      onClick={() => setInvoiceOpen(true)}
+                    >
+                      <Icon name="expand" size={16} />
+                      {t.expandInvoice}
+                    </button>
+                  </div>
+                )
               ) : (
                 <>
                   <p className="muted small">{t.previewHint(built.journalCode)}</p>
@@ -478,6 +553,16 @@ export function QuickEntryPage() {
           </aside>
         </div>
       </form>
+      {invoiceOpen && invoice && (
+        <Modal
+          title={t.invoiceDialogTitle}
+          text={fr.invoice.controlHint}
+          className="modal-invoice"
+          onClose={() => setInvoiceOpen(false)}
+        >
+          <InvoiceDocument view={invoice} />
+        </Modal>
+      )}
       {/* Outside the invoice form: a nested form would submit the invoice. */}
       {creatingPartner !== null && (
         <PartnerDialog

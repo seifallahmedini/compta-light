@@ -58,6 +58,16 @@ const supplier = {
   isArchived: false,
 };
 
+const client = {
+  id: uuid('901'),
+  kind: 'client',
+  name: 'Librairie Al Kitab',
+  matriculeFiscal: null,
+  address: 'Rue de Marseille, Tunis',
+  rsCode: null,
+  isArchived: false,
+};
+
 function api() {
   const posted: unknown[] = [];
   const handler = (url: string, init?: RequestInit) => {
@@ -68,7 +78,7 @@ function api() {
       '/accounts': accounts,
       '/settings/system-accounts': system,
       '/tax-rates': TAX_RATES,
-      '/partners': [supplier],
+      '/partners': [supplier, client],
     };
     if (path === '/entries/quick') {
       posted.push(JSON.parse(String(init!.body)));
@@ -140,5 +150,70 @@ describe('quick entry', () => {
     await user.type(screen.getByLabelText('Total TTC imprimé'), '1200');
     expect(await screen.findByText(/diffère de 9,000 DT/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Comptabiliser' })).toBeDisabled();
+  });
+
+  describe('invoice preview', () => {
+    const start = async () => {
+      renderApp('/ecritures/facture', api().handler);
+      const user = userEvent.setup();
+      const ht = await screen.findByRole('textbox', { name: 'Montant HT, Ligne 1' });
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: 'Compte, Ligne 1' })).toHaveValue(
+          '705 Prestations de services',
+        ),
+      );
+      return { user, ht };
+    };
+
+    it('W-151 "Facture" shows the invoice, "Écriture" the generated entry', async () => {
+      const { user, ht } = await start();
+      await user.type(ht, '1000');
+      expect(screen.getByRole('table', { name: 'Écriture générée' })).toBeInTheDocument();
+      await user.click(screen.getByRole('radio', { name: 'Facture' }));
+      expect(screen.getByRole('article', { name: /^Facture/ })).toBeInTheDocument();
+      expect(screen.queryByRole('table', { name: 'Écriture générée' })).toBeNull();
+      await user.click(screen.getByRole('radio', { name: 'Écriture' }));
+      expect(screen.getByRole('table', { name: 'Écriture générée' })).toBeInTheDocument();
+    });
+
+    it('W-152 the invoice follows what is typed', async () => {
+      const { user, ht } = await start();
+      await user.click(screen.getByRole('radio', { name: 'Facture' }));
+      await user.type(ht, '1000');
+      await user.type(screen.getByLabelText('N° de facture'), 'FV-12');
+      const doc = screen.getByRole('article', { name: 'Facture FV-12' });
+      expect(within(doc).getByText('TitanCore SUARL')).toBeInTheDocument();
+      expect(within(doc).getByText(/mille cent quatre-vingt-onze dinars/)).toBeInTheDocument();
+      await user.clear(ht);
+      await user.type(ht, '10000');
+      await user.tab();
+      expect(
+        within(screen.getByRole('article', { name: 'Facture FV-12' })).getByText(
+          /onze mille neuf cent un dinars/,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('W-153 lists what the invoice is missing', async () => {
+      const { user, ht } = await start();
+      await user.click(screen.getByRole('radio', { name: 'Facture' }));
+      await user.type(ht, '1000');
+      await user.type(screen.getByRole('combobox', { name: 'Client' }), 'al kitab');
+      await user.keyboard('{Enter}');
+      const missing = await screen.findByRole('list', { name: 'Mentions manquantes' });
+      expect(within(missing).getByText('Le matricule fiscal du client')).toBeInTheDocument();
+      expect(within(missing).getByText('Le numéro de la facture')).toBeInTheDocument();
+    });
+
+    it('W-154 "Agrandir" opens the invoice full size', async () => {
+      const { user, ht } = await start();
+      await user.click(screen.getByRole('radio', { name: 'Facture' }));
+      await user.type(ht, '1000');
+      await user.click(screen.getByRole('button', { name: 'Agrandir la facture' }));
+      const dialog = screen.getByRole('dialog', { name: 'Aperçu de la facture' });
+      expect(within(dialog).getByRole('article', { name: /^Facture/ })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 });
