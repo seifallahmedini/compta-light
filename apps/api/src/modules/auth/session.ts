@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MemberRole } from '@compta/domain';
-import { unauthorized } from '../../errors.js';
+import { forbidden, unauthorized } from '../../errors.js';
 import { authRepo } from './repo.js';
 
 export const SESSION_COOKIE = 'sid';
@@ -59,4 +59,12 @@ export async function requireAuth(request: FastifyRequest): Promise<void> {
 export function auth(request: FastifyRequest): AuthContext {
   if (!request.auth) throw unauthorized();
   return request.auth;
+}
+
+/** preHandler: only members with one of these roles may call the route (403 otherwise). */
+export function requireRole(...roles: MemberRole[]) {
+  return async (request: FastifyRequest): Promise<void> => {
+    if (!request.auth) throw unauthorized();
+    if (!roles.includes(request.auth.role)) throw forbidden();
+  };
 }

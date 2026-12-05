@@ -82,6 +82,13 @@
 - `audit_events` (migrations 0022/0023) is created now, insert-only; step 31 adds the other events and the screen. Migration 0023 also makes posting read its period `FOR SHARE`, so a lock in progress (`FOR UPDATE`) can't race a post into the same month.
 - The entries list opens on drafts with `?statut=brouillon`.
 
+- **Step 30 (members and invitations):** `/membres` lists who has access. The owner creates an invitation (email + role, accountant by default) and gets a one-time link `WEB_ORIGIN/invitation/<token>`, shown once: only the token's SHA-256 is stored (`invitations`, migrations 0024/0025, system path only, no grant to `app_user`). Links last 7 days; inviting the same email again replaces the link; the owner can cancel a pending one. No email is sent in the MVP.
+- Accepting (`/invitation/:token`, public, rate limited): a new person sets a name and a password (sign-up rules); someone with an account confirms with its password and gains the company. The token is claimed in the same transaction (a double submit gets 410). The person is signed in to the inviting company.
+- `requireRole('owner')` guards inviting, cancelling, removing members and unlocking a month. Removing a member also ends their sessions on that company. An owner can't remove themselves.
+- `POST /auth/switch` moves the session to another company of the user (new session, old one deleted); the user menu lists the companies when there are several, and the client resets its cache on switch.
+- Audit events: `invitation.create`, `invitation.revoke`, `member.join`, `member.remove`.
+- The dashboard's "Inviter votre expert-comptable" step is now live and ticks once a second member exists.
+
 ## Known issues or follow-ups
 
 - Other banks (or BIAT's CSV/Excel exports, if used) will need their own reader; the generic CSV mapper from the plan is postponed.
@@ -99,4 +106,4 @@
 
 ## Test results
 
-Unit + integration + web: 299 passed. E2E: 9 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 309 passed. E2E: 10 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

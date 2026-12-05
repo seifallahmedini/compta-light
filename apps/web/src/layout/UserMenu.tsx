@@ -4,14 +4,23 @@ import { Icon } from '../components/Icon';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { fr } from '../i18n/fr';
 
-export function initials(me: Me): string {
-  const source = me.user.fullName?.trim() || me.user.email;
+export function initials(person: Me | { fullName: string | null; email: string }): string {
+  const who = 'user' in person ? person.user : person;
+  const source = who.fullName?.trim() || who.email;
   const parts = source.split(/[\s@.]+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
 }
 
 /** Account menu in the top bar: who you are, theme, sign out. Closes on Escape and outside click. */
-export function UserMenu({ me, onLogout }: { me: Me; onLogout: () => void }) {
+export function UserMenu({
+  me,
+  onLogout,
+  onSwitch,
+}: {
+  me: Me;
+  onLogout: () => void;
+  onSwitch?: (tenantId: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -60,6 +69,33 @@ export function UserMenu({ me, onLogout }: { me: Me; onLogout: () => void }) {
             <p className="user-panel-meta">{me.user.email}</p>
             <p className="user-panel-meta">{fr.dashboard.roles[me.role]}</p>
           </div>
+          {me.memberships.length > 1 && (
+            <div className="user-panel-section">
+              <p className="user-panel-label">{fr.nav.switchCompany}</p>
+              <ul className="company-switch" role="list">
+                {me.memberships.map((m) => {
+                  const current = m.tenantId === me.tenant.id;
+                  return (
+                    <li key={m.tenantId}>
+                      <button
+                        type="button"
+                        aria-current={current || undefined}
+                        disabled={current}
+                        onClick={() => {
+                          setOpen(false);
+                          onSwitch?.(m.tenantId);
+                        }}
+                      >
+                        <span className="company-switch-name">{m.tenantName}</span>
+                        <span className="company-switch-role">{fr.dashboard.roles[m.role]}</span>
+                        {current && <Icon name="check" size={16} label={fr.nav.currentCompany} />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <div className="user-panel-section">
             <p className="user-panel-label">{fr.theme.label}</p>
             <ThemeSwitch />

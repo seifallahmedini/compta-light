@@ -109,6 +109,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/declaration'),
       },
       {
+        id: 'p-members',
+        group: t.pages,
+        label: fr.nav.members,
+        icon: 'key',
+        keywords: 'membres inviter expert comptable acces utilisateurs equipe',
+        run: go('/membres'),
+      },
+      {
         id: 'p-bank',
         group: t.pages,
         label: fr.nav.bank,

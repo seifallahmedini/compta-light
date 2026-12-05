@@ -13,9 +13,9 @@ import {
 import { fiscalYears, periods } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
-import { conflict, forbidden } from '../../errors.js';
+import { conflict } from '../../errors.js';
 import { lockPeriod, unlockPeriod } from './lock.js';
-import { auth, requireAuth } from '../auth/session.js';
+import { auth, requireAuth, requireRole } from '../auth/session.js';
 
 async function listFiscalYears(tx: Tx): Promise<FiscalYear[]> {
   const years = await tx.select().from(fiscalYears).orderBy(asc(fiscalYears.year));
@@ -99,10 +99,9 @@ export async function periodsRoutes(fastify: FastifyInstance): Promise<void> {
   /** Owner only, with a reason kept in the audit log. */
   app.post(
     '/periods/:id/unlock',
-    { schema: { params: IdParams, body: UnlockInputSchema } },
+    { preHandler: requireRole('owner'), schema: { params: IdParams, body: UnlockInputSchema } },
     async (request, reply) => {
-      const { tenantId, userId, role } = auth(request);
-      if (role !== 'owner') throw forbidden();
+      const { tenantId, userId } = auth(request);
       await request.tenantTx((tx) =>
         unlockPeriod(tx, { tenantId, userId }, request.params.id, request.body.reason),
       );

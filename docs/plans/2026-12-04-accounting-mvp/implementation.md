@@ -232,7 +232,7 @@ e2e             Playwright
 
 ## Phase 8: Collaboration and polish
 
-### Step 30: Accountant invitation + roles
+### Step 30: Accountant invitation + roles ✅
 
 - Files: `modules/members/*`, `apps/web/src/pages/Settings/Members.tsx`, `db/schema/invitations.ts`, `drizzle/0010_invitations.sql`
 - Change: owner creates an invite (email, role) → one-time token link (MVP: link shown to copy, no email sending); accept flow creates the user or attaches an existing one; role checks via a `requireRole` preHandler (members/unlock = owner only).

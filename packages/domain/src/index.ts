@@ -1,6 +1,7 @@
 export * from './money.js';
 export * from './accounts.js';
 export * from './schemas/auth.js';
+export * from './schemas/members.js';
 export * from './systemAccounts.js';
 export * from './schemas/accounts.js';
 export * from './periods.js';

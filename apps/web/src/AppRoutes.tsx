@@ -14,7 +14,9 @@ import { QuickEntryPage } from './pages/entries/QuickEntryPage';
 import { ImportInvoicesPage } from './pages/imports/ImportInvoicesPage';
 import { FiscalYears } from './pages/fiscal/FiscalYears';
 import { DeclarationPage } from './pages/tax/DeclarationPage';
+import { InvitationPage } from './pages/InvitationPage';
 import { Login } from './pages/Login';
+import { MembersPage } from './pages/members/MembersPage';
 import { Signup } from './pages/Signup';
 
 export function AppRoutes() {
@@ -22,6 +24,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/connexion" element={<Login />} />
       <Route path="/inscription" element={<Signup />} />
+      <Route path="/invitation/:token" element={<InvitationPage />} />
       <Route
         element={
           <RequireAuth>
@@ -43,6 +46,7 @@ export function AppRoutes() {
         <Route path="banque" element={<BankPage />} />
         <Route path="plan-comptable" element={<ChartOfAccounts />} />
         <Route path="exercices" element={<FiscalYears />} />
+        <Route path="membres" element={<MembersPage />} />
       </Route>
     </Routes>
   );

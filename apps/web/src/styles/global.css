@@ -511,6 +511,7 @@ button {
 }
 .ledger-sample .amount {
   text-align: right;
+  white-space: nowrap;
   padding-right: 0;
   padding-left: var(--space-3);
 }
@@ -3625,5 +3626,221 @@ a.tag:hover {
   .decl-aside {
     position: static;
     order: -1;
+  }
+}
+
+/* ── Members and invitations ────────────────────────────────────── */
+.members-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: var(--space-4);
+  align-items: start;
+}
+.members-main {
+  display: grid;
+  gap: var(--space-4);
+}
+.members-main .table-card {
+  max-height: none;
+}
+.members-table th:first-child,
+.members-table td:first-child {
+  padding-left: var(--space-5);
+}
+.members-table td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+.member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.member-text {
+  display: grid;
+}
+.member-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.member-you {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+.member-email,
+.member-since {
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.badge[data-role='accountant'] {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary-text);
+}
+.row-actions {
+  width: 1%;
+  padding-right: var(--space-5);
+  text-align: right;
+  white-space: nowrap;
+}
+.pending-card {
+  padding: var(--space-4) var(--space-5);
+}
+.pending-title,
+.invite-title {
+  font-size: var(--fs-md);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.pending-list {
+  display: grid;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pending-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px dashed var(--border);
+  font-size: var(--fs-sm);
+}
+.pending-email {
+  font-weight: 500;
+}
+.pending-expiry {
+  margin-left: auto;
+  color: var(--text-faint);
+}
+.members-aside {
+  position: sticky;
+  top: var(--space-4);
+}
+.invite-card .form {
+  margin-top: var(--space-4);
+}
+.invite-card .card-sub {
+  margin-top: var(--space-1);
+}
+.invite-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.invite-link input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  text-overflow: ellipsis;
+}
+.invite-link input:focus {
+  outline: none;
+}
+.invite-expiry {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+.invite-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.members-note {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.button-danger-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.button-danger-solid:hover {
+  filter: brightness(0.95);
+}
+.button-danger-solid:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.button-danger-solid:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.modal > .alert {
+  margin-bottom: var(--space-4);
+}
+.company-switch {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-switch button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.company-switch button:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.company-switch button[aria-current] {
+  cursor: default;
+  color: var(--primary-text);
+}
+.company-switch-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.company-switch-role {
+  grid-column: 1;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.company-switch svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+@media (max-width: 1000px) {
+  .members-layout {
+    grid-template-columns: 1fr;
+  }
+  .members-aside {
+    position: static;
   }
 }

@@ -8,6 +8,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { CommandPalette, usePaletteShortcut } from '../components/palette/CommandPalette';
 import { fr } from '../i18n/fr';
 import { UserMenu } from './UserMenu';
+import { switchCompany } from '../pages/members/queries';
 
 interface NavItem {
   to: string;
@@ -23,6 +24,7 @@ const NAV: { label: string; items: NavItem[] }[] = [
     items: [
       { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
       { to: '/declaration', label: fr.nav.declaration, icon: 'receipt' },
+      { to: '/membres', label: fr.nav.members, icon: 'key' },
     ],
   },
   {
@@ -62,6 +64,15 @@ export function Shell() {
     onSettled: () => {
       queryClient.setQueryData(meQueryKey, null);
       navigate('/connexion', { replace: true });
+    },
+  });
+
+  const switchTo = useMutation({
+    mutationFn: switchCompany,
+    onSuccess: () => {
+      // Everything cached belongs to the previous company.
+      navigate('/', { replace: true });
+      void queryClient.resetQueries();
     },
   });
 
@@ -122,7 +133,13 @@ export function Shell() {
             <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
           </button>
           <span className="topbar-spacer" />
-          {me && <UserMenu me={me} onLogout={() => logout.mutate()} />}
+          {me && (
+            <UserMenu
+              me={me}
+              onLogout={() => logout.mutate()}
+              onSwitch={(id) => switchTo.mutate(id)}
+            />
+          )}
         </header>
         <main className="content">
           <Outlet />

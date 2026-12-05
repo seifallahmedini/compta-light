@@ -29,6 +29,7 @@ export default defineConfig({
         PORT: String(API_PORT),
         DATABASE_URL: E2E_DATABASE_URL,
         SESSION_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e',
+        WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
         LOG_LEVEL: 'warn',
       },
       cwd: '..',

@@ -7,6 +7,7 @@ import { fr } from '../i18n/fr';
 import { MONTHLY_DUE_DAY, monthName, monthlyDeadline } from '../lib/deadline';
 import { entriesQueryKey, fetchEntries } from './entries/queries';
 import { fetchFiscalYears, fiscalYearsQueryKey } from './fiscal/queries';
+import { fetchMembers, membersKey } from './members/queries';
 
 interface Company {
   id: string;
@@ -58,10 +59,16 @@ export function Dashboard() {
     queryFn: () => fetchEntries({ status: 'posted' }),
   });
   const hasEntries = (posted.data?.length ?? 0) > 0;
+  const members = useQuery({ queryKey: membersKey, queryFn: fetchMembers });
+  const hasAccountant = (members.data?.members.length ?? 0) > 1;
   const steps = t.setup.map((step, i) => ({
     ...step,
     // Checking the chart (step 3) can't be detected: it counts as done once entries are posted.
-    done: step.done || (i === 1 && hasFiscalYear) || ((i === 2 || i === 3) && hasEntries),
+    done:
+      step.done ||
+      (i === 1 && hasFiscalYear) ||
+      ((i === 2 || i === 3) && hasEntries) ||
+      (i === 4 && hasAccountant),
   }));
   const doneCount = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);

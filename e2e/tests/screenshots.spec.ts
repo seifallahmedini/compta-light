@@ -1,6 +1,7 @@
 import { test } from '../fixtures/tenant';
 import type { Page } from '@playwright/test';
 import { seedDeclaration } from '../fixtures/declaration';
+import { seedLedger } from '../fixtures/ledger';
 
 /** QA helper: `SCREENSHOTS=1 pnpm test:e2e tests/screenshots.spec.ts` saves PR screenshots to e2e/screenshots. */
 const dir = process.env.SCREENSHOT_DIR ?? 'screenshots';
@@ -428,6 +429,60 @@ for (const scheme of ['light', 'dark'] as const) {
       const fs = await import('node:fs/promises');
       await fs.writeFile(`${dir}/declaration-2027-03.pdf`, await pdf.body());
     }
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`members (${scheme})`, async ({ page, browser, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedLedger(page.request);
+    // A pending invitation, to show the list.
+    await page.request.post('/api/invitations', {
+      data: { email: 'stagiaire@cabinet.tn', role: 'accountant' },
+    });
+
+    await page.goto('/membres');
+    const invite = page.getByRole('region', { name: 'Inviter votre expert-comptable' });
+    await invite.waitFor();
+    await page.screenshot({ path: `${dir}/members-${scheme}.png` });
+
+    const email = `leila.${scheme}.${Date.now()}@cabinet.tn`;
+    await invite.getByLabel('Adresse e-mail').fill(email);
+    await invite.getByRole('button', { name: 'Créer le lien' }).click();
+    const ready = page.getByRole('region', { name: `Lien pour ${email}` });
+    const link = await ready.getByRole('textbox').inputValue();
+    await page.screenshot({ path: `${dir}/members-link-${scheme}.png` });
+
+    // The accountant already has an account for their own firm: they join with it.
+    const ctx = await browser.newContext({
+      colorScheme: scheme,
+      viewport: { width: 1280, height: 800 },
+    });
+    const acc = await ctx.newPage();
+    await acc.request.post('/api/auth/signup', {
+      data: {
+        companyName: 'Cabinet Ben Amor',
+        matriculeFiscal: '7654321B/A/P/000',
+        fullName: 'Leïla Ben Amor',
+        email,
+        password: 'un-mot-de-passe-solide',
+      },
+    });
+    await acc.request.post('/api/auth/logout');
+    await acc.goto(link);
+    await acc.getByRole('heading', { name: /^Rejoindre / }).waitFor();
+    await acc.screenshot({ path: `${dir}/invitation-${scheme}.png` });
+    await acc.getByLabel('Votre mot de passe Compta-light').fill('un-mot-de-passe-solide');
+    await acc.getByRole('button', { name: /^Rejoindre / }).click();
+    await acc.getByRole('heading', { name: /Bonjour|Tableau de bord/ }).waitFor();
+    await acc.getByRole('button', { name: 'Mon compte' }).click();
+    await acc.screenshot({ path: `${dir}/company-switch-${scheme}.png` });
+    await acc.keyboard.press('Escape');
+    await acc.goto('/membres');
+    await acc.getByRole('table').waitFor();
+    await acc.screenshot({ path: `${dir}/members-accountant-${scheme}.png` });
+    await ctx.close();
   });
 }
 
