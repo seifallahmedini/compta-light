@@ -89,6 +89,8 @@ export const fr = {
     greeting: (name: string) => `Bonjour ${name}`,
     roles: { owner: 'Gérant', accountant: 'Expert-comptable' },
     onboardingTitle: 'Mettez en place votre comptabilité',
+    setupDone: 'Mise en place terminée',
+    setupReview: 'Revoir les étapes',
     onboardingProgress: (done: number, total: number) => `${done} sur ${total}`,
     nextStep: 'Prochaine étape',
     done: 'Fait',

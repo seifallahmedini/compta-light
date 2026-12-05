@@ -4374,9 +4374,13 @@ a.tag:hover {
    (red blocks the declaration, blue is ordinary work, green is ready), the whole row a link. */
 .todo-list {
   list-style: none;
-  margin: 0 calc(var(--space-6) * -1) calc(var(--space-5) * -1);
+  margin: 0 calc(var(--todo-px) * -1) calc(var(--todo-pb) * -1);
   padding: 0;
   border-top: 1px solid var(--border);
+}
+.todo {
+  --todo-px: var(--space-6);
+  --todo-pb: var(--space-5);
 }
 .todo-item:last-child .todo-link {
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
@@ -4389,7 +4393,7 @@ a.tag:hover {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-6);
+  padding: var(--space-3) var(--todo-px);
   color: var(--text);
   text-decoration: none;
 }
@@ -4496,7 +4500,8 @@ a.tag:hover {
   font-size: var(--fs-sm);
   font-weight: 500;
 }
-.figure-amount {
+.figure .figure-amount {
+  text-align: start;
   font-family: var(--font-display);
   font-size: var(--fs-xl);
   font-weight: 600;
@@ -4558,4 +4563,36 @@ a.tag:hover {
   margin: var(--space-3) 0 0;
   color: var(--text-faint);
   font-size: var(--fs-xs);
+}
+
+/* Setup done (dashboard-todo step 8): the checklist folds to one quiet line under "À traiter". */
+.setup-done {
+  padding-block: var(--space-3);
+}
+.setup-done-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.setup-done-head h2 {
+  margin: 0;
+  flex: 1;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.setup-done .steps {
+  margin-top: var(--space-4);
+}
+@media (max-width: 800px) {
+  .todo {
+    --todo-px: var(--space-4);
+    --todo-pb: var(--space-4);
+  }
+  .figures-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figure {
+    border-top: 1px solid var(--border);
+    margin-top: -1px;
+  }
 }

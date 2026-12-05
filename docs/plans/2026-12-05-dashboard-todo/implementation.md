@@ -69,7 +69,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: web tests.
 - Tests: W-361 … W-363
 
-## Step 8: Setup checklist folds once done
+## Step 8: Setup checklist folds once done ✅
 
 - Files: `Dashboard.tsx`, test `app.test.tsx` or `dashboard.test.tsx`, fr.ts, CSS
 - Change: when all five steps are done, show a single line "Mise en place terminée" with "Revoir" to expand it. The layout puts "À traiter" first. Update `docs/design.md` with the new dashboard layout.

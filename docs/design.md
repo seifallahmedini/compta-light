@@ -106,3 +106,22 @@ Contrast (checked): all text tokens pass AA on their backgrounds in both themes 
 - **Invoice dialog** (`<InvoiceDialog>`): wide modal titled after the document ("Facture FA-2026-0417"), actions top right ("Télécharger le XML" for El Fatoora files, "Imprimer"), the sheet below. On import cards a small "Voir la facture" button sits under the TTC amount.
 - **From an entry:** the source note ("Saisie depuis une facture." / "Facture importée depuis El Fatoora.") carries a "Voir la facture" link-button that loads the invoice into the same dialog; a reduced invoice shows its grey note under the header.
 - **Compact sheet order:** in the side column the missing mentions come first (under the tag), since the sheet scrolls; TVA labels never wrap.
+
+## Dashboard (dashboard-todo, 2026-12-05)
+
+```
+Bonjour Seif / Samedi 5 décembre 2026, Société
+┌ Banque │ Caisse │ Clients │ Fournisseurs │▀À payer le 28/12▀┐   ← one strip of figures
+└────────┴────────┴─────────┴──────────────┴──────────────────┘
+┌ (Mise en place…, while steps are left) ┐ ┌ Prochaines échéances ┐
+┌ À traiter                        4     ┐ │ Déclaration de nov.  │
+│▌La déclaration de novembre est bloquée ›│ │ 23 jours ●━━━━━│━━   │
+│▌1 facture El Fatoora à comptabiliser   ›│ │ 28/01 · 28/02 · …    │
+└────────────────────────────────────────┘ ┌ Votre société        ┐
+┌ ✓ Mise en place terminée  Revoir les étapes ┐  (once set up)
+```
+
+- **Figures strip:** one card split into cells by hairlines, like ledger columns, rather than five separate cards. Label (soft), amount in the display face at 24px with tabular figures, hint (faint) saying what the figure is and its date. Overdrawn amounts are red with a real minus sign. The tax cell ("À payer le 28/12", or "Crédit de TVA") carries the coral deadline mark (3px top rule, faint coral wash), the only coral on the page besides the deadline track. Two columns under 800px.
+- **À traiter:** rows that bleed to the card edges, each a link with a 3px tone bar on the left (red: blocks the declaration, blue: ordinary work, green: ready to declare), a bold sentence with the count in it, a soft detail line and a chevron. Most pressing first. Empty state: a green check, "Rien à traiter" and the next deadline.
+- **Prochaines échéances** replaces the TVA card: the nearest deadline keeps the countdown and month track; four more as a quiet two-column list; a footnote asks to check the official dates.
+- **Setup checklist:** first while steps are left; once done it folds to one line under "À traiter" ("Mise en place terminée", "Revoir les étapes" expands it).

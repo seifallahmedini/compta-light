@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api/client';
 import { useMe } from '../auth/useMe';
@@ -30,6 +31,7 @@ export function Dashboard() {
   const company = useQuery({ queryKey: ['company'], queryFn: () => api<Company>('/company') });
 
   const today = new Date();
+  const [reviewSetup, setReviewSetup] = useState(false);
   const fiscalYears = useQuery({ queryKey: fiscalYearsQueryKey, queryFn: fetchFiscalYears });
   const hasFiscalYear = (fiscalYears.data?.length ?? 0) > 0;
   const posted = useQuery({
@@ -56,6 +58,61 @@ export function Dashboard() {
   const firstName = me?.user.fullName?.split(' ')[0];
   const name = company.data?.name ?? me?.tenant.name;
 
+  const setupDone = doneCount === steps.length;
+  const stepList = (
+    <ol className="steps">
+      {steps.map((step, i) => {
+        const state = step.done ? 'done' : i === nextIndex ? 'next' : 'later';
+        return (
+          <li key={step.title} className="step" data-state={state}>
+            <span className="step-marker" aria-hidden="true">
+              {step.done ? <Icon name="check" size={14} /> : i + 1}
+            </span>
+            <div className="step-body">
+              <p className="step-title">
+                {step.title}
+                <span className="visually-hidden">
+                  {' '}
+                  ({step.done ? t.done : state === 'next' ? t.nextStep : t.upcoming})
+                </span>
+              </p>
+              {state !== 'later' && <p className="step-text">{step.text}</p>}
+              {state === 'next' &&
+                ('href' in step && step.href ? (
+                  <Link className="step-action" to={step.href}>
+                    {step.action}
+                  </Link>
+                ) : (
+                  <p className="step-soon">{t.availableSoon}</p>
+                ))}
+            </div>
+            {state === 'done' && <span className="step-tag">{t.done}</span>}
+            {state === 'next' && <span className="step-tag step-tag-next">{t.nextStep}</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+  const checklist = (
+    <section className="card onboarding" aria-labelledby="onboarding-title">
+      <div className="card-head">
+        <h2 id="onboarding-title">{t.onboardingTitle}</h2>
+        <span className="badge">{t.onboardingProgress(doneCount, steps.length)}</span>
+      </div>
+      <div
+        className="progress"
+        role="progressbar"
+        aria-label={t.onboardingTitle}
+        aria-valuemin={0}
+        aria-valuemax={steps.length}
+        aria-valuenow={doneCount}
+      >
+        <span style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+      </div>
+      {stepList}
+    </section>
+  );
+
   return (
     <div className="dashboard">
       <header className="page-head">
@@ -70,57 +127,27 @@ export function Dashboard() {
 
       <div className="dash-grid">
         <div className="dash-main">
+          {setupDone ? null : checklist}
           {overview.data && <TodoCard dashboard={overview.data} />}
-          <section className="card onboarding" aria-labelledby="onboarding-title">
-            <div className="card-head">
-              <h2 id="onboarding-title">{t.onboardingTitle}</h2>
-              <span className="badge">{t.onboardingProgress(doneCount, steps.length)}</span>
-            </div>
-            <div
-              className="progress"
-              role="progressbar"
-              aria-label={t.onboardingTitle}
-              aria-valuemin={0}
-              aria-valuemax={steps.length}
-              aria-valuenow={doneCount}
-            >
-              <span style={{ width: `${(doneCount / steps.length) * 100}%` }} />
-            </div>
-            <ol className="steps">
-              {steps.map((step, i) => {
-                const state = step.done ? 'done' : i === nextIndex ? 'next' : 'later';
-                return (
-                  <li key={step.title} className="step" data-state={state}>
-                    <span className="step-marker" aria-hidden="true">
-                      {step.done ? <Icon name="check" size={14} /> : i + 1}
-                    </span>
-                    <div className="step-body">
-                      <p className="step-title">
-                        {step.title}
-                        <span className="visually-hidden">
-                          {' '}
-                          ({step.done ? t.done : state === 'next' ? t.nextStep : t.upcoming})
-                        </span>
-                      </p>
-                      {state !== 'later' && <p className="step-text">{step.text}</p>}
-                      {state === 'next' &&
-                        ('href' in step && step.href ? (
-                          <Link className="step-action" to={step.href}>
-                            {step.action}
-                          </Link>
-                        ) : (
-                          <p className="step-soon">{t.availableSoon}</p>
-                        ))}
-                    </div>
-                    {state === 'done' && <span className="step-tag">{t.done}</span>}
-                    {state === 'next' && (
-                      <span className="step-tag step-tag-next">{t.nextStep}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
+          {setupDone && (
+            <section className="card setup-done" aria-labelledby="setup-done-title">
+              <div className="setup-done-head">
+                <span className="todo-empty-mark" aria-hidden="true">
+                  <Icon name="check" size={16} />
+                </span>
+                <h2 id="setup-done-title">{t.setupDone}</h2>
+                <button
+                  type="button"
+                  className="link-button"
+                  aria-expanded={reviewSetup}
+                  onClick={() => setReviewSetup((v) => !v)}
+                >
+                  {t.setupReview}
+                </button>
+              </div>
+              {reviewSetup && stepList}
+            </section>
+          )}
         </div>
 
         <div className="dash-side">
