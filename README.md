@@ -11,11 +11,15 @@ PostgreSQL · Fastify · Drizzle · React + Vite · Vitest · Playwright · Type
 
 ## Getting started
 
+Needs Node 22+, pnpm (`corepack enable`) and Docker (or any PostgreSQL 17 on port 5432).
+
 ```bash
 pnpm install
-docker compose up -d        # Postgres 17 on :5432
-pnpm test                   # unit + integration (see TEST_DATABASE_URL below)
-pnpm dev
+docker compose up -d                          # Postgres 17 on :5432
+cp apps/api/.env.example apps/api/.env        # Windows: copy apps\api\.env.example apps\api\.env
+pnpm dev                                      # creates the database, migrates, starts API :3000 + web :5173
 ```
+
+Open http://localhost:5173 and create a company. `pnpm test` runs unit and integration tests.
 
 Integration tests need a Postgres. They use `TEST_DATABASE_URL` when it is set (CI and local servers); otherwise they start a throwaway Postgres with Testcontainers (needs Docker).
