@@ -11,7 +11,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: domain unit tests.
 - Tests: U-101 … U-106
 
-## Step 2: Invoice view-model from quick entry
+## Step 2: Invoice view-model from quick entry ✅
 
 - Files: `packages/domain/src/invoiceView.ts` (+ test), `packages/domain/src/index.ts`
 - Change: `InvoiceView` type, `invoiceViewFromQuick(input, built, { company, partner })`: seller /

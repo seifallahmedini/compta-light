@@ -22,3 +22,4 @@ export * from './bank/biat.js';
 export * from './bank/matching.js';
 export * from './taxSummary.js';
 export * from './amountInWords.js';
+export * from './invoiceView.js';
