@@ -39,7 +39,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: unit tests on fixtures.
 - Tests: U-131 … U-134
 
-## Step 5: `<InvoiceDocument>` component
+## Step 5: `<InvoiceDocument>` component ✅
 
 - Files: `apps/web/src/components/invoice/InvoiceDocument.tsx` (+ test), styles in
   `apps/web/src/styles/global.css`, strings in `apps/web/src/i18n/fr.ts` (`invoice` section)

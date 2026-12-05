@@ -92,3 +92,12 @@ Contrast (checked): all text tokens pass AA on their backgrounds in both themes 
 
 - Tables: on a card; header text `--text-faint` at 12px; 1px row lines; amounts right-aligned with tabular figures; a totals row on a double rule.
 - Primary action at the top right of the page header; one primary button per view.
+
+## Invoice preview (invoice-preview, 2026-12-05)
+
+- **The paper sheet** (`<InvoiceDocument>`, `.invoice-paper`): an invoice is judged as printed, so it is a white sheet in both themes, with its own fixed ink (`#1A1D23`), soft ink and rule colours rather than theme tokens. In dark mode it floats on the page with a deeper shadow. A4 width at most (794px); `compact` for side columns.
+- **Hierarchy:** title in the display face (30px, tight tracking) over a 2px ink rule; seller and client side by side; lines table with a 1px ink header rule; TVA summary on the left, totals on the right, TTC (and net when there is a withholding) on a double rule; the amount in words as the closing sentence ("Arrêtée la présente facture à la somme de …").
+- **"Aperçu de contrôle"** sits top right in a dashed outline: this is a check of what is booked, not an issued invoice. The tooltip says so.
+- **Missing mentions** (art. 18-II) are listed in an amber box under the sheet's content, phrased as what is missing ("Le numéro de la facture").
+- **El Fatoora marks:** CEV QR code (only a checked PNG), TTN reference, "Signée électroniquement".
+- **Printing:** set `html.printing-invoice` before `window.print()`; only the sheet prints.
