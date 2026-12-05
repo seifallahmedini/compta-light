@@ -63,7 +63,8 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
       },
       ...(logStream ? { stream: logStream } : {}),
     },
-    trustProxy: true,
+    // Fastify accepts a hop count at runtime; its types only list boolean | string.
+    trustProxy: config.TRUST_PROXY as boolean | string,
   }).withTypeProvider<ZodTypeProvider>();
 
   app.setValidatorCompiler(validatorCompiler);

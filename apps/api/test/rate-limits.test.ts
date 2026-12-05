@@ -1,0 +1,59 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp, type App } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+import { createTestDatabase, type TestDatabase } from './pg.js';
+import { signup, testConfig } from './helpers.js';
+
+let t: TestDatabase;
+let app: App;
+beforeAll(async () => {
+  t = await createTestDatabase();
+  app = await buildApp({ config: testConfig(t.url), pool: t.pool });
+  await app.ready();
+});
+afterAll(async () => {
+  await app.close();
+  await t.close();
+});
+
+const login = (email: string, password: string, ip: string, forwardedFor?: string) =>
+  app.inject({
+    method: 'POST',
+    url: '/auth/login',
+    payload: { email, password },
+    remoteAddress: ip,
+    headers: forwardedFor ? { 'x-forwarded-for': forwardedFor } : {},
+  });
+
+describe('rate limits (review fix)', () => {
+  it('a spoofed X-Forwarded-For does not give a fresh IP bucket', async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) {
+      // A different unknown email each time, so only the IP limit can apply.
+      const res = await login(`inconnu${i}@test.tn`, 'pas-le-bon', '192.0.2.10', `203.0.113.${i}`);
+      statuses.push(res.statusCode);
+    }
+    expect(statuses.slice(0, 10).every((s) => s === 401)).toBe(true);
+    expect(statuses.slice(10)).toEqual([429, 429]);
+  });
+
+  it('five wrong passwords lock the account, whatever the IP', async () => {
+    const u = await signup(app);
+    for (let i = 0; i < 5; i++) {
+      expect((await login(u.email, 'mauvais-mot-de-passe', `198.51.100.${i + 1}`)).statusCode).toBe(
+        401,
+      );
+    }
+    const locked = await login(u.email, u.password, '198.51.100.50');
+    expect(locked.statusCode).toBe(429);
+    expect(locked.json().code).toBe('TOO_MANY_ATTEMPTS');
+  });
+
+  it('refuses TRUST_PROXY=true and reads hop counts and address lists', () => {
+    const base = { DATABASE_URL: t.url, SESSION_SECRET: 'x'.repeat(32) };
+    expect(() => loadConfig({ ...base, TRUST_PROXY: 'true' })).toThrow();
+    expect(loadConfig(base).TRUST_PROXY).toBe(false);
+    expect(loadConfig({ ...base, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    expect(loadConfig({ ...base, TRUST_PROXY: '10.0.0.0/8' }).TRUST_PROXY).toBe('10.0.0.0/8');
+  });
+});

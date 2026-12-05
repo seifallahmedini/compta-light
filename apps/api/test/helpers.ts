@@ -9,6 +9,7 @@ export function testConfig(databaseUrl: string, overrides: Partial<Config> = {})
     SESSION_SECRET: 'test-secret-test-secret-test-secret',
     WEB_ORIGIN: 'http://localhost:5173',
     LOG_LEVEL: 'silent',
+    TRUST_PROXY: false,
     ...overrides,
   };
 }
@@ -25,7 +26,13 @@ export async function signup(app: App, overrides: Record<string, string> = {}) {
     password: 'correct-horse-battery',
     ...overrides,
   };
-  const res = await app.inject({ method: 'POST', url: '/auth/signup', payload: body });
+  // A distinct client address per sign-up: the route is rate limited per IP.
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/signup',
+    payload: body,
+    remoteAddress: `10.0.${Math.floor(counter / 250) % 250}.${(counter % 250) + 1}`,
+  });
   if (res.statusCode !== 201) throw new Error(`signup failed: ${res.statusCode} ${res.body}`);
   const cookie = res.cookies.find((c) => c.name === 'sid');
   const { userId, tenantId } = res.json() as { userId: string; tenantId: string };

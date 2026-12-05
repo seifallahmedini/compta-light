@@ -118,7 +118,7 @@ describe('auth', () => {
       const res = await app.inject({
         method: 'POST',
         url: '/auth/login',
-        payload: { email: 'brute@test.tn', password: 'guess' },
+        payload: { email: `brute${i}@test.tn`, password: 'guess' }, // distinct emails: the per-account lock is tested elsewhere
         remoteAddress: '10.9.9.9',
       });
       codes.push(res.statusCode);

@@ -20,6 +20,7 @@ import { invitations, memberships, tenants, users } from '../../db/schema/index.
 import { AppError, conflict, notFound } from '../../errors.js';
 import { auth, hashToken, requireAuth, requireRole, startSession } from '../auth/session.js';
 import { authRepo } from '../auth/repo.js';
+import { loginAttempts } from '../auth/routes.js';
 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -282,9 +283,14 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
       const { password, fullName } = request.body;
       let user = await repo.findUserByEmail(inv.email);
       if (user) {
+        // Counted per account, like the login: the accept form is another way to guess it.
+        const key = `login:${inv.email}`;
+        loginAttempts.check(key);
         if (!(await argon2.verify(user.passwordHash, password))) {
+          loginAttempts.fail(key);
           throw new AppError(401, 'INVALID_CREDENTIALS', 'Mot de passe incorrect');
         }
+        loginAttempts.clear(key);
       } else {
         const checked = PasswordSchema.safeParse(password);
         if (!checked.success) {
