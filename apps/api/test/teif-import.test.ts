@@ -217,4 +217,18 @@ describe('TEIF import', () => {
       /permission denied/,
     );
   });
+
+  it('I-172 the draft keeps the purchase input built from the file', async () => {
+    const co = await company();
+    const res = await importFile(co, 'v188-simple.xml');
+    const { rows } = await t.pool.query('SELECT source_input FROM journal_entries WHERE id = $1', [
+      res.entryId,
+    ]);
+    expect(rows[0].source_input).toMatchObject({
+      kind: 'purchase',
+      reference: 'FA-2026-0417',
+      stamp: '1.000',
+      totalTtc: '72950.000',
+    });
+  });
 });

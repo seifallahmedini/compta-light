@@ -107,6 +107,7 @@ export async function createInvoiceDraft(
   return entriesRepo(tx).createDraft(ids.tenantId, ids.userId, entry, {
     sourceType: source,
     sourceRef: input.reference,
+    sourceInput: input,
   });
 }
 

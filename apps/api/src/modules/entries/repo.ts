@@ -168,7 +168,12 @@ export function entriesRepo(tx: Tx) {
       tenantId: string,
       userId: string,
       input: EntryInput,
-      extra: { reversesEntryId?: string; sourceType?: string; sourceRef?: string } = {},
+      extra: {
+        reversesEntryId?: string;
+        sourceType?: string;
+        sourceRef?: string;
+        sourceInput?: unknown;
+      } = {},
     ) {
       const [entry] = await tx
         .insert(journalEntries)
@@ -181,6 +186,7 @@ export function entriesRepo(tx: Tx) {
           reversesEntryId: extra.reversesEntryId ?? null,
           sourceType: extra.sourceType ?? null,
           sourceRef: extra.sourceRef ?? null,
+          sourceInput: extra.sourceInput ?? null,
         })
         .returning({ id: journalEntries.id });
       await this.insertLines(tenantId, entry!.id, input.lines);
@@ -190,7 +196,13 @@ export function entriesRepo(tx: Tx) {
     async replaceDraft(tenantId: string, id: string, input: EntryInput) {
       await tx
         .update(journalEntries)
-        .set({ journalId: input.journalId, entryDate: input.date, label: input.label })
+        .set({
+          journalId: input.journalId,
+          entryDate: input.date,
+          label: input.label,
+          // Edited by hand: the typed invoice no longer describes this entry.
+          sourceInput: null,
+        })
         .where(eq(journalEntries.id, id));
       await tx.delete(entryLines).where(eq(entryLines.entryId, id));
       await this.insertLines(tenantId, id, input.lines);

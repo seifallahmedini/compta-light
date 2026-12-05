@@ -186,4 +186,52 @@ describe('quick entry API', () => {
     });
     expect(quick.statusCode).toBe(404);
   });
+
+  describe('stored input for the invoice preview', () => {
+    const sourceInput = async (id: string) =>
+      (await t.pool.query('SELECT source_input FROM journal_entries WHERE id = $1', [id])).rows[0]
+        .source_input;
+    const sale = (co: Co) => ({
+      kind: 'sale',
+      date: '2027-01-20',
+      reference: 'FV-2027-001',
+      partnerId: null,
+      partnerName: 'Client comptoir',
+      lines: [{ accountId: co.account('705'), ht: '1000', taxCode: 'TVA19', label: 'Formation' }],
+      stamp: '1',
+    });
+
+    it('I-171 a quick entry keeps the validated input', async () => {
+      const co = await ledgerCompany(app, t);
+      const entry: Entry = (await call(co, 'POST', '/entries/quick', sale(co))).json();
+      expect(await sourceInput(entry.id)).toMatchObject({
+        kind: 'sale',
+        reference: 'FV-2027-001',
+        partnerName: 'Client comptoir',
+        lines: [{ accountId: co.account('705'), ht: '1000', taxCode: 'TVA19', label: 'Formation' }],
+        stamp: '1',
+      });
+    });
+
+    it('I-173 editing the draft as a plain entry drops the stored input', async () => {
+      const co = await ledgerCompany(app, t);
+      const entry: Entry = (await call(co, 'POST', '/entries/quick', sale(co))).json();
+      const res = await call(co, 'PUT', `/entries/${entry.id}`, {
+        journalId: entry.journal.id,
+        date: entry.date,
+        label: 'Vente corrigée à la main',
+        lines: entry.lines.map((l) => ({
+          accountId: l.accountId,
+          debit: l.debit,
+          credit: l.credit,
+          label: l.label,
+          partnerId: l.partnerId,
+          taxCode: l.taxCode,
+          taxBase: l.taxBase,
+        })),
+      });
+      expect(res.statusCode, res.body).toBe(200);
+      expect(await sourceInput(entry.id)).toBeNull();
+    });
+  });
 });

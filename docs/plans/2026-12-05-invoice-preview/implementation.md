@@ -67,7 +67,7 @@ Branch: `feature/invoice-preview`. One commit per step, tests first.
 - Verify: web tests.
 - Tests: W-161 … W-162
 
-## Step 8: Store the quick-entry input on the entry
+## Step 8: Store the quick-entry input on the entry ✅
 
 - Files: `apps/api/src/db/schema/ledger.ts`, new migration `00xx_entry_source_input.sql`,
   `apps/api/src/modules/entries/quick.ts`, `entries/routes.ts` (draft update clears it),

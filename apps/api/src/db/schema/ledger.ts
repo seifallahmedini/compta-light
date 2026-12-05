@@ -13,6 +13,7 @@ import {
   unique,
   uuid,
   type AnyPgColumn,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 import { accounts } from './accounts.js';
 import { tenants, users } from './core.js';
@@ -67,6 +68,8 @@ export const journalEntries = pgTable(
     reversesEntryId: uuid('reverses_entry_id').references((): AnyPgColumn => journalEntries.id),
     sourceType: text('source_type'),
     sourceRef: text('source_ref'),
+    /** What was typed in quick entry (or read from a TEIF file), to show the invoice again. */
+    sourceInput: jsonb('source_input'),
     createdBy: uuid('created_by').references(() => users.id),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     postedAt: timestamp('posted_at', { withTimezone: true }),
