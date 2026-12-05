@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loading } from '../components/Loading';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PasswordSchema } from '@compta/domain';
@@ -38,7 +39,7 @@ export function InvitationPage() {
   if (preview.isPending) {
     return (
       <AuthLayout title={fr.app.name} intro="">
-        <p className="loading" aria-busy="true" />
+        <Loading />
       </AuthLayout>
     );
   }

@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AUDIT_FAMILIES, type AuditEvent, type AuditFamily, type AuditPage } from '@compta/domain';
@@ -209,8 +210,8 @@ export function HistoryPage() {
         ))}
       </div>
 
-      {q.isPending ? (
-        <p className="loading" aria-busy="true" />
+      {q.isPending || q.isError ? (
+        <Loading query={q} />
       ) : events.length === 0 ? (
         <div className="card empty-state">
           <Icon name="history" size={22} />

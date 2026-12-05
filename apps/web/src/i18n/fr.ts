@@ -331,6 +331,8 @@ export const fr = {
     cannotPost: 'L’écriture ne peut pas être comptabilisée :',
     postedOn: (date: string) => `Comptabilisée le ${date}`,
     reverse: 'Extourner',
+    notFound:
+      'Cette écriture n’existe pas : un brouillon supprimé, ou un lien d’une autre société.',
     undoInBank: 'Annuler dans Banque',
     reverseTitle: 'Extourner l’écriture',
     reverseText: (n: string) =>
@@ -869,6 +871,14 @@ export const fr = {
       ),
     reason: (r: string) => `Raison : ${r}`,
     asRole: (role: string) => `comme ${role}`,
+  },
+  loading: {
+    loading: 'Chargement…',
+    failed: 'Le chargement a échoué : vérifiez la connexion puis réessayez.',
+    retry: 'Réessayer',
+    notFound: 'Cet élément n’existe pas ou plus.',
+    pageNotFound: 'Cette page n’existe pas.',
+    home: 'Retour au tableau de bord',
   },
   errors: {
     generic: 'Une erreur est survenue. Réessayez dans un instant.',

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Icon } from '../../components/Icon';
@@ -111,8 +112,8 @@ export function EntriesList() {
         </div>
       </div>
 
-      {entries.isPending ? (
-        <p className="loading" aria-busy="true" />
+      {entries.isPending || entries.isError ? (
+        <Loading query={entries} />
       ) : list.length === 0 && !filtered ? (
         <section className="card empty-state">
           <span className="empty-icon" aria-hidden="true">

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -327,7 +328,7 @@ export function DeclarationPage() {
       </header>
 
       {!data || !s ? (
-        <p className="loading" aria-busy="true" />
+        <Loading query={q} />
       ) : !period ? (
         <div className="card empty-state">
           <Icon name="calendar" size={22} />

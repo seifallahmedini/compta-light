@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { Fragment } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { TrialBalanceAmounts } from '@compta/domain';
@@ -54,14 +55,14 @@ export function TrialBalancePage() {
       />
 
       {!ready ? (
-        <p className="loading" aria-busy="true" />
+        <Loading query={years} />
       ) : !hasYears ? (
         <NoFiscalYear />
       ) : (
         <>
           <RangeBar range={range} onChange={setRange} years={years.data ?? []} />
           {!tb.data ? (
-            <p className="loading" aria-busy="true" />
+            <Loading query={tb} />
           ) : tb.data.classes.length === 0 ? (
             <EmptyReport />
           ) : (

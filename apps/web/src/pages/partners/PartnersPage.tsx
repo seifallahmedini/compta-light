@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { formatMf, TAX_RATES, type Partner } from '@compta/domain';
@@ -87,8 +88,8 @@ export function PartnersPage() {
         </div>
       </div>
 
-      {partners.isPending ? (
-        <p className="loading" aria-busy="true" />
+      {partners.isPending || partners.isError ? (
+        <Loading query={partners} />
       ) : list.length === 0 && !filtered ? (
         <section className="card empty-state">
           <span className="empty-icon" aria-hidden="true">

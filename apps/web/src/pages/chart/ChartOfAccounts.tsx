@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useSearchParams } from 'react-router';
 import { fr } from '../../i18n/fr';
 import { AccountsTab } from './AccountsTab';
@@ -45,8 +46,8 @@ export function ChartOfAccounts() {
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tab-panel">
-        {accounts.isPending ? (
-          <p className="loading" aria-busy="true" />
+        {accounts.isPending || accounts.isError ? (
+          <Loading query={accounts} />
         ) : tab === 'accounts' ? (
           <AccountsTab accounts={list} focusCode={focusCode} />
         ) : (

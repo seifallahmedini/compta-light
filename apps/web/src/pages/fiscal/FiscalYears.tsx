@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useToast } from '../../components/toast/Toasts';
@@ -40,8 +41,8 @@ export function FiscalYears() {
         {list.length > 0 && openButton}
       </header>
 
-      {years.isPending ? (
-        <p className="loading" aria-busy="true" />
+      {years.isPending || years.isError ? (
+        <Loading query={years} />
       ) : list.length === 0 ? (
         <section className="card empty-state">
           <span className="empty-icon" aria-hidden="true">

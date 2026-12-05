@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   InvitationInputSchema,
@@ -229,7 +230,7 @@ export function MembersPage() {
         <div className="members-main">
           <section className="card table-card" aria-label={t.title}>
             {!list.data ? (
-              <p className="loading" aria-busy="true" />
+              <Loading query={list} />
             ) : (
               <table className="data-table members-table">
                 <thead>

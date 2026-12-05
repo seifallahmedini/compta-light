@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { Link, useSearchParams } from 'react-router';
 import { fr } from '../../i18n/fr';
 import { formatDate, formatNonZero } from '../../lib/format';
@@ -46,7 +47,7 @@ export function JournalPage() {
       />
 
       {!ready ? (
-        <p className="loading" aria-busy="true" />
+        <Loading query={years} />
       ) : !hasYears ? (
         <NoFiscalYear />
       ) : (
@@ -71,7 +72,7 @@ export function JournalPage() {
           </RangeBar>
 
           {!jl.data ? (
-            <p className="loading" aria-busy="true" />
+            <Loading query={jl} />
           ) : jl.data.entries.length === 0 ? (
             <EmptyReport />
           ) : (

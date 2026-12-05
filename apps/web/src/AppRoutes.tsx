@@ -19,6 +19,7 @@ import { Login } from './pages/Login';
 import { MembersPage } from './pages/members/MembersPage';
 import { HistoryPage } from './pages/history/HistoryPage';
 import { Signup } from './pages/Signup';
+import { NotFoundPage } from './components/Loading';
 
 export function AppRoutes() {
   return (
@@ -49,6 +50,7 @@ export function AppRoutes() {
         <Route path="exercices" element={<FiscalYears />} />
         <Route path="membres" element={<MembersPage />} />
         <Route path="historique" element={<HistoryPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

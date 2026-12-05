@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AccountPicker } from '../../components/AccountPicker';
 import { fr } from '../../i18n/fr';
@@ -50,7 +51,7 @@ export function GeneralLedgerPage() {
       />
 
       {!ready ? (
-        <p className="loading" aria-busy="true" />
+        <Loading query={years} />
       ) : !hasYears ? (
         <NoFiscalYear />
       ) : (
@@ -77,7 +78,7 @@ export function GeneralLedgerPage() {
           {!accountId ? (
             <p className="report-prompt">{tl.choosePrompt}</p>
           ) : !gl.data ? (
-            <p className="loading" aria-busy="true" />
+            <Loading query={gl} />
           ) : gl.data.lines.length === 0 && gl.data.opening === '0.000' ? (
             <EmptyReport />
           ) : (

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loading } from '../../components/Loading';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Money, toTnd, type Entry, type SystemAccountRole } from '@compta/domain';
 import { api, ApiError } from '../../api/client';
@@ -223,7 +224,7 @@ export function MatchPanel({ line, onClose }: { line: BankLineRow; onClose: () =
       </div>
 
       {!s ? (
-        <p className="loading" aria-busy="true" />
+        <Loading query={data} />
       ) : tab === 'invoice' ? (
         <div className="match-body">
           <p className="match-section">{t.suggested}</p>
