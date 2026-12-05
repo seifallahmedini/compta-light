@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import {
   parseTeif,
   QuickEntryError,
@@ -155,6 +155,7 @@ export async function previewTeif(
         originalName: file.name.slice(0, 255),
         content: file.content,
         partnerMf: invoice.supplier.identifier,
+        partnerName: invoice.supplier.name,
         documentNumber: invoice.number,
         review,
         createdBy: ids.userId,
@@ -265,7 +266,7 @@ export async function listImports(tx: Tx) {
       originalName: imports.originalName,
       partnerMf: imports.partnerMf,
       documentNumber: imports.documentNumber,
-      partnerName: partners.name,
+      partnerName: sql<string | null>`coalesce(${partners.name}, ${imports.partnerName})`,
       entryId: imports.entryId,
       entryNumber: journalEntries.number,
       entryStatus: journalEntries.status,

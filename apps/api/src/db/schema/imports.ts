@@ -35,6 +35,8 @@ export const imports = pgTable(
     content: bytea('content').notNull(),
     /** TEIF: the supplier's matricule fiscal and invoice number, for duplicate detection. */
     partnerMf: text('partner_mf'),
+    /** The partner's name as written on the document (shown before the partner exists). */
+    partnerName: text('partner_name'),
     documentNumber: text('document_number'),
     entryId: uuid('entry_id').references(() => journalEntries.id, { onDelete: 'set null' }),
     review: jsonb('review').$type<string[]>().notNull().default([]),

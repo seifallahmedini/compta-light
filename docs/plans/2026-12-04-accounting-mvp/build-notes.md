@@ -63,6 +63,8 @@
 - Deviation from the test spec (I-025-01): `source_ref` stays the invoice number (it drives duplicate detection across typed and imported invoices); the link to the import is `imports.entry_id`.
 - Fixes from the step 24 screenshots: tax codes (TVA19, TVA0…) now show on each line of a draft and of a posted entry; opening a draft no longer moves the cursor to its last line (only a line you add takes the focus).
 
+- **Step 25 UI rework:** slim drop bar instead of a full-height zone; the company-level warning (own matricule not in the official format) shows once above the list instead of on every card; each card reads like the invoice (supplier and status, invoice number/date, MF, file on the left; TTC large with HT/FODEC/TVA/timbre on the right); notes are quiet, only "check the proposed account" is highlighted; the generated entry opens full width; account and actions share the card footer; a sticky "N factures à valider" bar offers "Tout en brouillon" and "Tout comptabiliser" (booked one after the other, in list order); booked and refused files collapse to one line. Imports now keep the supplier's name as written on the invoice (`imports.partner_name`) so the history names suppliers not created yet.
+
 ## Known issues or follow-ups
 
 - Imported credit notes (avoirs) and RS recorded at payment rather than on the invoice are not handled yet.
@@ -78,4 +80,4 @@
 
 ## Test results
 
-Unit + integration + web: 240 passed. E2E: 6 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 241 passed. E2E: 6 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

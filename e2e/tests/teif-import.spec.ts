@@ -28,7 +28,7 @@ test('E-025-01 upload a TEIF file, check it, post the purchase, find the origina
   await page.locator('input[type=file]').setInputFiles(fixture('v188-simple.xml'));
   await expect(page.getByRole('alert').first()).toContainText('Ce fichier a déjà été importé');
 
-  await card.getByRole('link', { name: 'Ouvrir' }).click();
+  await card.getByRole('link', { name: 'Ouvrir l’écriture' }).click();
   await expect(page.getByRole('heading', { name: 'AC-2027-0001' })).toBeVisible();
   await expect(page.getByText('Facture importée depuis El Fatoora.')).toBeVisible();
   const download = page.waitForEvent('download');

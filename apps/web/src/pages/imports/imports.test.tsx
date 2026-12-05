@@ -110,16 +110,13 @@ describe('TEIF import screen', () => {
 
     const card = await screen.findByRole('article', { name: 'GARAGE AUTO LAC SARL, FA-2026-0417' });
     expect(within(card).getByText('1234567R/A/M/000')).toBeInTheDocument();
-    expect(
-      within(card).getByText('Nouveau fournisseur : il sera créé à la validation'),
-    ).toBeInTheDocument();
-    expect(
-      within(card).getByText(/le compte de charges par défaut est proposé/),
-    ).toBeInTheDocument();
+    expect(within(card).getByText('Nouveau fournisseur')).toBeInTheDocument();
+    expect(within(card).getByText(/vérifiez le compte proposé/)).toBeInTheDocument();
     expect(within(card).getByText('1 191,000')).toBeInTheDocument();
+    expect(within(card).getByText('FA-2026-0417 du 15/01/2027')).toBeInTheDocument();
     expect(
       within(card).getByRole('checkbox', {
-        name: 'Toujours utiliser ce compte pour ce fournisseur',
+        name: 'Retenir ce compte pour ce fournisseur',
       }),
     ).toBeChecked();
 
@@ -127,9 +124,9 @@ describe('TEIF import screen', () => {
     await user.clear(account);
     await user.type(account, '615');
     await user.tab();
-    expect(within(card).queryByText(/le compte de charges par défaut est proposé/)).toBeNull();
+    expect(within(card).queryByText(/vérifiez le compte proposé/)).toBeNull();
 
-    await user.click(within(card).getByRole('button', { name: 'Voir l’écriture' }));
+    await user.click(within(card).getByRole('button', { name: 'Voir l’écriture générée' }));
     const entry = within(card).getByRole('table', { name: 'Écriture générée' });
     expect(within(entry).getByText('Réparation')).toBeInTheDocument();
     expect(within(entry).getAllByText('615')).toHaveLength(1);
@@ -137,10 +134,12 @@ describe('TEIF import screen', () => {
     await user.click(within(card).getByRole('button', { name: 'Comptabiliser' }));
     await waitFor(() => expect(confirmed).toHaveLength(1));
     expect(confirmed[0]).toEqual({ accountId: uuid('615'), rememberAccount: true, post: true });
-    expect(
-      await screen.findByText('Comptabilisée : AC-2027-0001', { selector: '.import-ok' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', '/ecritures/e9');
+    const done = await screen.findByRole('article', { name: 'GARAGE AUTO LAC SARL, FA-2026-0417' });
+    await within(done).findByText('Comptabilisée : AC-2027-0001');
+    expect(within(done).getByRole('link', { name: 'Ouvrir l’écriture' })).toHaveAttribute(
+      'href',
+      '/ecritures/e9',
+    );
   });
 
   it('explains why a file is refused', async () => {
@@ -150,5 +149,17 @@ describe('TEIF import screen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Fichier refusé : Cette facture est adressée au matricule 1111111AAM000',
     );
+  });
+
+  it('books every checked invoice with "Tout comptabiliser"', async () => {
+    const { handler, confirmed } = api();
+    const { container } = renderApp('/ecritures/import', handler);
+    const user = userEvent.setup();
+    const input = await fileInput(container);
+    await user.upload(input, [xml(), new File(['<TEIF/>'], 'b.xml', { type: 'text/xml' })]);
+    expect(await screen.findByText('2 factures à valider')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Tout comptabiliser' }));
+    await waitFor(() => expect(confirmed).toHaveLength(2));
+    expect(confirmed.every((c) => (c as { post: boolean }).post)).toBe(true);
   });
 });

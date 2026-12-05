@@ -1874,7 +1874,7 @@ kbd {
   text-align: right;
 }
 .lines-table .col-account {
-  width: 34%;
+  width: 30%;
 }
 .lines-table th.amount,
 .lines-table td.amount {
@@ -2627,16 +2627,17 @@ a.tag:hover {
   }
 }
 
-/* ── TEIF import (step 25) ───────────────────────────────────────────
-   One card per dropped file: the invoice as the supplier sent it on the
-   left, its totals on the right, the decision (account, actions) below. */
+/* ── TEIF import (step 25, reworked) ───────────────────────────────
+   A slim drop bar, then one card per invoice laid out like the paper:
+   who sent it on the left, what it costs on the right, the decision
+   (account and actions) in the footer. Notes are quiet; only the one
+   that needs a choice is tinted. */
 .dropzone {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-8) var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5, 1.25rem);
   margin-bottom: var(--space-4);
-  text-align: center;
   background: var(--surface);
   border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius-lg);
@@ -2656,135 +2657,253 @@ a.tag:hover {
 .dropzone-icon {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 50%;
   background: var(--primary-soft);
   color: var(--primary-text);
 }
+.dropzone-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
 .dropzone-title {
   font-weight: 600;
-}
-.dropzone-link {
-  color: var(--primary-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .dropzone-hint {
   font-size: var(--fs-sm);
   color: var(--text-faint);
-  max-width: 34rem;
+}
+.dropzone-button {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.notice svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--warning);
+}
+.bulk-bar {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bulk-count {
+  flex: 1;
+  font-weight: 600;
 }
 .import-list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   margin-bottom: var(--space-8);
 }
+
+/* Compact rows: reading, refused, done. */
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.import-row-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.import-failed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.import-failed .import-row-main span {
+  color: var(--text);
+}
+.import-done > svg {
+  color: var(--success);
+}
+.import-ok span {
+  color: var(--success);
+  font-weight: 600;
+}
+
+/* The invoice card. */
 .import-card {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5, 1.25rem);
+  padding: var(--space-5, 1.25rem);
 }
-.import-card-head {
+.ic-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: var(--space-6);
 }
-.import-file {
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
+.ic-who {
+  min-width: 0;
 }
-.import-supplier {
-  margin: var(--space-1) 0;
+.ic-supplier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
   font-family: var(--font-display);
   font-size: var(--fs-lg, 1.125rem);
   font-weight: 600;
 }
-.import-meta {
+.ic-facts {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5, 1.25rem);
   margin: 0;
   font-size: var(--fs-sm);
+}
+.ic-facts div {
+  display: flex;
+  gap: var(--space-1);
+}
+.ic-facts dt {
+  color: var(--text-faint);
+}
+.ic-facts dd {
+  margin: 0;
+}
+.ic-file {
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
-.import-invoice {
-  margin: var(--space-2) 0 0;
-  font-size: var(--fs-sm);
-}
-.import-amounts {
+.ic-total {
   display: grid;
-  grid-template-columns: auto auto;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  font-size: var(--fs-sm);
-  min-width: 13rem;
-}
-.import-amounts div {
-  display: contents;
-}
-.import-amounts dt {
-  color: var(--text-muted);
-}
-.import-amounts dd {
-  margin: 0;
+  justify-items: end;
+  flex-shrink: 0;
   text-align: right;
 }
-.import-amounts .strong dt,
-.import-amounts .strong dd {
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--border);
-  color: var(--text);
-  font-weight: 700;
+.ic-total-label {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
 }
-.import-controls {
+.ic-total-amount {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ic-breakdown {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-4);
-  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
 }
-.import-controls .field {
-  flex: 0 1 26rem;
+.ic-breakdown div {
+  display: flex;
+  gap: var(--space-1);
 }
-.import-controls .checkbox {
-  min-height: 2.75rem;
+.ic-breakdown dt {
+  color: var(--text-faint);
 }
-.import-notes {
+.ic-breakdown dd {
+  margin: 0;
+}
+.ic-notes {
   display: grid;
   gap: var(--space-1);
   margin: 0;
-  padding: var(--space-3);
+  padding: 0;
   list-style: none;
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  background: var(--warning-soft);
-  border-radius: var(--radius);
 }
-.import-notes li {
+.ic-notes li {
   display: flex;
   gap: var(--space-2);
   align-items: baseline;
 }
-.import-notes svg {
+.ic-notes svg {
   flex-shrink: 0;
-  color: var(--warning);
   position: relative;
   top: 2px;
+  color: var(--text-faint);
 }
-.import-entry {
-  max-width: 44rem;
+.ic-notes li[data-tone='warn'] {
+  color: var(--text);
 }
-.import-actions {
-  display: flex;
+.ic-notes li[data-tone='warn'] svg {
+  color: var(--warning);
+}
+.disclosure {
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
+  gap: var(--space-1);
+  padding: 0;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--primary-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.disclosure:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: var(--radius-sm);
+}
+.ic-table {
+  margin-top: var(--space-3);
+  font-size: var(--fs-sm);
+}
+.ic-table td .tag {
+  margin-left: var(--space-2);
+}
+.ic-table tr[data-role='partner'] td {
+  font-weight: 600;
+}
+.ic-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 }
-.spacer {
+.ic-account {
+  display: grid;
+  grid-template-columns: minmax(16rem, 26rem);
+  gap: var(--space-2);
   flex: 1;
+}
+.ic-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
 }
 .import-error {
   display: flex;
@@ -2793,26 +2912,43 @@ a.tag:hover {
   color: var(--danger);
   font-size: var(--fs-sm);
 }
-.import-ok {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--success);
-  font-weight: 600;
-}
-.import-ok a {
-  margin-left: var(--space-2);
-  font-weight: 500;
-}
-.import-failed {
-  border-color: var(--danger);
-}
 .section-title {
   margin: 0 0 var(--space-3);
   font-family: var(--font-display);
   font-size: var(--fs-base);
   font-weight: 600;
+}
+.file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.file-link:hover {
+  color: var(--primary-text);
+}
+.spacer {
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  .ic-head,
+  .ic-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ic-total {
+    justify-items: start;
+    text-align: left;
+  }
+  .ic-account {
+    grid-template-columns: 1fr;
+  }
+  .dropzone {
+    flex-wrap: wrap;
+  }
 }
 
 /* Entry views: where the entry came from, and each line's tax code. */
@@ -2848,4 +2984,25 @@ a.tag:hover {
   .import-actions {
     flex-wrap: wrap;
   }
+}
+.ic-table {
+  table-layout: fixed;
+}
+.ic-table th:first-child {
+  width: 48%;
+}
+.ic-table th.amount {
+  width: 8.5rem;
+}
+.ic-table td:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ic-table td .tag:first-child {
+  margin-left: 0;
+}
+.ic-table td:first-child,
+.ic-table th:first-child {
+  padding-right: var(--space-4);
 }

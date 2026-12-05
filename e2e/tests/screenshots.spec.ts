@@ -220,17 +220,19 @@ for (const scheme of ['light', 'dark'] as const) {
       .setInputFiles([fx('v188-multirate.xml'), fx('v188-simple.xml')]);
     await page.getByRole('article', { name: /ÉQUIPEMENTS DU SAHEL SA/ }).waitFor();
     await page.getByRole('article', { name: /Garage Auto Lac/ }).waitFor();
-    await page
-      .getByRole('article', { name: /ÉQUIPEMENTS/ })
-      .getByRole('button', { name: 'Voir l’écriture' })
-      .click();
-    await page.screenshot({ path: `${dir}/import-preview-${scheme}.png`, fullPage: true });
+    await page.screenshot({ path: `${dir}/import-preview-${scheme}.png` });
+    const sahel = page.getByRole('article', { name: /ÉQUIPEMENTS/ });
+    await sahel.getByRole('button', { name: 'Voir l’écriture générée' }).click();
+    await sahel.getByRole('table').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${dir}/import-preview-entry-${scheme}.png` });
     await page
       .getByRole('article', { name: /Garage Auto Lac/ })
-      .getByRole('button', { name: 'Créer le brouillon' })
+      .getByRole('button', { name: 'Enregistrer en brouillon' })
       .click();
     await page.getByText('Brouillon créé', { exact: true }).first().waitFor();
-    await page.getByRole('link', { name: 'Ouvrir' }).click();
+    await page.mouse.wheel(0, -5000);
+    await page.screenshot({ path: `${dir}/import-after-${scheme}.png` });
+    await page.getByRole('link', { name: 'Ouvrir l’écriture' }).click();
     await page.getByRole('button', { name: 'Comptabiliser' }).waitFor();
     await page
       .getByLabel('Journal')
