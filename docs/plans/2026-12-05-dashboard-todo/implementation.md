@@ -13,7 +13,7 @@ Branch `feature/dashboard-todo`, from `feature/invoice-preview` (stacked: nothin
 - Verify: domain unit tests; the existing dashboard tests still pass.
 - Tests: U-301 … U-307
 
-## Step 2: To-do items from counts
+## Step 2: To-do items from counts ✅
 
 - Files: `packages/domain/src/todo.ts` (+ test), `packages/domain/src/schemas/dashboard.ts`, `index.ts`
 - Change:

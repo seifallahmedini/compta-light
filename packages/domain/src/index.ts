@@ -24,3 +24,5 @@ export * from './taxSummary.js';
 export * from './amountInWords.js';
 export * from './invoiceView.js';
 export * from './deadlines.js';
+export * from './schemas/dashboard.js';
+export * from './todo.js';
