@@ -127,6 +127,29 @@ describe('quick entry API', () => {
     expect(dup.json().title).toContain('déjà saisie (brouillon)');
   });
 
+  it('review fix: a reversed invoice can be entered again, corrected', async () => {
+    const co = await ledgerCompany(app, t);
+    const p = await supplier(co);
+    const body = {
+      kind: 'purchase',
+      date: '2027-01-20',
+      reference: 'FA-10',
+      partnerId: p.id,
+      lines: [{ accountId: co.account('606'), ht: '100', taxCode: 'TVA19' }],
+    };
+    const first: Entry = (await call(co, 'POST', '/entries/quick', body)).json();
+    expect((await call(co, 'POST', `/entries/${first.id}/post`)).statusCode).toBe(200);
+    expect((await call(co, 'POST', '/entries/quick', body)).statusCode).toBe(409);
+    expect(
+      (await call(co, 'POST', `/entries/${first.id}/reverse`, { date: '2027-01-25' })).statusCode,
+    ).toBe(201);
+    const corrected = await call(co, 'POST', '/entries/quick', {
+      ...body,
+      lines: [{ accountId: co.account('606'), ht: '110', taxCode: 'TVA19' }],
+    });
+    expect(corrected.statusCode, corrected.body).toBe(201);
+  });
+
   it('reports domain errors as 422 with their code', async () => {
     const co = await ledgerCompany(app, t);
     const res = await call(co, 'POST', '/entries/quick', {

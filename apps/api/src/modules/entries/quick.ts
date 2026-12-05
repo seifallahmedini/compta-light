@@ -34,7 +34,8 @@ async function build(tx: Tx, input: QuickEntryInput, duplicateCode: string) {
     if (!partner) throw notFound('Tiers');
     partnerName = partnerName || partner.name;
     const sources = SAME_DOCUMENTS[input.kind];
-    // The same invoice number from the same partner was already entered (typed or imported).
+    // The same invoice number from the same partner was already entered (typed or imported)
+    // and is still standing: a reversed one may be entered again, corrected.
     const [dup] = await tx
       .execute<{ number: string | null }>(
         sql`
@@ -44,6 +45,8 @@ async function build(tx: Tx, input: QuickEntryInput, duplicateCode: string) {
         sql`, `,
       )})
         and e.source_ref = ${input.reference}
+        and e.reverses_entry_id is null
+        and not exists (select 1 from journal_entries r where r.reverses_entry_id = e.id)
         and exists (select 1 from entry_lines l where l.entry_id = e.id and l.partner_id = ${input.partnerId})
       limit 1`,
       )
