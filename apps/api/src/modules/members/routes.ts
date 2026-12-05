@@ -1,5 +1,5 @@
+import { hashPassword, verifyPassword } from '../auth/password.js';
 import { randomBytes } from 'node:crypto';
-import argon2 from 'argon2';
 import { and, asc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
@@ -285,7 +285,7 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
       if (user) {
         // Counted per account, like the login: the accept form is another way to guess it.
         loginAttempts.check(inv.email, request.ip);
-        if (!(await argon2.verify(user.passwordHash, password))) {
+        if (!(await verifyPassword(user.passwordHash, password))) {
           loginAttempts.fail(inv.email, request.ip);
           throw new AppError(401, 'INVALID_CREDENTIALS', 'Mot de passe incorrect');
         }
@@ -296,7 +296,7 @@ export async function membersRoutes(fastify: FastifyInstance): Promise<void> {
           throw new AppError(400, 'WEAK_PASSWORD', checked.error.issues[0]!.message);
         }
       }
-      const passwordHash = user ? null : await argon2.hash(password, { type: argon2.argon2id });
+      const passwordHash = user ? null : await hashPassword(password);
 
       const joined = await db.transaction(async (tx) => {
         // Claim the token first: a second accept (double click, replay) finds it used.

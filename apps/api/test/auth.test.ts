@@ -95,7 +95,7 @@ describe('auth', () => {
     expect(me.statusCode).toBe(401);
   });
 
-  it('I-005-06 stores the password hashed with argon2id', async () => {
+  it('I-005-06 stores the password hashed with argon2id (WebAssembly, no native build)', async () => {
     const s = await signup(app);
     const { rows } = await t.pool.query(`select password_hash from users where id = $1`, [
       s.userId,

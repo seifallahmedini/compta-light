@@ -1,5 +1,5 @@
+import { hashPassword } from '../modules/auth/password.js';
 import { randomUUID } from 'node:crypto';
-import argon2 from 'argon2';
 import type { FastifyInstance } from 'fastify';
 import { authRepo } from '../modules/auth/repo.js';
 import { startSession } from '../modules/auth/session.js';
@@ -18,7 +18,7 @@ export async function testSupportRoutes(app: FastifyInstance): Promise<void> {
       matriculeFiscal: `${suffix.toUpperCase()}/M/A/000`,
       email,
       fullName: 'Utilisateur E2E',
-      passwordHash: await argon2.hash(password, { type: argon2.argon2id }),
+      passwordHash: await hashPassword(password),
     });
     await app.onTenantCreated(tenant.id);
     // Signed in at once: going through /auth/login would hit its rate limit in a full e2e run.

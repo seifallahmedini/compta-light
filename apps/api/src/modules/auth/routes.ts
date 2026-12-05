@@ -1,4 +1,4 @@
-import argon2 from 'argon2';
+import { hashPassword, verifyPassword } from './password.js';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { LoginInputSchema, MeSchema, SignupInputSchema } from '@compta/domain';
@@ -8,7 +8,7 @@ import { authRepo } from './repo.js';
 import { auth, requireAuth, SESSION_COOKIE, startSession } from './session.js';
 
 // Used to spend the same time on unknown emails as on wrong passwords.
-const DUMMY_HASH = await argon2.hash('dummy-password-for-timing', { type: argon2.argon2id });
+const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
 
 /**
  * Wrong passwords, counted per account: 5 from one address lock that address out of the account
@@ -47,7 +47,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
       if (await repo.findUserByEmail(input.email)) {
         throw conflict('EMAIL_TAKEN', 'Un compte existe déjà avec cette adresse e-mail');
       }
-      const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+      const passwordHash = await hashPassword(input.password);
       const { tenant, user } = await repo.createTenantWithOwner({
         companyName: input.companyName,
         matriculeFiscal: input.matriculeFiscal,
@@ -71,7 +71,7 @@ export async function authRoutes(fastify: FastifyInstance): Promise<void> {
       const { email, password } = request.body;
       loginAttempts.check(email, request.ip);
       const user = await repo.findUserByEmail(email);
-      const ok = await argon2.verify(user?.passwordHash ?? DUMMY_HASH, password);
+      const ok = await verifyPassword(user?.passwordHash ?? DUMMY_HASH, password);
       if (!user || !ok) {
         loginAttempts.fail(email, request.ip);
         throw new AppError(401, 'INVALID_CREDENTIALS', 'E-mail ou mot de passe incorrect');
