@@ -2,7 +2,7 @@
 
 Branch `feature/accountant-platform`, stacked on `feature/dashboard-todo` (which is stacked on `feature/invoice-preview`).
 
-## Step 1: Firm schemas and portfolio status in the domain
+## Step 1: Firm schemas and portfolio status in the domain ✅
 
 - Files:
   - `packages/domain/src/schemas/firms.ts`

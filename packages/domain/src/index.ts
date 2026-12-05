@@ -26,3 +26,5 @@ export * from './invoiceView.js';
 export * from './deadlines.js';
 export * from './schemas/dashboard.js';
 export * from './todo.js';
+export * from './schemas/firms.js';
+export * from './portfolio.js';
