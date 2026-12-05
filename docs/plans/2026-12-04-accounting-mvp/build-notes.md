@@ -50,7 +50,11 @@
 
 - **Step 20 (tax rates):** open question 3 answered by research (`docs/research/2026-12-05-rs-rates-and-teif.md`), to be confirmed by the accountant. Rates live in `TAX_RATES` (domain) and are upserted into the global `tax_rates` table after every migration; companies can read but not change them. Migration numbers moved on (0009/0010) because earlier steps added migrations.
 
+- **Step 21 (partners):** "Tiers" screen and `/partners` API. The matricule fiscal is optional (individuals), validated with the TEIF guide's rules, stored canonical (`1234567RAM000`, DB check) and shown printed (`1234567R/A/M/000`); unique per company. Search ignores accents and MF separators. A supplier can carry its usual RS code, used by quick entry. `entry_lines.partner_id` now references `partners`.
+
 ## Known issues or follow-ups
+
+- The company's own matricule fiscal at sign-up is still free text; tightening it to the same rules needs a migration of existing values.
 
 - No year-end closing entries yet (résultat, à-nouveaux): the result of a closed year is not carried into class 1. Planned with year-end work after the MVP.
 
@@ -61,4 +65,4 @@
 
 ## Test results
 
-Unit + integration + web: 176 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).
+Unit + integration + web: 189 passed. E2E: 4 passed (screenshot helpers skipped unless `SCREENSHOTS=1`).

@@ -2348,3 +2348,86 @@ a.tag:hover {
     overflow: visible;
   }
 }
+
+/* ── Partners (step 21) ──────────────────────────────────────────── */
+.modal-wide {
+  max-width: 34rem;
+}
+.segmented-field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.segmented-field legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.segment {
+  position: relative;
+  display: grid;
+}
+.segment input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.segment span {
+  display: grid;
+  place-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-align: center;
+}
+.segment input:checked + span {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.segment input:focus-visible + span {
+  box-shadow: var(--focus);
+}
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.checkbox input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+}
+.row-title {
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+}
+.row-sub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.muted {
+  color: var(--text-faint);
+}
+.partners-table .row-link {
+  cursor: pointer;
+}

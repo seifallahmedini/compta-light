@@ -3,3 +3,4 @@ export * from './accounts.js';
 export * from './periods.js';
 export * from './ledger.js';
 export * from './tax.js';
+export * from './partners.js';

@@ -161,7 +161,7 @@ e2e             Playwright
 - Change: global table `tax_rates(code, kind TVA|RS, rate_bp, label, valid_from, valid_to)`, seeded with TVA19/TVA13/TVA7/TVA0/EXO + the RS rates from open question 3; `rateFor(code, date)`; `computeTvaLine(base, rate)` rounding to the millime.
 - Tests: U-020-01..05, I-020-01
 
-### Step 21: Partners (clients / suppliers)
+### Step 21: Partners (clients / suppliers) ✅
 
 - Files: `db/schema/partners.ts`, `drizzle/0007_partners.sql`, `modules/partners/*`, `apps/web/src/pages/Partners.tsx`, `packages/domain/src/matriculeFiscal.ts`
 - Change: `partners(id, tenant_id, kind client|supplier|both, name, matricule_fiscal, address)`; matricule fiscal format validation + normalisation; unique per tenant; CRUD + search.

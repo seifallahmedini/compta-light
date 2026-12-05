@@ -85,6 +85,22 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/etats/journaux'),
       },
       {
+        id: 'p-partners',
+        group: t.pages,
+        label: fr.nav.partners,
+        icon: 'users',
+        keywords: 'tiers clients fournisseurs matricule',
+        run: go('/tiers'),
+      },
+      {
+        id: 'a-new-partner',
+        group: t.actions,
+        label: fr.partners.new,
+        icon: 'plus',
+        keywords: 'nouveau tiers client fournisseur ajouter',
+        run: go('/tiers?nouveau=1'),
+      },
+      {
         id: 'p-chart',
         group: t.pages,
         label: fr.nav.chart,

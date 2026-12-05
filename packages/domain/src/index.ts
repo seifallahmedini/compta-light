@@ -9,3 +9,5 @@ export * from './schemas/entries.js';
 export * from './reports.js';
 export * from './csv.js';
 export * from './tax.js';
+export * from './matriculeFiscal.js';
+export * from './schemas/partners.js';
