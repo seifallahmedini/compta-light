@@ -346,6 +346,8 @@ export const fr = {
     deadlineName: {
       MONTHLY_RETURN: (period: string) => `déclaration mensuelle de ${period}`,
       IS_RETURN: (period: string) => `déclaration de l’IS ${period}`,
+      IS_INSTALMENT: (period: string) =>
+        `acompte provisionnel n° ${period.slice(-1)} de ${period.slice(0, 4)}`,
       RNE_FINANCIAL_STATEMENTS: (period: string) => `dépôt des états financiers ${period}`,
       CNSS: (period: string) => `déclaration CNSS du ${period}`,
     },

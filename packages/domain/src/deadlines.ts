@@ -14,15 +14,19 @@ export interface DeadlineProfile {
   audited: boolean;
   /** Has employees: quarterly CNSS returns. */
   hasEmployees: boolean;
+  /** Owes IS instalments this year (not in the first year: they follow last year's IS). */
+  instalmentsDue?: boolean;
 }
 
 export const DEFAULT_DEADLINE_PROFILE: DeadlineProfile = {
   eFiler: false,
   audited: false,
   hasEmployees: false,
+  instalmentsDue: false,
 };
 
-export type DeadlineCode = 'MONTHLY_RETURN' | 'IS_RETURN' | 'RNE_FINANCIAL_STATEMENTS' | 'CNSS';
+export type DeadlineCode =
+  'MONTHLY_RETURN' | 'IS_RETURN' | 'IS_INSTALMENT' | 'RNE_FINANCIAL_STATEMENTS' | 'CNSS';
 
 export interface DeadlineRule {
   code: DeadlineCode;
@@ -58,6 +62,13 @@ export const DEADLINE_RULES: readonly DeadlineRule[] = [
     inYear: (y, p) => [{ dueDate: iso(y, p.audited ? 6 : 3, 25), period: String(y - 1) }],
   },
   {
+    code: 'IS_INSTALMENT',
+    label: 'Acompte provisionnel de l’impôt sur les sociétés',
+    source: 'https://taxsummaries.pwc.com/tunisia/corporate/tax-administration',
+    applies: (p) => p.instalmentsDue === true,
+    inYear: (y) => [6, 9, 12].map((m, i) => ({ dueDate: iso(y, m, 28), period: `${y}-A${i + 1}` })),
+  },
+  {
     code: 'RNE_FINANCIAL_STATEMENTS',
     label: 'Dépôt des états financiers au RNE',
     source:
@@ -83,7 +94,7 @@ export interface Deadline {
   code: DeadlineCode;
   label: string;
   dueDate: string;
-  /** "2026-11" (a month), "2026-T4" (a quarter) or "2026" (a financial year). */
+  /** "2026-11" (a month), "2026-T4" (a quarter), "2026-A2" (an instalment) or "2026" (a year). */
   period: string;
   /** Whole days from today (0 = due today). */
   daysLeft: number;

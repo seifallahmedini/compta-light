@@ -28,3 +28,4 @@ export * from './schemas/dashboard.js';
 export * from './todo.js';
 export * from './schemas/firms.js';
 export * from './portfolio.js';
+export * from './yearEndTax.js';
