@@ -15,7 +15,11 @@ export function sniff(content: Buffer): SniffedType | null {
   if (content[0] === 0xff && content[1] === 0xd8 && content[2] === 0xff) return 'image/jpeg';
   if (content.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
     return 'image/png';
-  const head = content.subarray(0, 64).toString('utf8').replace(/^\uFEFF/, '').trimStart();
+  const head = content
+    .subarray(0, 64)
+    .toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .trimStart();
   if (head.startsWith('<?xml') || head.startsWith('<')) return 'application/xml';
   return null;
 }

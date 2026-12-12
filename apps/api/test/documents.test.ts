@@ -6,6 +6,7 @@ import { auditEvents } from '../src/db/schema/index.js';
 import { createTestDatabase, type TestDatabase } from './pg.js';
 import { testConfig } from './helpers.js';
 import { ledgerCompany } from './ledger-fixtures.js';
+import { renderPdf } from '../src/pdf/layout.js';
 
 let t: TestDatabase;
 let app: App;
@@ -134,5 +135,32 @@ describe('documents: upload, list, download, discard', () => {
     expect((await list(co, 'discarded')).map((d) => d.id)).toEqual([doc.id]);
     const back = await call(co, 'POST', `/documents/${doc.id}/restore`);
     expect(back.json().status).toBe('inbox');
+  });
+});
+
+describe('documents: suggestions', () => {
+  it('I-618 reads suggestions from a PDF with text', async () => {
+    const co = await ledgerCompany(app, t);
+    const file = await renderPdf({
+      content: [
+        'Papeterie du Lac',
+        'MF : 7654321C/A/M/000',
+        'Date : 14/02/2027',
+        'Total HT 100,000',
+        'Total TVA 19,000',
+        'Total TTC 120,000',
+      ],
+      defaultStyle: { font: 'Helvetica' },
+    });
+    const res = await upload(co, 'papeterie.pdf', file, 'application/pdf');
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().suggestions).toMatchObject({
+      date: { value: '2027-02-14' },
+      partnerMf: { value: '7654321CAM000' },
+      totalHt: { value: '100.000' },
+      tva: { value: '19.000' },
+      totalTtc: { value: '120.000' },
+      notes: ['TOTALS_WITH_STAMP'],
+    });
   });
 });

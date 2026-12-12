@@ -2,7 +2,17 @@ import multipart from '@fastify/multipart';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { DOCUMENT_MAX_BYTES, DocumentListQuerySchema, DocumentSchema } from '@compta/domain';
+import {
+  DOCUMENT_MAX_BYTES,
+  DocumentListQuerySchema,
+  DocumentSchema,
+  suggestFromText,
+  type DocumentSuggestions,
+  type TextItem,
+} from '@compta/domain';
+import { tenants } from '../../db/schema/index.js';
+import type { Tx } from '../../db/withTenant.js';
+import { pdfTextItems } from '../imports/pdfText.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import {
@@ -33,6 +43,35 @@ async function readUpload(request: FastifyRequest) {
   return { name: file.filename || 'document', content, mime };
 }
 
+/** The PDF's text as lines, top to bottom (items on the same baseline joined). */
+export function textLines(items: TextItem[]): string {
+  const sorted = [...items].sort((a, b) => a.page - b.page || b.y - a.y || a.x - b.x);
+  const lines: string[] = [];
+  let current: TextItem[] = [];
+  for (const item of sorted) {
+    const prev = current[0];
+    if (prev && (prev.page !== item.page || Math.abs(prev.y - item.y) > 2)) {
+      lines.push(current.map((i) => i.str.trim()).join(' '));
+      current = [];
+    }
+    current.push(item);
+  }
+  if (current.length) lines.push(current.map((i) => i.str.trim()).join(' '));
+  return lines.join('\n');
+}
+
+/** Suggestions from a PDF's text layer; a scan or an unreadable file simply gives none. */
+async function pdfSuggestions(tx: Tx, content: Buffer): Promise<DocumentSuggestions> {
+  try {
+    const text = textLines(await pdfTextItems(content));
+    if (!text) return {};
+    const [company] = await tx.select({ mf: tenants.matriculeFiscal }).from(tenants);
+    return suggestFromText(text, company?.mf ?? '');
+  } catch {
+    return {};
+  }
+}
+
 export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
   await fastify.register(multipart, {
     limits: { fileSize: DOCUMENT_MAX_BYTES, files: 1, fields: 0 },
@@ -55,9 +94,11 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     if (file.mime === 'application/xml') {
       throw new AppError(415, 'UNSUPPORTED_MEDIA', TYPES_MESSAGE);
     }
-    const doc = await request.tenantTx((tx) =>
-      insertDocument(tx, { tenantId, userId, ...file, kind: 'receipt' }),
-    );
+    const doc = await request.tenantTx(async (tx) => {
+      const suggestions =
+        file.mime === 'application/pdf' ? await pdfSuggestions(tx, file.content) : {};
+      return insertDocument(tx, { tenantId, userId, ...file, kind: 'receipt', suggestions });
+    });
     return reply.status(201).send(doc);
   });
 
