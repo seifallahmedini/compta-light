@@ -1,0 +1,201 @@
+import { createHash } from 'node:crypto';
+import { and, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import type { DocumentKind, DocumentSuggestions, DocumentView } from '@compta/domain';
+import { documents, journalEntries } from '../../db/schema/index.js';
+import type { Tx } from '../../db/withTenant.js';
+import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
+import { AppError, conflict, notFound } from '../../errors.js';
+import { recordAudit } from '../../audit.js';
+
+export type SniffedType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/xml';
+
+/** Reads the file type from its first bytes; the name and the browser's type are not trusted. */
+export function sniff(content: Buffer): SniffedType | null {
+  if (content.subarray(0, 5).toString('latin1') === '%PDF-') return 'application/pdf';
+  if (content[0] === 0xff && content[1] === 0xd8 && content[2] === 0xff) return 'image/jpeg';
+  if (content.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
+    return 'image/png';
+  const head = content.subarray(0, 64).toString('utf8').replace(/^\uFEFF/, '').trimStart();
+  if (head.startsWith('<?xml') || head.startsWith('<')) return 'application/xml';
+  return null;
+}
+
+const statusSql = sql<DocumentView['status']>`case
+  when ${documents.discardedAt} is not null then 'discarded'
+  when ${documents.entryId} is not null or ${documents.bankLineId} is not null then 'linked'
+  else 'inbox' end`;
+
+const columns = {
+  id: documents.id,
+  kind: documents.kind,
+  status: statusSql,
+  originalName: documents.originalName,
+  mime: documents.mime,
+  size: documents.size,
+  suggestions: documents.suggestions,
+  importId: documents.importId,
+  entryId: documents.entryId,
+  bankLineId: documents.bankLineId,
+  entryNumber: journalEntries.number,
+  entryDate: journalEntries.entryDate,
+  entryLabel: journalEntries.label,
+  createdAt: documents.createdAt,
+};
+
+type Row = {
+  [K in keyof typeof columns]: unknown;
+};
+
+const view = (r: Row): DocumentView => ({
+  id: r.id as string,
+  kind: r.kind as DocumentKind,
+  status: r.status as DocumentView['status'],
+  originalName: r.originalName as string,
+  mime: r.mime as string,
+  size: r.size as number,
+  suggestions: (r.suggestions ?? {}) as DocumentSuggestions,
+  importId: (r.importId as string | null) ?? null,
+  entryId: (r.entryId as string | null) ?? null,
+  bankLineId: (r.bankLineId as string | null) ?? null,
+  entry: r.entryId
+    ? {
+        number: (r.entryNumber as string | null) ?? null,
+        date: String(r.entryDate),
+        label: String(r.entryLabel ?? ''),
+      }
+    : null,
+  createdAt: new Date(r.createdAt as string | Date).toISOString(),
+});
+
+const base = (tx: Tx) =>
+  tx
+    .select(columns)
+    .from(documents)
+    .leftJoin(journalEntries, eq(journalEntries.id, documents.entryId));
+
+export async function listDocuments(
+  tx: Tx,
+  status: 'inbox' | 'linked' | 'discarded' | 'all',
+): Promise<DocumentView[]> {
+  const linked = or(isNotNull(documents.entryId), isNotNull(documents.bankLineId));
+  const where =
+    status === 'all'
+      ? undefined
+      : status === 'discarded'
+        ? isNotNull(documents.discardedAt)
+        : status === 'linked'
+          ? and(isNull(documents.discardedAt), linked)
+          : and(
+              isNull(documents.discardedAt),
+              isNull(documents.entryId),
+              isNull(documents.bankLineId),
+            );
+  const rows = await base(tx).where(where).orderBy(desc(documents.createdAt));
+  return rows.map(view);
+}
+
+export async function getDocument(tx: Tx, id: string): Promise<DocumentView> {
+  const [row] = await base(tx).where(eq(documents.id, id));
+  if (!row) throw notFound('Document');
+  return view(row);
+}
+
+export interface NewDocument {
+  tenantId: string;
+  userId: string;
+  name: string;
+  content: Buffer;
+  mime: SniffedType;
+  kind: DocumentKind;
+  suggestions?: DocumentSuggestions;
+  importId?: string | null;
+}
+
+export const fileHash = (content: Buffer) => createHash('sha256').update(content).digest('hex');
+
+/** Stores a new document; the same bytes twice for a company is a 409 with the first id. */
+export async function insertDocument(tx: Tx, d: NewDocument): Promise<DocumentView> {
+  const hash = fileHash(d.content);
+  const [existing] = await tx
+    .select({ id: documents.id })
+    .from(documents)
+    .where(eq(documents.fileHash, hash));
+  if (existing) {
+    throw conflict('DOCUMENT_DUPLICATE', 'Ce fichier est déjà dans vos documents', {
+      id: existing.id,
+    });
+  }
+  let id: string;
+  try {
+    const [row] = await tx
+      .insert(documents)
+      .values({
+        tenantId: d.tenantId,
+        kind: d.kind,
+        originalName: d.name.slice(0, 200),
+        mime: d.mime,
+        size: d.content.length,
+        fileHash: hash,
+        content: d.content,
+        suggestions: d.suggestions ?? {},
+        importId: d.importId ?? null,
+        createdBy: d.userId,
+      })
+      .returning({ id: documents.id });
+    id = row!.id;
+  } catch (error) {
+    if (pgErrorCode(error) === UNIQUE_VIOLATION) {
+      throw conflict('DOCUMENT_DUPLICATE', 'Ce fichier est déjà dans vos documents');
+    }
+    throw error;
+  }
+  await recordAudit(tx, {
+    tenantId: d.tenantId,
+    userId: d.userId,
+    action: 'document.uploaded',
+    targetType: 'document',
+    targetId: id,
+    details: { name: d.name, kind: d.kind },
+  });
+  return getDocument(tx, id);
+}
+
+export async function setDiscarded(
+  tx: Tx,
+  ctx: { tenantId: string; userId: string },
+  id: string,
+  discarded: boolean,
+): Promise<DocumentView> {
+  const doc = await getDocument(tx, id);
+  if (discarded && doc.status === 'linked') {
+    throw new AppError(
+      409,
+      'DOCUMENT_LINKED',
+      'Ce document justifie une écriture : détachez-le avant de l’écarter',
+    );
+  }
+  await tx
+    .update(documents)
+    .set({ discardedAt: discarded ? new Date() : null })
+    .where(eq(documents.id, id));
+  if (discarded) {
+    await recordAudit(tx, {
+      ...ctx,
+      action: 'document.discarded',
+      targetType: 'document',
+      targetId: id,
+      details: { name: doc.originalName },
+    });
+  }
+  return getDocument(tx, id);
+}
+
+/** The stored file, for download. */
+export async function documentFile(tx: Tx, id: string) {
+  const [row] = await tx
+    .select({ name: documents.originalName, mime: documents.mime, content: documents.content })
+    .from(documents)
+    .where(eq(documents.id, id));
+  if (!row) throw notFound('Document');
+  return row;
+}

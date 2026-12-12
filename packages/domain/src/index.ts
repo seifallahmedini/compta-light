@@ -30,3 +30,4 @@ export * from './schemas/firms.js';
 export * from './portfolio.js';
 export * from './yearEndTax.js';
 export * from './schemas/yearEnd.js';
+export * from './schemas/documents.js';

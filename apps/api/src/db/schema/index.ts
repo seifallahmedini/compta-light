@@ -10,3 +10,4 @@ export * from './lettering.js';
 export * from './audit.js';
 export * from './invitations.js';
 export * from './firms.js';
+export * from './documents.js';
