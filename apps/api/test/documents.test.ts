@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { DocumentView } from '@compta/domain';
@@ -162,5 +164,53 @@ describe('documents: suggestions', () => {
       totalTtc: { value: '120.000' },
       notes: ['TOTALS_WITH_STAMP'],
     });
+  });
+});
+
+export const teifFile = (name: string) =>
+  readFileSync(
+    fileURLToPath(new URL(`../../../packages/domain/test/fixtures/teif/${name}`, import.meta.url)),
+  );
+/** In v187-comma.xml the seller is 0987654BAP000. */
+export const SELLER_MF = '0987654B/A/P/000';
+
+describe('documents: El Fatoora files', () => {
+  it('I-620 an invoice we issued becomes a sales document with its import', async () => {
+    const co = await ledgerCompany(app, t, { matriculeFiscal: SELLER_MF });
+    const res = await upload(co, 'FV-187.xml', teifFile('v187-comma.xml'), 'text/xml');
+    expect(res.statusCode, res.body).toBe(201);
+    const doc = res.json() as DocumentView;
+    expect(doc).toMatchObject({ kind: 'teif_sale', mime: 'application/xml', status: 'inbox' });
+    expect(doc.importId).toBeTruthy();
+    const preview = await call(co, 'GET', `/documents/${doc.id}/teif`);
+    expect(preview.statusCode, preview.body).toBe(200);
+    expect(preview.json()).toMatchObject({
+      direction: 'sale',
+      importId: doc.importId,
+      input: { kind: 'sale', totalTtc: '1191.000' },
+      review: expect.arrayContaining(['CLIENT_NEW']),
+    });
+  });
+
+  it('a supplier invoice becomes a purchase document', async () => {
+    const co = await ledgerCompany(app, t, { matriculeFiscal: '7654321C/A/M/000' });
+    const res = await upload(co, 'FA.xml', teifFile('v188-simple.xml'), 'application/xml');
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().kind).toBe('teif_purchase');
+  });
+
+  it('I-621 the same sales file twice is a duplicate', async () => {
+    const co = await ledgerCompany(app, t, { matriculeFiscal: SELLER_MF });
+    await upload(co, 'a.xml', teifFile('v187-comma.xml'), 'text/xml');
+    const again = await upload(co, 'b.xml', teifFile('v187-comma.xml'), 'text/xml');
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe('DOCUMENT_DUPLICATE');
+  });
+
+  it('an XML file that is not El Fatoora is refused with the reason', async () => {
+    const co = await ledgerCompany(app, t);
+    const res = await upload(co, 'x.xml', Buffer.from('<?xml version="1.0"?><a/>'), 'text/xml');
+    expect(res.statusCode).toBe(422);
+    expect(res.json().code).toMatch(/^TEIF_/);
   });
 });

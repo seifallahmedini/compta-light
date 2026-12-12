@@ -13,6 +13,7 @@ import {
 import { tenants } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pdfTextItems } from '../imports/pdfText.js';
+import { previewTeif } from '../imports/teif.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import {
@@ -91,10 +92,18 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
   app.post('/documents', async (request, reply) => {
     const { tenantId, userId } = auth(request);
     const file = await readUpload(request);
-    if (file.mime === 'application/xml') {
-      throw new AppError(415, 'UNSUPPORTED_MEDIA', TYPES_MESSAGE);
-    }
     const doc = await request.tenantTx(async (tx) => {
+      if (file.mime === 'application/xml') {
+        // El Fatoora: the import flow checks and stores the invoice; the document points to it.
+        const preview = await previewTeif(tx, { tenantId, userId }, file);
+        return insertDocument(tx, {
+          tenantId,
+          userId,
+          ...file,
+          kind: preview.direction === 'sale' ? 'teif_sale' : 'teif_purchase',
+          importId: preview.importId,
+        });
+      }
       const suggestions =
         file.mime === 'application/pdf' ? await pdfSuggestions(tx, file.content) : {};
       return insertDocument(tx, { tenantId, userId, ...file, kind: 'receipt', suggestions });
@@ -107,6 +116,18 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { params: IdParams, response: { 200: DocumentSchema } } },
     async (request) => request.tenantTx((tx) => getDocument(tx, request.params.id)),
   );
+
+  /** For an El Fatoora document: what confirming it will book (the import preview). */
+  app.get('/documents/:id/teif', { schema: { params: IdParams } }, async (request) => {
+    const ids = auth(request);
+    return request.tenantTx(async (tx) => {
+      const file = await documentFile(tx, request.params.id);
+      if (file.mime !== 'application/xml') {
+        throw new AppError(409, 'NOT_TEIF', 'Ce document n’est pas un fichier El Fatoora');
+      }
+      return previewTeif(tx, ids, { name: file.name, content: file.content });
+    });
+  });
 
   /** The file as received, shown in the browser (inline) for the preview. */
   app.get('/documents/:id/file', { schema: { params: IdParams } }, async (request, reply) => {

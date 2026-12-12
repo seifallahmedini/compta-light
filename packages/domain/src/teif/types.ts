@@ -52,7 +52,8 @@ export type TeifErrorCode =
   | 'TEIF_UNSUPPORTED_VERSION'
   | 'TEIF_TOTALS_MISMATCH'
   | 'TEIF_UNSUPPORTED_DOCUMENT'
-  | 'TEIF_WRONG_BUYER';
+  | 'TEIF_WRONG_BUYER'
+  | 'TEIF_NOT_OURS';
 
 export class TeifError extends Error {
   constructor(

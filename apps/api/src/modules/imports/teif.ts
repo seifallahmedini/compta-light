@@ -4,10 +4,13 @@ import {
   parseTeif,
   QuickEntryError,
   TeifError,
+  teifDirection,
   teifToPurchase,
+  teifToSale,
   type QuickEntryInput,
   type TeifInvoice,
   type TeifReviewNote,
+  type TeifSaleReviewNote,
 } from '@compta/domain';
 import { accounts, imports, journalEntries, partners, tenants } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
@@ -19,13 +22,17 @@ import { recordAudit } from '../../audit.js';
 
 export const TEIF_MAX_BYTES = 2 * 1024 * 1024;
 
-export type ImportReview = TeifReviewNote | 'SUPPLIER_NEW';
+export type ImportReview = TeifReviewNote | TeifSaleReviewNote | 'SUPPLIER_NEW' | 'CLIENT_NEW';
+
+export type TeifSide = 'sale' | 'purchase';
 
 export interface TeifPreview {
   importId: string;
   fileName: string;
   invoice: TeifInvoice;
-  /** The existing partner, or null when it will be created on confirm. */
+  /** A sale when the company issued the invoice, a purchase when it received it. */
+  direction: TeifSide;
+  /** The other party (the client of a sale, kept under this name for the import screen). */
   supplier: {
     id: string | null;
     name: string;
@@ -59,14 +66,26 @@ function parse(content: Buffer): TeifInvoice {
   }
 }
 
+const companyMf = async (tx: Tx) =>
+  (await tx.select({ mf: tenants.matriculeFiscal }).from(tenants))[0]!.mf;
+
+/** Sale when we issued it; otherwise purchase (the purchase rules refuse a foreign buyer). */
+const sideOf = (invoice: TeifInvoice, mf: string): TeifSide =>
+  teifDirection(invoice, mf) === 'sale' ? 'sale' : 'purchase';
+
+/** The other party of the invoice: the client of a sale, the supplier of a purchase. */
+const otherParty = (invoice: TeifInvoice, side: TeifSide) =>
+  side === 'sale' ? invoice.buyer : invoice.supplier;
+
 /** Refuses an invoice already turned into an entry (another file, or typed by hand). */
-async function checkNotImported(tx: Tx, invoice: TeifInvoice, exceptId?: string) {
+async function checkNotImported(tx: Tx, invoice: TeifInvoice, side: TeifSide, exceptId?: string) {
+  const party = otherParty(invoice, side);
   const [same] = await tx
     .select({ id: imports.id })
     .from(imports)
     .where(
       and(
-        eq(imports.partnerMf, invoice.supplier.identifier),
+        eq(imports.partnerMf, party.identifier),
         eq(imports.documentNumber, invoice.number),
         isNotNull(imports.entryId),
         exceptId ? ne(imports.id, exceptId) : undefined,
@@ -75,40 +94,60 @@ async function checkNotImported(tx: Tx, invoice: TeifInvoice, exceptId?: string)
   if (same) {
     throw conflict(
       'DUPLICATE_INVOICE',
-      `La facture ${invoice.number} de ${invoice.supplier.name ?? invoice.supplier.identifier} est déjà importée`,
+      side === 'sale'
+        ? `La facture ${invoice.number} à ${party.name ?? party.identifier} est déjà importée`
+        : `La facture ${invoice.number} de ${party.name ?? party.identifier} est déjà importée`,
     );
   }
 }
 
-async function findSupplier(tx: Tx, invoice: TeifInvoice) {
+async function findPartner(tx: Tx, invoice: TeifInvoice, side: TeifSide) {
   const [p] = await tx
     .select()
     .from(partners)
-    .where(eq(partners.matriculeFiscal, invoice.supplier.identifier));
+    .where(eq(partners.matriculeFiscal, otherParty(invoice, side).identifier));
   return p ?? null;
 }
 
-async function buildPurchase(
+async function buildEntryInput(
   tx: Tx,
   invoice: TeifInvoice,
-  supplier: Awaited<ReturnType<typeof findSupplier>> | undefined,
-) {
-  const [company] = await tx.select({ mf: tenants.matriculeFiscal }).from(tenants);
-  const defaultExpense = (await accountsRepo(tx).listSystemAccounts()).find(
-    (s) => s.role === 'DEFAULT_EXPENSE',
-  );
-  if (!defaultExpense)
-    throw new AppError(422, 'MISSING_SYSTEM_ACCOUNT', 'Compte de charges par défaut manquant');
+  side: TeifSide,
+  partner: Awaited<ReturnType<typeof findPartner>> | undefined,
+): Promise<{ input: QuickEntryInput; review: ImportReview[] }> {
+  const mf = await companyMf(tx);
+  const role = side === 'sale' ? 'DEFAULT_REVENUE' : 'DEFAULT_EXPENSE';
+  const fallback = (await accountsRepo(tx).listSystemAccounts()).find((s) => s.role === role);
+  if (!fallback) {
+    throw new AppError(
+      422,
+      'MISSING_SYSTEM_ACCOUNT',
+      side === 'sale'
+        ? 'Compte de produits par défaut manquant'
+        : 'Compte de charges par défaut manquant',
+    );
+  }
+  const party = otherParty(invoice, side);
+  const known = {
+    id: partner?.id ?? null,
+    name: partner?.name ?? party.name ?? party.identifier,
+    defaultAccountId: partner?.defaultAccountId ?? null,
+    rsCode: partner?.rsCode ?? null,
+  };
   try {
+    if (side === 'sale') {
+      return teifToSale(invoice, {
+        companyMf: mf,
+        client: known,
+        defaultRevenueAccountId: fallback.accountId,
+      });
+    }
     return teifToPurchase(invoice, {
-      companyMf: company!.mf,
+      companyMf: mf,
       supplier: {
-        id: supplier?.id ?? null,
-        name: supplier?.name ?? invoice.supplier.name ?? invoice.supplier.identifier,
-        defaultAccountId: supplier?.defaultAccountId ?? null,
-        rsCode: supplier?.rsCode ?? null,
+        ...known,
       },
-      defaultExpenseAccountId: defaultExpense.accountId,
+      defaultExpenseAccountId: fallback.accountId,
     });
   } catch (e) {
     throw asAppError(e);
@@ -137,12 +176,14 @@ export async function previewTeif(
     throw conflict('DUPLICATE_FILE', 'Ce fichier a déjà été importé');
 
   const invoice = parse(file.content);
-  await checkNotImported(tx, invoice);
-  const supplier = await findSupplier(tx, invoice);
-  const purchase = await buildPurchase(tx, invoice, supplier);
+  const side = sideOf(invoice, await companyMf(tx));
+  const party = otherParty(invoice, side);
+  await checkNotImported(tx, invoice, side);
+  const supplier = await findPartner(tx, invoice, side);
+  const built = await buildEntryInput(tx, invoice, side, supplier);
   const review: ImportReview[] = [
-    ...purchase.review,
-    ...(supplier ? [] : (['SUPPLIER_NEW'] as const)),
+    ...built.review,
+    ...(supplier ? [] : ([side === 'sale' ? 'CLIENT_NEW' : 'SUPPLIER_NEW'] as const)),
   ];
 
   let importId = sameFile[0]?.id;
@@ -155,8 +196,8 @@ export async function previewTeif(
         fileHash,
         originalName: file.name.slice(0, 255),
         content: file.content,
-        partnerMf: invoice.supplier.identifier,
-        partnerName: invoice.supplier.name,
+        partnerMf: party.identifier,
+        partnerName: party.name,
         documentNumber: invoice.number,
         review,
         createdBy: ids.userId,
@@ -169,13 +210,14 @@ export async function previewTeif(
     importId,
     fileName: file.name,
     invoice,
+    direction: side,
     supplier: {
       id: supplier?.id ?? null,
-      name: supplier?.name ?? invoice.supplier.name ?? invoice.supplier.identifier,
-      matriculeFiscal: invoice.supplier.identifier,
+      name: supplier?.name ?? party.name ?? party.identifier,
+      matriculeFiscal: party.identifier,
       hasDefaultAccount: Boolean(supplier?.defaultAccountId),
     },
-    input: purchase.input,
+    input: built.input,
     review,
   };
 }
@@ -200,7 +242,9 @@ export async function confirmTeif(
   if (row.entryId) throw conflict('IMPORT_DONE', 'Cette facture est déjà enregistrée');
 
   const invoice = parse(row.content);
-  await checkNotImported(tx, invoice, row.id);
+  const side = sideOf(invoice, await companyMf(tx));
+  const party = otherParty(invoice, side);
+  await checkNotImported(tx, invoice, side, row.id);
 
   if (choices.accountId) {
     const [account] = await tx.select().from(accounts).where(eq(accounts.id, choices.accountId));
@@ -209,12 +253,14 @@ export async function confirmTeif(
     }
   }
 
-  let supplier: Awaited<ReturnType<typeof findSupplier>> | undefined = await findSupplier(
+  let supplier: Awaited<ReturnType<typeof findPartner>> | undefined = await findPartner(
     tx,
     invoice,
+    side,
   );
   let created = false;
-  if (supplier?.kind === 'client') {
+  const otherKind = side === 'sale' ? 'supplier' : 'client';
+  if (supplier?.kind === otherKind) {
     [supplier] = await tx
       .update(partners)
       .set({ kind: 'both' })
@@ -222,14 +268,14 @@ export async function confirmTeif(
       .returning();
   }
   if (!supplier) {
-    const isMf = /^[0-9]{7}[A-Z]{3}[0-9]{3}$/.test(invoice.supplier.identifier);
+    const isMf = /^[0-9]{7}[A-Z]{3}[0-9]{3}$/.test(party.identifier);
     [supplier] = await tx
       .insert(partners)
       .values({
         tenantId: ids.tenantId,
-        kind: 'supplier',
-        name: invoice.supplier.name ?? invoice.supplier.identifier,
-        matriculeFiscal: isMf ? invoice.supplier.identifier : null,
+        kind: side === 'sale' ? 'client' : 'supplier',
+        name: party.name ?? party.identifier,
+        matriculeFiscal: isMf ? party.identifier : null,
       })
       .returning();
     created = true;
@@ -242,7 +288,7 @@ export async function confirmTeif(
       .returning();
   }
 
-  const { input } = await buildPurchase(tx, invoice, supplier);
+  const { input } = await buildEntryInput(tx, invoice, side, supplier);
   if (choices.accountId)
     input.lines = input.lines.map((l) => ({ ...l, accountId: choices.accountId! }));
   const entryId = await createInvoiceDraft(tx, ids, input, 'teif', 'DUPLICATE_INVOICE');
@@ -258,6 +304,7 @@ export async function confirmTeif(
       file: row.originalName,
       documentNumber: row.documentNumber,
       supplier: supplier!.name,
+      direction: side,
       entryId,
       posted: Boolean(choices.post),
     },
