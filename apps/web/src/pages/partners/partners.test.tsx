@@ -57,7 +57,7 @@ describe('partners', () => {
       matriculeFiscal: '7654321C/A/M/000',
       rsCode: 'RS_HON_3',
     });
-    expect(await screen.findByText('Atelier Ben Salah ajouté.')).toBeInTheDocument();
+    expect(await screen.findByText('Atelier Ben Salah ajouté')).toBeInTheDocument();
   });
 
   it('blocks an invalid MF with a readable message', async () => {

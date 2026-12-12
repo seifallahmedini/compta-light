@@ -10,6 +10,6 @@ export async function signUpExempleSarl(page: Page) {
   await page.getByLabel('Adresse e-mail').fill(`gerant-${randomUUID().slice(0, 8)}@exemple.tn`);
   await page.getByLabel('Mot de passe', { exact: true }).fill('correct-horse-battery');
   await page.getByRole('button', { name: 'Créer l’espace' }).click();
-  await expect(page.getByRole('heading', { name: /Bonjour/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Tableau de bord/ })).toBeVisible();
   expect((await page.request.post('/api/fiscal-years', { data: { year: 2027 } })).ok()).toBe(true);
 }

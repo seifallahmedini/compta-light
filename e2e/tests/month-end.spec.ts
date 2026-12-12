@@ -49,7 +49,7 @@ test('E-032-01 a full month-end on the golden dataset gives the expected TVA fig
   await page.getByLabel('Adresse e-mail').fill(`gerant-${randomUUID().slice(0, 8)}@exemple.tn`);
   await page.getByLabel('Mot de passe', { exact: true }).fill('correct-horse-battery');
   await page.getByRole('button', { name: 'Créer l’espace' }).click();
-  await expect(page.getByRole('heading', { name: /Bonjour/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Tableau de bord/ })).toBeVisible();
 
   await page.getByRole('link', { name: 'Exercices' }).click();
   await page

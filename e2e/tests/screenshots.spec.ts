@@ -32,7 +32,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    await page.getByRole('heading', { name: /Bonjour|Tableau de bord/ }).waitFor();
+    await page.getByRole('heading', { name: /Tableau de bord/ }).waitFor();
     await page.screenshot({ path: `${dir}/dashboard-${scheme}.png` });
     await page.getByRole('button', { name: 'Mon compte' }).click();
     await page.screenshot({ path: `${dir}/user-menu-${scheme}.png` });
@@ -482,7 +482,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await acc.screenshot({ path: `${dir}/invitation-${scheme}.png` });
     await acc.getByLabel('Votre mot de passe Compta-light').fill('un-mot-de-passe-solide');
     await acc.getByRole('button', { name: /^Rejoindre / }).click();
-    await acc.getByRole('heading', { name: /Bonjour|Tableau de bord/ }).waitFor();
+    await acc.getByRole('heading', { name: /Tableau de bord/ }).waitFor();
     await acc.getByRole('button', { name: 'Mon compte' }).click();
     await acc.screenshot({ path: `${dir}/company-switch-${scheme}.png` });
     await acc.keyboard.press('Escape');

@@ -47,7 +47,7 @@ function render() {
 describe('Command bar', () => {
   it('opens with Ctrl+K, finds an account and jumps to it in the chart', async () => {
     render();
-    await screen.findByRole('heading', { name: /Bonjour/ });
+    await screen.findByRole('heading', { name: /Tableau de bord/ });
     const user = userEvent.setup();
     await user.keyboard('{Control>}k{/Control}');
     const input = await screen.findByRole('combobox', { name: 'Aller à' });
@@ -65,9 +65,9 @@ describe('Command bar', () => {
 
   it('navigates pages with the arrow keys and closes with Escape', async () => {
     render();
-    await screen.findByRole('heading', { name: /Bonjour/ });
+    await screen.findByRole('heading', { name: /Tableau de bord/ });
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Rechercher ou aller à/ }));
+    await user.click(screen.getByRole('button', { name: /^Rechercher/ }));
     const input = await screen.findByRole('combobox');
     await user.type(input, 'exercices');
     await user.keyboard('{Enter}');

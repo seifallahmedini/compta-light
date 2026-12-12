@@ -351,9 +351,8 @@ button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-weight: 650;
+  font-weight: 600;
   font-size: var(--fs-lg);
-  letter-spacing: -0.01em;
   color: var(--text);
 }
 
@@ -428,7 +427,7 @@ button {
   font-family: var(--font-display);
   font-variation-settings: 'opsz' 48;
   font-size: var(--fs-xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .auth-intro {
@@ -460,7 +459,7 @@ button {
   font-family: var(--font-display);
   font-variation-settings: 'opsz' 48;
   font-size: var(--fs-xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
@@ -687,7 +686,7 @@ button {
   background: var(--primary-soft);
   color: var(--primary-text);
   font-size: var(--fs-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 .user-panel {
   position: absolute;
@@ -752,7 +751,7 @@ button {
   font-family: var(--font-display);
   font-variation-settings: 'opsz' 48;
   font-size: var(--fs-xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 .page-sub {
@@ -912,7 +911,7 @@ button {
   font-family: var(--font-display);
   font-variation-settings: 'opsz' 48;
   font-size: var(--fs-2xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -1385,7 +1384,7 @@ button {
   font-family: var(--font-display);
   font-variation-settings: 'opsz' 48;
   font-size: var(--fs-lg);
-  font-weight: 650;
+  font-weight: 600;
 }
 .modal-sub {
   margin-top: var(--space-1);
@@ -1509,7 +1508,7 @@ button {
 /* ---------- Sixth pass: type, navigation, command bar, toasts, tree ---------- */
 .page-title {
   font-size: 1.8667rem; /* 28px */
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 .auth-form h1,
@@ -1517,12 +1516,13 @@ button {
   letter-spacing: -0.03em;
 }
 .tva-days {
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.04em;
 }
-.card-head h2 {
-  font-weight: 650;
-  letter-spacing: -0.01em;
+.card-head h2,
+.card-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
 }
 
 kbd {
@@ -1779,7 +1779,7 @@ kbd {
 }
 .accounts-table tr[data-depth='0'] .account-label {
   font-family: var(--font-display);
-  font-weight: 650;
+  font-weight: 600;
 }
 .accounts-table tr[data-highlight] td {
   background: var(--primary-soft);
@@ -2289,7 +2289,7 @@ a.tag:hover {
   border-top: 2px solid var(--text);
   background: var(--surface);
   text-align: left;
-  font-weight: 700;
+  font-weight: 600;
 }
 .report-table tfoot td.amount {
   text-align: right;
@@ -2302,7 +2302,7 @@ a.tag:hover {
 }
 .opening-row td {
   color: var(--text-muted);
-  font-style: italic;
+  color: var(--text-faint);
   background: var(--surface-2);
 }
 .opening-row td.amount {
@@ -2322,7 +2322,7 @@ a.tag:hover {
   border-bottom: 1px solid var(--border);
 }
 .entry-row a {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text);
   text-decoration: none;
 }
@@ -2550,7 +2550,7 @@ a.tag:hover {
 }
 .totals-list .strong {
   color: var(--text);
-  font-weight: 700;
+  font-weight: 600;
   padding-top: var(--space-2);
   border-top: 1px solid var(--border);
 }
@@ -3463,7 +3463,7 @@ a.tag:hover {
   padding-bottom: var(--space-2);
   border-top: 1px solid var(--border-strong);
   border-bottom: 0;
-  font-weight: 650;
+  font-weight: 600;
   text-align: left;
 }
 .tax-table tfoot td.amount {
@@ -3503,7 +3503,7 @@ a.tag:hover {
 .ready-head h2 {
   font-family: var(--font-display);
   font-size: var(--fs-lg);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .ready-month {
@@ -3549,7 +3549,7 @@ a.tag:hover {
 .figure-result dt,
 .figure-result .num {
   color: var(--text);
-  font-weight: 650;
+  font-weight: 600;
 }
 .figure-credit {
   border-top-color: var(--success);
@@ -3587,7 +3587,7 @@ a.tag:hover {
   margin-left: auto;
   font-family: var(--font-display);
   font-size: var(--fs-xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--text);
@@ -3691,8 +3691,7 @@ a.tag:hover {
 .pending-title,
 .invite-title {
   font-size: var(--fs-md);
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
 }
 .pending-list {
   display: grid;
@@ -4067,7 +4066,7 @@ a.tag:hover {
   margin: 0;
   font-family: var(--font-display);
   font-size: 30px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -4115,7 +4114,7 @@ a.tag:hover {
 }
 .invoice-paper__party-unknown {
   color: var(--ink-faint);
-  font-style: italic;
+  color: var(--text-faint);
 }
 .invoice-paper__mf {
   font-variant-numeric: tabular-nums;
@@ -4152,7 +4151,7 @@ a.tag:hover {
 }
 .invoice-paper__empty {
   color: var(--ink-faint);
-  font-style: italic;
+  color: var(--text-faint);
 }
 .invoice-paper__bottom {
   display: grid;
@@ -4490,6 +4489,7 @@ a.tag:hover {
 }
 .figure:hover {
   background: var(--surface-2);
+  text-decoration: none;
 }
 .figure:focus-visible {
   outline: none;
@@ -4681,7 +4681,15 @@ a.tag:hover {
   font-weight: 500;
   text-align: start;
 }
-.access-person,
+.data-table tbody th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+.access-table thead .access-person,
 .access-cell {
   text-align: center;
   white-space: nowrap;
@@ -4834,4 +4842,5 @@ a.tag:hover {
   margin-top: var(--space-1);
   color: var(--text-soft);
   font-size: var(--fs-sm);
+  font-weight: 500;
 }

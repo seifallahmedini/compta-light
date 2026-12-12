@@ -134,3 +134,17 @@ Bonjour Seif / Samedi 5 décembre 2026, Société
 - **Team** (`/cabinet/equipe`): the members table and invite card reuse the company members page layout; "Accès aux dossiers" is a client × collaborator check grid that answers at once (optimistic) and confirms with a toast ("Accès mis à jour pour …").
 - **Company switcher**: grouped under the firm's name, then "Autres sociétés".
 - **Opening balances** (`/ouverture`): the entry form's ledger cells (bordered here, since every cell is to be filled), totals on a double rule, and the running "Écart" in red beside the save button, turning to a green "Équilibré".
+
+## Unslop pass (2026-12-12)
+
+Audit with the unslop skill (heydamir/unslop, CC BY 4.0, vendored in `.claude/skills/unslop`). Verdict: light slop, so polish mode: the "Clear ledger" direction, palette and fonts stay.
+
+- Direction: bookkeeping and monthly declarations for Tunisian SMEs and their accounting firms; exact, calm, dutiful; ledger paper and the 28th of the month. Moments: the deadline card and the balanced totals. Signature: the coral mark on the 28th.
+- Weights stop at 600. No 700 or 650.
+- No negative letter spacing under 16px. Display titles keep theirs.
+- No italic: secondary text (opening rows, unknown invoice party, empty invoice) uses `--text-faint`.
+- Page titles name the screen, never greet: the dashboard is "Tableau de bord".
+- Toasts are one short statement without a final period ("Brouillon enregistré"). Messages of two sentences keep their periods.
+- Keyboard shortcuts in copy are keycaps (`<kbd>`), as in the entry hint.
+- Row headers in tables (`tbody th`) get the same padding and rule as cells.
+- Card titles inside a `card` use `.card-title` (15px, 600), the same as `card-head h2`.

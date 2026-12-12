@@ -230,7 +230,10 @@ export function EntryForm({ entry }: { entry?: Entry }) {
             {t.back}
           </Link>
           <h1 className="page-title">{title}</h1>
-          <p className="page-sub">{t.shortcuts}</p>
+          <p className="page-sub shortcut-hint">
+            <kbd>{t.shortcuts.save}</kbd> {t.shortcuts.saveText}, <kbd>{t.shortcuts.post}</kbd>{' '}
+            {t.shortcuts.postText}
+          </p>
         </div>
         <div className="head-actions">
           {entry && (

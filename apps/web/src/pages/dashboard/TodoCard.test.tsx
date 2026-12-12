@@ -61,7 +61,7 @@ describe('À traiter', () => {
       return { status: 404, body: { status: 404 } };
     });
     expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Bonjour/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Tableau de bord/ })).toBeInTheDocument();
   });
 
   it('W-345 the list and its links are named for screen readers', () => {

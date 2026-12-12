@@ -55,7 +55,6 @@ export function Dashboard() {
   }));
   const doneCount = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
-  const firstName = me?.user.fullName?.split(' ')[0];
   const name = company.data?.name ?? me?.tenant?.name;
 
   const setupDone = doneCount === steps.length;
@@ -121,7 +120,7 @@ export function Dashboard() {
   return (
     <div className="dashboard">
       <header className="page-head">
-        <h1 className="page-title">{firstName ? t.greeting(firstName) : t.title}</h1>
+        <h1 className="page-title">{t.title}</h1>
         <p className="page-sub">
           {longDate(today)}
           {name ? `, ${name}` : ''}

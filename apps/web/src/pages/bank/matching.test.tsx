@@ -109,6 +109,6 @@ describe('bank matching panel', () => {
     expect(within(panel).getByText('Gain de change de 159,000 DT')).toBeInTheDocument();
     await user.click(within(panel).getByRole('button', { name: 'Rapprocher et comptabiliser' }));
     await waitFor(() => expect(matched).toEqual([{ itemLineIds: ['i1'], rate: '3.1' }]));
-    expect(await screen.findByText('Opération rapprochée : BQ-2027-0002.')).toBeInTheDocument();
+    expect(await screen.findByText('Opération rapprochée : BQ-2027-0002')).toBeInTheDocument();
   });
 });

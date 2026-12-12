@@ -28,7 +28,7 @@ test('E-030-01 the owner invites an accountant, who joins and sees the same entr
   await acc.getByLabel('Nom complet').fill('Leïla Ben Amor');
   await acc.getByLabel('Choisissez un mot de passe').fill('un-mot-de-passe-solide');
   await acc.getByRole('button', { name: /^Rejoindre / }).click();
-  await expect(acc.getByRole('heading', { name: /Bonjour|Tableau de bord/ })).toBeVisible();
+  await expect(acc.getByRole('heading', { name: /Tableau de bord/ })).toBeVisible();
 
   await acc.goto('/ecritures');
   await expect(acc.getByText('Facture F-001, Société Dar El Kitab')).toBeVisible();
@@ -44,7 +44,7 @@ test('E-030-01 the owner invites an accountant, who joins and sees the same entr
   await page.reload();
   await page.getByRole('button', { name: 'Retirer l’accès de Leïla Ben Amor' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Retirer l’accès' }).click();
-  await expect(page.getByText('Leïla Ben Amor n’a plus accès à la société.')).toBeVisible();
+  await expect(page.getByText('Leïla Ben Amor n’a plus accès à la société')).toBeVisible();
   await acc.reload();
   await expect(acc).toHaveURL(/\/connexion/);
   await other.close();

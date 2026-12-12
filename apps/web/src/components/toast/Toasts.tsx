@@ -18,7 +18,7 @@ interface Toast {
 
 const ToastContext = createContext<(message: string, tone?: Tone) => void>(() => {});
 
-/** Confirms an action ("Compte 6061 créé.") in a polite live region; errors stay until closed. */
+/** Confirms an action ("Compte 6061 créé") in a polite live region; errors stay until closed. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);

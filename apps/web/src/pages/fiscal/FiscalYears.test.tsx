@@ -47,7 +47,7 @@ describe('Fiscal years', () => {
     await waitFor(() => expect(posted).toEqual({ year: 2026 }));
     expect(await screen.findByRole('heading', { name: 'Exercice 2026' })).toBeInTheDocument();
     expect(screen.getAllByText('Ouverte')).toHaveLength(12);
-    expect(screen.getByText('Exercice 2026 ouvert.')).toBeInTheDocument();
+    expect(screen.getByText('Exercice 2026 ouvert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ouvrir l’exercice 2027' })).toBeInTheDocument();
   });
 

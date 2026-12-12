@@ -94,7 +94,7 @@ describe('Chart of accounts', () => {
     await waitFor(() =>
       expect(posted).toEqual({ parentId: 'id-606', code: '6061', label: 'Fournitures de bureau' }),
     );
-    expect(await screen.findByText('Compte 6061 créé.')).toBeInTheDocument();
+    expect(await screen.findByText('Compte 6061 créé')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
