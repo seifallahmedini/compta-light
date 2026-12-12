@@ -10,13 +10,20 @@ import {
 import { Icon } from '../Icon';
 
 type Tone = 'success' | 'error' | 'info';
+/** A second chance after an action: "Annuler" right in the toast. */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
 interface Toast {
   id: number;
   message: string;
   tone: Tone;
+  action?: ToastAction;
 }
 
-const ToastContext = createContext<(message: string, tone?: Tone) => void>(() => {});
+type Show = (message: string, tone?: Tone, action?: ToastAction) => void;
+const ToastContext = createContext<Show>(() => {});
 
 /** Confirms an action ("Compte 6061 créé") in a polite live region; errors stay until closed. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -27,9 +34,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (id: number) => setToasts((all) => all.filter((t) => t.id !== id)),
     [],
   );
-  const show = useCallback((message: string, tone: Tone = 'success') => {
+  const show = useCallback<Show>((message, tone = 'success', action) => {
     const id = nextId.current++;
-    setToasts((all) => [...all.slice(-2), { id, message, tone }]);
+    setToasts((all) => [...all.slice(-2), { id, message, tone, action }]);
   }, []);
 
   return (
@@ -54,6 +61,18 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
     <div className="toast" data-tone={toast.tone}>
       <Icon name={toast.tone === 'error' ? 'alert' : 'check'} size={18} />
       <span>{toast.message}</span>
+      {toast.action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            toast.action!.run();
+            onDismiss();
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
       <button type="button" className="icon-button" onClick={onDismiss} aria-label="Fermer">
         <Icon name="x" size={16} />
       </button>
