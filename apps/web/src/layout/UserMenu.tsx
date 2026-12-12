@@ -3,6 +3,7 @@ import type { Me } from '@compta/domain';
 import { Icon } from '../components/Icon';
 import { ThemeSwitch } from '../components/ThemeSwitch';
 import { fr } from '../i18n/fr';
+import type { ViewMode } from './viewMode';
 
 export function initials(person: Me | { fullName: string | null; email: string }): string {
   const who = 'user' in person ? person.user : person;
@@ -19,6 +20,8 @@ export function UserMenu({
   onPortfolio,
   onCreateFirm,
   firmClientIds,
+  view,
+  onView,
 }: {
   me: Me;
   onLogout: () => void;
@@ -27,6 +30,9 @@ export function UserMenu({
   /** The firm's client companies: grouped apart from the user's other companies. */
   firmClientIds?: Set<string>;
   onCreateFirm?: () => void;
+  /** The navigation shown, and how to switch it (only with a company open). */
+  view?: ViewMode;
+  onView?: (view: ViewMode) => void;
 }) {
   const [open, setOpen] = useState(false);
   const grouped = Boolean(me.firm && firmClientIds && firmClientIds.size > 0);
@@ -134,6 +140,19 @@ export function UserMenu({
                 </div>
               ))}
             </div>
+          )}
+          {me.tenant && view && onView && (
+            <button
+              type="button"
+              className="user-panel-action"
+              onClick={() => {
+                setOpen(false);
+                onView(view === 'owner' ? 'accountant' : 'owner');
+              }}
+            >
+              <Icon name={view === 'owner' ? 'ledger' : 'home'} size={18} />
+              {view === 'owner' ? fr.nav.toAccountantView : fr.nav.toOwnerView}
+            </button>
           )}
           {me.firm ? (
             <button

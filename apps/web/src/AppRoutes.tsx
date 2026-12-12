@@ -1,4 +1,7 @@
 import { Route, Routes } from 'react-router';
+import { DocumentsPage } from './pages/owner/DocumentsPage';
+import { TaxForecastPage } from './pages/owner/TaxForecastPage';
+import { AccountantPage } from './pages/owner/AccountantPage';
 import { RequireAuth } from './auth/RequireAuth';
 import { RequireCompany } from './auth/RequireCompany';
 import { PortfolioPage } from './pages/firm/PortfolioPage';
@@ -59,6 +62,9 @@ export function AppRoutes() {
           <Route path="membres" element={<MembersPage />} />
           <Route path="historique" element={<HistoryPage />} />
           <Route path="ouverture" element={<OpeningBalancesPage />} />
+          <Route path="gerant/documents" element={<DocumentsPage />} />
+          <Route path="gerant/impots" element={<TaxForecastPage />} />
+          <Route path="gerant/comptable" element={<AccountantPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

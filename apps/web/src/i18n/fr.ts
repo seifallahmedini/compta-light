@@ -202,6 +202,17 @@ export const fr = {
     matricule: 'MF',
     account: 'Mon compte',
     otherCompanies: 'Autres sociétés',
+    toAccountantView: 'Vue comptable complète',
+    toOwnerView: 'Vue gérant',
+  },
+  owner: {
+    nav: {
+      group: 'Mon espace',
+      home: 'Accueil',
+      documents: 'Documents',
+      taxes: 'Impôts',
+      accountant: 'Mon comptable',
+    },
   },
   login: {
     title: 'Connexion',

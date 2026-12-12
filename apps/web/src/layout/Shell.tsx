@@ -7,55 +7,21 @@ import { CreateFirmDialog } from '../pages/firm/CreateFirmDialog';
 import { fetchFirm, firmQueryKey } from '../pages/firm/queries';
 import { CompanyBanner } from './CompanyBanner';
 import { BrandMark } from '../components/BrandMark';
-import { Icon, type IconName } from '../components/Icon';
+import { Icon } from '../components/Icon';
+import { ACCOUNTANT_NAV, OWNER_NAV } from './nav';
+import { useViewMode } from './viewMode';
 import { CommandPalette, usePaletteShortcut } from '../components/palette/CommandPalette';
 import { fr } from '../i18n/fr';
 import { UserMenu } from './UserMenu';
 import { QueryErrorBanner } from '../components/QueryErrorBanner';
 import { switchCompany } from '../pages/members/queries';
 
-interface NavItem {
-  to: string;
-  label: string;
-  end?: boolean;
-  icon: IconName;
-}
-
-/** Only features that exist are listed (see docs/design.md). Later steps add entries here. */
-const NAV: { label: string; items: NavItem[] }[] = [
-  {
-    label: fr.nav.groupOverview,
-    items: [
-      { to: '/', label: fr.nav.dashboard, end: true, icon: 'home' },
-      { to: '/declaration', label: fr.nav.declaration, icon: 'receipt' },
-      { to: '/membres', label: fr.nav.members, icon: 'key' },
-      { to: '/historique', label: fr.nav.history, icon: 'history' },
-    ],
-  },
-  {
-    label: fr.nav.groupBooks,
-    items: [
-      { to: '/ecritures', label: fr.nav.entries, icon: 'pen' },
-      { to: '/tiers', label: fr.nav.partners, icon: 'users' },
-      { to: '/banque', label: fr.nav.bank, icon: 'bank' },
-      { to: '/plan-comptable', label: fr.nav.chart, icon: 'book' },
-      { to: '/exercices', label: fr.nav.fiscalYears, icon: 'calendar' },
-    ],
-  },
-  {
-    label: fr.nav.groupReports,
-    items: [
-      { to: '/etats/balance', label: fr.nav.trialBalance, icon: 'scale' },
-      { to: '/etats/grand-livre', label: fr.nav.generalLedger, icon: 'ledger' },
-      { to: '/etats/journaux', label: fr.nav.journals, icon: 'list' },
-    ],
-  },
-];
-
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function Shell() {
   const me = useMe().data;
+  const [view, setView] = useViewMode(me);
+  const nav = view === 'owner' ? OWNER_NAV : ACCOUNTANT_NAV;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -135,7 +101,7 @@ export function Shell() {
           )}
           {me?.tenant && (
             <nav aria-label={fr.nav.label}>
-              {NAV.map((group) => (
+              {nav.map((group) => (
                 <div key={group.label} className="nav-group">
                   <p className="nav-group-label">{group.label}</p>
                   <ul>
@@ -170,6 +136,11 @@ export function Shell() {
               onPortfolio={() => navigate('/cabinet')}
               onCreateFirm={() => setCreatingFirm(true)}
               firmClientIds={firmClientIds}
+              view={view}
+              onView={(v) => {
+                setView(v);
+                navigate('/');
+              }}
             />
           )}
         </header>
