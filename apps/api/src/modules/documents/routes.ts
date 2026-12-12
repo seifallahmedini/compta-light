@@ -6,6 +6,7 @@ import {
   DOCUMENT_MAX_BYTES,
   DocumentListQuerySchema,
   DocumentSchema,
+  QuickEntryInputSchema,
   suggestFromText,
   type DocumentSuggestions,
   type TextItem,
@@ -14,6 +15,7 @@ import { tenants } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pdfTextItems } from '../imports/pdfText.js';
 import { previewTeif } from '../imports/teif.js';
+import { confirmDocument, linkDocument, unlinkDocument } from './confirm.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import {
@@ -26,6 +28,19 @@ import {
 } from './repo.js';
 
 const IdParams = z.object({ id: z.string().uuid() });
+const ConfirmBodySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('quick'), input: QuickEntryInputSchema, post: z.boolean() }),
+  z.object({
+    kind: z.literal('teif'),
+    accountId: z.string().uuid().nullish(),
+    rememberAccount: z.boolean().optional(),
+    post: z.boolean().optional(),
+  }),
+]);
+const LinkBodySchema = z.object({
+  entryId: z.string().uuid().nullish(),
+  bankLineId: z.string().uuid().nullish(),
+});
 const TYPES_MESSAGE = 'Formats acceptés : PDF, photo JPEG ou PNG, fichier El Fatoora (XML)';
 
 /** Reads the single uploaded file; the type comes from the content. */
@@ -139,6 +154,37 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       .header('x-content-type-options', 'nosniff')
       .send(row.content);
   });
+
+  app.post(
+    '/documents/:id/confirm',
+    { schema: { params: IdParams, body: ConfirmBodySchema, response: { 200: DocumentSchema } } },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx((tx) =>
+        confirmDocument(tx, { tenantId, userId }, request.params.id, request.body),
+      );
+    },
+  );
+
+  app.post(
+    '/documents/:id/link',
+    { schema: { params: IdParams, body: LinkBodySchema, response: { 200: DocumentSchema } } },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx((tx) =>
+        linkDocument(tx, { tenantId, userId }, request.params.id, request.body),
+      );
+    },
+  );
+
+  app.post(
+    '/documents/:id/unlink',
+    { schema: { params: IdParams, response: { 200: DocumentSchema } } },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx((tx) => unlinkDocument(tx, { tenantId, userId }, request.params.id));
+    },
+  );
 
   app.post(
     '/documents/:id/discard',

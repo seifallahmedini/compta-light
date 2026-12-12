@@ -214,3 +214,123 @@ describe('documents: El Fatoora files', () => {
     expect(res.json().code).toMatch(/^TEIF_/);
   });
 });
+
+const purchaseInput = (co: Co, reference: string, date = '2027-02-10') => ({
+  kind: 'purchase',
+  date,
+  reference,
+  partnerName: 'Papeterie du Lac',
+  lines: [{ accountId: co.account('606'), ht: '100', taxCode: 'TVA19' }],
+  stamp: '1',
+});
+
+const entryOf = async (co: Co, id: string) => (await call(co, 'GET', `/entries/${id}`)).json();
+
+describe('documents: confirm and link', () => {
+  it('I-622 a receipt confirmed as a purchase is posted in AC and linked', async () => {
+    const co = await ledgerCompany(app, t);
+    const doc = (await upload(co, 'r.pdf', pdf('c1'), 'application/pdf')).json();
+    const res = await call(co, 'POST', `/documents/${doc.id}/confirm`, {
+      kind: 'quick',
+      input: purchaseInput(co, 'P-1'),
+      post: true,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const linked = res.json() as DocumentView;
+    expect(linked.status).toBe('linked');
+    const entry = await entryOf(co, linked.entryId!);
+    expect(entry).toMatchObject({ status: 'posted', journal: { code: 'AC' } });
+    expect(linked.entry).toMatchObject({ number: entry.number, date: '2027-02-10' });
+    const events = await t.db
+      .select({ action: auditEvents.action })
+      .from(auditEvents)
+      .where(eq(auditEvents.targetId, doc.id));
+    expect(events.map((e) => e.action)).toContain('document.linked');
+  });
+
+  it('I-623 a receipt can be kept as a draft', async () => {
+    const co = await ledgerCompany(app, t);
+    const doc = (await upload(co, 'r.pdf', pdf('c2'), 'application/pdf')).json();
+    const res = await call(co, 'POST', `/documents/${doc.id}/confirm`, {
+      kind: 'quick',
+      input: purchaseInput(co, 'P-2'),
+      post: false,
+    });
+    expect((await entryOf(co, res.json().entryId)).status).toBe('draft');
+  });
+
+  it('I-624 an El Fatoora document is booked by the import', async () => {
+    const co = await ledgerCompany(app, t, { matriculeFiscal: SELLER_MF });
+    const doc = (await upload(co, 's.xml', teifFile('v187-comma.xml'), 'text/xml')).json();
+    const res = await call(co, 'POST', `/documents/${doc.id}/confirm`, {
+      kind: 'teif',
+      post: true,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    const entry = await entryOf(co, res.json().entryId);
+    expect(entry).toMatchObject({ status: 'posted', journal: { code: 'VT' } });
+    const imp = (await call(co, 'GET', '/imports?kind=teif')).json();
+    expect(imp[0].entryId).toBe(entry.id);
+  });
+
+  it('I-625 a document can justify an entry of a locked month', async () => {
+    const co = await ledgerCompany(app, t);
+    const first = (await upload(co, 'a.pdf', pdf('l1'), 'application/pdf')).json();
+    const booked = (
+      await call(co, 'POST', `/documents/${first.id}/confirm`, {
+        kind: 'quick',
+        input: purchaseInput(co, 'P-3', '2027-01-15'),
+        post: true,
+      })
+    ).json();
+    const years = (await call(co, 'GET', '/fiscal-years')).json();
+    const jan = years[0].periods.find((p: { month: number }) => p.month === 1);
+    expect((await call(co, 'POST', `/periods/${jan.id}/lock`)).statusCode).toBe(200);
+    const second = (await upload(co, 'b.pdf', pdf('l2'), 'application/pdf')).json();
+    const res = await call(co, 'POST', `/documents/${second.id}/link`, {
+      entryId: booked.entryId,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json().status).toBe('linked');
+  });
+
+  it('I-626 a new entry in a locked month is still refused', async () => {
+    const co = await ledgerCompany(app, t);
+    const years = (await call(co, 'GET', '/fiscal-years')).json();
+    const jan = years[0].periods.find((p: { month: number }) => p.month === 1);
+    await call(co, 'POST', `/periods/${jan.id}/lock`);
+    const doc = (await upload(co, 'r.pdf', pdf('l3'), 'application/pdf')).json();
+    const res = await call(co, 'POST', `/documents/${doc.id}/confirm`, {
+      kind: 'quick',
+      input: purchaseInput(co, 'P-4', '2027-01-20'),
+      post: false,
+    });
+    expect(res.statusCode).toBe(409);
+    expect((await call(co, 'GET', `/documents/${doc.id}`)).json().status).toBe('inbox');
+  });
+
+  it('I-627 a document justifies one thing only', async () => {
+    const co = await ledgerCompany(app, t);
+    const doc = (await upload(co, 'r.pdf', pdf('l4'), 'application/pdf')).json();
+    const both = await call(co, 'POST', `/documents/${doc.id}/link`, {
+      entryId: '00000000-0000-4000-8000-000000000001',
+      bankLineId: '00000000-0000-4000-8000-000000000002',
+    });
+    expect(both.statusCode).toBe(400);
+    expect((await call(co, 'POST', `/documents/${doc.id}/link`, {})).statusCode).toBe(400);
+  });
+
+  it('deleting the draft sends the document back to the inbox', async () => {
+    const co = await ledgerCompany(app, t);
+    const doc = (await upload(co, 'r.pdf', pdf('l5'), 'application/pdf')).json();
+    const linked = (
+      await call(co, 'POST', `/documents/${doc.id}/confirm`, {
+        kind: 'quick',
+        input: purchaseInput(co, 'P-5'),
+        post: false,
+      })
+    ).json();
+    expect((await call(co, 'DELETE', `/entries/${linked.entryId}`)).statusCode).toBe(204);
+    expect((await call(co, 'GET', `/documents/${doc.id}`)).json().status).toBe('inbox');
+  });
+});
