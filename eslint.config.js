@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/playwright-report/**',
       '**/test-results/**',
       'apps/api/drizzle/**',
+      '.claude/**',
     ],
   },
   js.configs.recommended,
