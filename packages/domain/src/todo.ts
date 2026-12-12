@@ -23,6 +23,7 @@ export type TodoItem =
       bankLabel: string;
     }
   | { code: 'DRAFTS'; count: number; tone: 'todo' }
+  | { code: 'MISSING_DOCUMENTS'; count: number; tone: 'todo' }
   | { code: 'DECLARATION_READY'; count: 1; tone: 'ready'; month: string; daysLeft: number };
 
 /** What is left to do, most pressing first; nothing with a count of zero. */
@@ -64,6 +65,9 @@ export function buildTodo(d: Dashboard): TodoItem[] {
     }
   }
   if (d.drafts > 0) items.push({ code: 'DRAFTS', count: d.drafts, tone: 'todo' });
+  if (d.missingDocuments) {
+    items.push({ code: 'MISSING_DOCUMENTS', count: d.missingDocuments, tone: 'todo' });
+  }
   if (open && blockers === 0 && decl.warnings === 0 && decl.daysLeft <= READY_WINDOW_DAYS) {
     items.push({
       code: 'DECLARATION_READY',

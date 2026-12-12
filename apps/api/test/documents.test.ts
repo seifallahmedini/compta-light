@@ -9,6 +9,7 @@ import { createTestDatabase, type TestDatabase } from './pg.js';
 import { testConfig } from './helpers.js';
 import { ledgerCompany } from './ledger-fixtures.js';
 import { renderPdf } from '../src/pdf/layout.js';
+import { biatPdf } from './biat-pdf.js';
 
 let t: TestDatabase;
 let app: App;
@@ -332,5 +333,140 @@ describe('documents: confirm and link', () => {
     ).json();
     expect((await call(co, 'DELETE', `/entries/${linked.entryId}`)).statusCode).toBe(204);
     expect((await call(co, 'GET', `/documents/${doc.id}`)).json().status).toBe('inbox');
+  });
+});
+
+async function importStatement(co: Co, file: Buffer) {
+  const boundary = '----m' + Math.random().toString(16).slice(2);
+  const payload = Buffer.concat([
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="r.pdf"\r\nContent-Type: application/pdf\r\n\r\n`,
+    ),
+    file,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const preview = (
+    await app.inject({
+      method: 'POST',
+      url: '/imports/bank',
+      headers: { cookie: co.cookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload,
+    })
+  ).json();
+  const done = (
+    await call(co, 'POST', `/imports/${preview.importId}/confirm-bank`, {
+      accountId: co.account('5321'),
+    })
+  ).json();
+  return (await call(co, 'GET', `/bank-accounts/${done.bankAccountId}/lines`)).json() as {
+    id: string;
+    label: string;
+  }[];
+}
+
+const missing = async (co: Co) => {
+  const res = await call(co, 'GET', '/documents/missing?today=2027-06-30');
+  expect(res.statusCode, res.body).toBe(200);
+  return res.json() as { kind: string; id: string; label: string; amount: string }[];
+};
+
+describe('documents: what is missing', () => {
+  it('I-628 lists purchases and bank payments without a document', async () => {
+    const co = await ledgerCompany(app, t);
+    const booked = async (ref: string) => {
+      const res = await call(co, 'POST', '/entries/quick', purchaseInput(co, ref, '2027-03-01'));
+      await call(co, 'POST', `/entries/${res.json().id}/post`);
+      return res.json().id as string;
+    };
+    const plain = await booked('M-1');
+    const reversed = await booked('M-2');
+    expect(
+      (await call(co, 'POST', `/entries/${reversed}/reverse`, { date: '2027-03-05' })).statusCode,
+    ).toBe(201);
+    const lines = await importStatement(
+      co,
+      await biatPdf({
+        opening: '1 000,000',
+        closing: '1 060,000',
+        lines: [
+          {
+            date: '03/03/2027',
+            label: 'PRLV STEG',
+            ref: 'S1',
+            value: '03/03/2027',
+            debit: '40,000',
+          },
+          {
+            date: '04/03/2027',
+            label: 'VIR RECU',
+            ref: 'S2',
+            value: '04/03/2027',
+            credit: '100,000',
+          },
+        ],
+      }),
+    );
+    const list = await missing(co);
+    expect(list.map((m) => [m.kind, m.id])).toEqual(
+      expect.arrayContaining([
+        ['entry', plain],
+        ['bank_line', lines.find((l) => l.label.includes('STEG'))!.id],
+      ]),
+    );
+    expect(list.some((m) => m.id === reversed)).toBe(false);
+    expect(list.some((m) => m.label.includes('VIR RECU'))).toBe(false);
+    expect(list.find((m) => m.id === plain)!.amount).toBe('120.000');
+    expect(list).toHaveLength(2);
+  });
+
+  it('U-640 a bank payment is justified through the invoice it settled', async () => {
+    const co = await ledgerCompany(app, t);
+    const doc = (await upload(co, 'f.pdf', pdf('m1'), 'application/pdf')).json();
+    const linked = (
+      await call(co, 'POST', `/documents/${doc.id}/confirm`, {
+        kind: 'quick',
+        input: purchaseInput(co, 'M-3', '2027-03-01'),
+        post: true,
+      })
+    ).json();
+    const lines = await importStatement(
+      co,
+      await biatPdf({
+        opening: '1 000,000',
+        closing: '880,000',
+        lines: [
+          {
+            date: '06/03/2027',
+            label: 'VIR PAPETERIE DU LAC',
+            ref: 'P1',
+            value: '06/03/2027',
+            debit: '120,000',
+          },
+        ],
+      }),
+    );
+    const s = (await call(co, 'GET', `/bank-lines/${lines[0]!.id}/suggestions`)).json();
+    const target = s.suggestions.find(
+      (x: { item: { entryId: string } }) => x.item.entryId === linked.entryId,
+    );
+    expect(target, JSON.stringify(s)).toBeTruthy();
+    const res = await call(co, 'POST', `/bank-lines/${lines[0]!.id}/match`, {
+      itemLineIds: [target.item.lineId],
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await missing(co)).toEqual([]);
+  });
+
+  it('I-629 the owner’s to-do counts missing documents, the accountant’s does not', async () => {
+    const co = await ledgerCompany(app, t);
+    const res = await call(co, 'POST', '/entries/quick', purchaseInput(co, 'M-4', '2027-03-01'));
+    await call(co, 'POST', `/entries/${res.json().id}/post`);
+    const d = (await call(co, 'GET', '/dashboard?today=2027-06-30')).json();
+    expect(d.missingDocuments).toBe(1);
+    await t.pool.query(`update memberships set role = 'accountant' where user_id = $1`, [
+      co.userId,
+    ]);
+    const asAccountant = (await call(co, 'GET', '/dashboard?today=2027-06-30')).json();
+    expect(asAccountant.missingDocuments).toBeUndefined();
   });
 });

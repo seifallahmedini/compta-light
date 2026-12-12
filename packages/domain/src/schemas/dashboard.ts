@@ -10,6 +10,8 @@ export const DashboardSchema = z.object({
   drafts: z.number().int(),
   /** El Fatoora files uploaded and not yet booked. */
   teifPending: z.number().int(),
+  /** Owners only: purchases and bank payments of the year without a document. */
+  missingDocuments: z.number().int().optional(),
   bankAccounts: z.array(
     z.object({ id: z.string(), label: z.string(), unmatched: z.number().int() }),
   ),

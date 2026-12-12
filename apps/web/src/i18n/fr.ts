@@ -313,6 +313,9 @@ export const fr = {
       drafts: (n: number) =>
         n === 1 ? '1 brouillon à comptabiliser' : `${n} brouillons à comptabiliser`,
       draftsHint: 'Un brouillon ne compte ni dans les états ni dans la déclaration.',
+      missingDocuments: (n: number) =>
+        n === 1 ? '1 justificatif manquant' : `${n} justificatifs manquants`,
+      missingDocumentsHint: 'Dépenses et paiements de l’année sans facture ni reçu',
       ready: (month: string) => `${month[0]!.toUpperCase()}${month.slice(1)} est prêt à déclarer`,
       readyHint: (days: number) =>
         days === 0

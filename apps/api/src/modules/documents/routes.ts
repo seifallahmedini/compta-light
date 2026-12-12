@@ -6,6 +6,8 @@ import {
   DOCUMENT_MAX_BYTES,
   DocumentListQuerySchema,
   DocumentSchema,
+  isValidIsoDate,
+  MissingDocumentSchema,
   QuickEntryInputSchema,
   suggestFromText,
   type DocumentSuggestions,
@@ -16,6 +18,8 @@ import type { Tx } from '../../db/withTenant.js';
 import { pdfTextItems } from '../imports/pdfText.js';
 import { previewTeif } from '../imports/teif.js';
 import { confirmDocument, linkDocument, unlinkDocument } from './confirm.js';
+import { missingDocuments, yearRange } from './missing.js';
+import { tunisToday } from '../dashboard/queries.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import {
@@ -125,6 +129,24 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     });
     return reply.status(201).send(doc);
   });
+
+  /** Purchases and bank payments of the current year that no document justifies. */
+  app.get(
+    '/documents/missing',
+    {
+      schema: {
+        // `today` lets tests fix the date; it is ignored outside tests.
+        querystring: z.object({ today: z.string().optional() }),
+        response: { 200: z.array(MissingDocumentSchema) },
+      },
+    },
+    async (request) => {
+      const asked = request.query.today;
+      const today =
+        app.config.NODE_ENV === 'test' && asked && isValidIsoDate(asked) ? asked : tunisToday();
+      return request.tenantTx(async (tx) => missingDocuments(tx, await yearRange(tx, today)));
+    },
+  );
 
   app.get(
     '/documents/:id',

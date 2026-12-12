@@ -45,6 +45,12 @@ function describe(item: TodoItem, today: string): { text: string; hint: string; 
       };
     case 'DRAFTS':
       return { text: t.drafts(item.count), hint: t.draftsHint, to: '/ecritures?statut=brouillon' };
+    case 'MISSING_DOCUMENTS':
+      return {
+        text: t.missingDocuments(item.count),
+        hint: t.missingDocumentsHint,
+        to: '/gerant/documents?vue=manquants',
+      };
     case 'DECLARATION_READY':
       return {
         text: t.ready(periodName(item.month)),

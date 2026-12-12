@@ -44,3 +44,15 @@ export type DocumentView = z.infer<typeof DocumentSchema>;
 export const DocumentListQuerySchema = z.object({
   status: z.enum(['inbox', 'linked', 'discarded', 'all']).default('inbox'),
 });
+
+/** A posted purchase or a bank payment of the year that no document justifies yet. */
+export const MissingDocumentSchema = z.object({
+  kind: z.enum(['entry', 'bank_line']),
+  id: z.string(),
+  date: z.string(),
+  label: z.string(),
+  /** Positive amount paid, TND. */
+  amount: z.string(),
+  entryNumber: z.string().nullable(),
+});
+export type MissingDocument = z.infer<typeof MissingDocumentSchema>;
