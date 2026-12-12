@@ -5121,3 +5121,214 @@ a.tag:hover {
 .doc-missing .nowrap {
   white-space: nowrap;
 }
+
+/* ---------- Owner space: year-end taxes ----------
+   One bold element: the amount to set aside, in the display face, over a strip of its parts.
+   The strip's colours are the primary blue in three strengths; coral stays for dates. */
+.tax-view {
+  min-width: 300px;
+}
+.set-aside {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.set-aside-label {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-soft);
+}
+.set-aside-amount {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variation-settings: 'opsz' 96;
+}
+.set-aside-strip {
+  display: flex;
+  gap: 3px;
+  height: 10px;
+  margin-top: var(--space-2);
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.set-aside-strip span {
+  min-width: 6px;
+}
+[data-part='instalments'] {
+  --part: var(--primary);
+}
+[data-part='balance'] {
+  --part: color-mix(in srgb, var(--primary) 55%, var(--surface));
+}
+[data-part='tva'] {
+  --part: color-mix(in srgb, var(--primary) 25%, var(--surface));
+}
+.set-aside-strip span {
+  background: var(--part);
+}
+.set-aside-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-2) 0 0;
+}
+.set-aside-parts > div {
+  display: grid;
+  gap: 2px;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--part);
+}
+.set-aside-parts dt {
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.set-aside-parts dd {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.set-aside-note {
+  margin: var(--space-2) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+.tax-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+  margin-bottom: var(--space-5);
+}
+.tax-lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.tax-lines th {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text-soft);
+}
+.tax-lines td {
+  padding: var(--space-2) 0;
+  white-space: nowrap;
+}
+.tax-lines tbody tr {
+  border-bottom: 1px solid var(--border);
+}
+.tax-lines tr[data-applied] th,
+.tax-lines tr[data-applied] td {
+  color: var(--text);
+  font-weight: 600;
+}
+.tax-lines-note td {
+  padding: 0 0 var(--space-3);
+  white-space: normal;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+}
+.tax-lines tbody tr.tax-lines-note {
+  border-bottom: 1px solid var(--border);
+}
+.tax-lines tfoot th,
+.tax-lines tfoot td {
+  padding-top: var(--space-3);
+  border-top: 3px double var(--border-strong);
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+.tax-first-year {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  color: var(--text-soft);
+  font-size: var(--fs-sm);
+}
+.tax-first-year p {
+  margin: 0;
+}
+.instalments {
+  display: grid;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.instalments li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.instalments li:last-child {
+  border-bottom: 0;
+}
+.instalment-date {
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-sm);
+}
+.instalment-name {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+.instalments li[data-next] .instalment-date .num {
+  color: var(--deadline-text);
+  font-weight: 600;
+}
+.instalment-amount {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.instalment-status {
+  min-width: 5.5rem;
+  padding: 2px var(--space-2);
+  border-radius: 99px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-soft);
+  background: var(--surface-2);
+}
+.instalment-status[data-status='paid'] {
+  color: var(--success);
+  background: var(--success-soft);
+}
+.instalment-status[data-status='overdue'] {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.instalments li[data-status='paid'] .instalment-amount {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+.tax-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.tax-rules[open] summary {
+  margin-bottom: var(--space-4);
+}
+@media (max-width: 900px) {
+  .tax-grid,
+  .set-aside-parts {
+    grid-template-columns: 1fr;
+  }
+  .tax-view {
+    min-width: 0;
+    width: 100%;
+  }
+}

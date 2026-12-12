@@ -301,6 +301,64 @@ export const fr = {
         open: 'Voir l’écriture',
       },
     },
+    taxes: {
+      title: 'Impôts',
+      sub: (date: string) =>
+        `Ce que l’année devrait vous coûter, d’après vos écritures comptabilisées au ${date}.`,
+      projected: 'Projeté au 31 décembre',
+      asIs: 'À ce jour',
+      viewLabel: 'Calcul',
+      tooEarly:
+        'Moins de 30 jours écoulés : les chiffres sont ceux d’aujourd’hui, sans projection.',
+      setAside: 'À mettre de côté',
+      setAsideNote: 'Estimation à vérifier avec votre comptable avant de payer.',
+      parts: {
+        instalments: 'Acomptes provisionnels restants cette année',
+        balance: (date: string) => `Solde de l’impôt, à payer avant le ${date}`,
+        tva: 'Déclaration mensuelle en cours',
+      },
+      yearTitle: (y: string) => `Votre impôt ${y}`,
+      rows: {
+        turnover: 'Chiffre d’affaires HT',
+        result: 'Résultat',
+        profit: 'Bénéfice',
+        loss: 'Perte',
+        is: (rate: string) => `Impôt sur les sociétés, ${rate} du bénéfice`,
+        minimum: (rate: string, floor: string) =>
+          `Impôt minimum, ${rate} du chiffre d’affaires TTC (au moins ${floor})`,
+        css: (rate: string, floor: string) =>
+          `Contribution sociale de solidarité, ${rate} du bénéfice (au moins ${floor})`,
+        rs: 'Retenues à la source faites par vos clients',
+        instalments: 'Acomptes provisionnels de l’année',
+        balance: (date: string) => `Solde à payer avant le ${date}`,
+        surplus: 'Excédent en votre faveur',
+      },
+      applied: {
+        IS: 'Vous payez le plus élevé des deux : ici, l’impôt sur les sociétés.',
+        MINIMUM:
+          'Vous payez le plus élevé des deux : ici, l’impôt minimum, car l’impôt sur le bénéfice est plus faible.',
+      },
+      instalmentsTitle: 'Acomptes provisionnels',
+      instalmentsSub: (amount: string) => `Trois fois 30 % de l’impôt de l’an dernier (${amount}).`,
+      instalmentStatus: { paid: 'Payé', overdue: 'En retard', due: 'À payer' },
+      instalmentName: (n: number) => `Acompte n° ${n}`,
+      firstYear:
+        'Pas d’acompte à payer sans impôt l’année précédente. Si votre société en a payé un, indiquez son montant.',
+      enterPreviousIs: 'Indiquer l’impôt de l’an dernier',
+      changePreviousIs: 'Modifier',
+      previousIsTitle: 'Impôt de l’année dernière',
+      previousIsText:
+        'Le montant de l’impôt sur les sociétés (ou de l’impôt minimum) de votre dernière déclaration annuelle. Il sert à calculer les trois acomptes.',
+      previousIsLabel: 'Montant de l’impôt',
+      save: 'Enregistrer le montant',
+      firstYearChoice: 'C’est notre première année',
+      saved: 'Montant enregistré',
+      rulesTitle: 'Taux utilisés',
+      rulesHead: { rule: 'Règle', value: 'Valeur', since: 'Depuis', source: 'Source' },
+      sourceLink: 'Voir',
+      noYear: 'Aucun exercice ouvert ne couvre la date du jour.',
+      openYear: 'Ouvrir l’exercice',
+    },
   },
   login: {
     title: 'Connexion',
