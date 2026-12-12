@@ -359,6 +359,27 @@ export const fr = {
       noYear: 'Aucun exercice ouvert ne couvre la date du jour.',
       openYear: 'Ouvrir l’exercice',
     },
+    accountant: {
+      title: 'Mon comptable',
+      sub: 'Votre comptable travaille dans les mêmes livres que vous. Vous pouvez aussi lui remettre le dossier de l’année en un fichier.',
+      whoTitle: 'Votre comptable',
+      since: (date: string) => `A accès depuis le ${date}`,
+      pending: (email: string) => `Invitation envoyée à ${email}, en attente`,
+      none: 'Aucun comptable n’a encore accès à votre société. Invitez-le : il verra vos documents et vos écritures, et pourra préparer vos déclarations.',
+      packTitle: 'Dossier de l’année',
+      packText: (year: number) =>
+        `Tous vos documents de ${year}, la balance générale, le grand livre et les journaux, réunis dans un fichier zip.`,
+      year: 'Exercice',
+      missing: (n: number) =>
+        n === 1
+          ? '1 justificatif manque encore : ajoutez-le avant d’envoyer le dossier.'
+          : `${n} justificatifs manquent encore : ajoutez-les avant d’envoyer le dossier.`,
+      seeMissing: 'Voir les justificatifs manquants',
+      complete: 'Tous les justificatifs de l’année sont là.',
+      download: (year: number) => `Télécharger le dossier ${year}`,
+      downloading: 'Préparation du dossier…',
+      downloaded: 'Dossier téléchargé',
+    },
   },
   login: {
     title: 'Connexion',

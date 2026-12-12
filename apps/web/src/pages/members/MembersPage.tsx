@@ -31,7 +31,7 @@ const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 const nameOf = (m: Member) => m.fullName || m.email;
 
-function InviteCard() {
+export function InviteCard() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const roleId = useId();
