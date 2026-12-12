@@ -25,6 +25,7 @@ export const SYSTEM_ACCOUNT_ROLES = [
   'EXCHANGE_LOSS',
   'INTERNAL_TRANSFER',
   'BANK_FEES',
+  'IS_INSTALMENTS',
 ] as const;
 
 export const SystemAccountRoleSchema = z.enum(SYSTEM_ACCOUNT_ROLES);

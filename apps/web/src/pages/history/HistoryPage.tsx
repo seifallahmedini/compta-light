@@ -132,6 +132,11 @@ function describe(e: AuditEvent): { object: ReactNode; detail?: ReactNode } {
     case 'firm.access_granted':
     case 'firm.access_revoked':
       return { object: str(d.name) || str(d.email) };
+    case 'fiscal_year.previous_is_set':
+      return {
+        object: String(d.year ?? ''),
+        detail: d.previousIs ? formatAmount(str(d.previousIs)) : t.cleared,
+      };
     default:
       return { object: '' };
   }
@@ -144,6 +149,7 @@ const FAMILY_OF: Record<string, AuditFamily> = {
   member: 'member',
   invitation: 'member',
   firm: 'member',
+  fiscal_year: 'period',
 };
 
 function Event({ e }: { e: AuditEvent }) {

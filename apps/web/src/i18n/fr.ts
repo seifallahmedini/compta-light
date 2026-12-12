@@ -444,6 +444,7 @@ export const fr = {
       EXCHANGE_LOSS: 'Pertes de change',
       INTERNAL_TRANSFER: 'Virements internes',
       BANK_FEES: 'Frais bancaires',
+      IS_INSTALMENTS: 'Acomptes provisionnels d’IS',
     } as Record<string, string>,
   },
   fiscal: {
@@ -532,7 +533,12 @@ export const fr = {
     totals: 'Totaux',
     balanced: 'Équilibrée',
     difference: (amount: string) => `Écart ${amount} DT`,
-    shortcuts: { save: 'Ctrl S', saveText: 'enregistre le brouillon', post: 'Ctrl Entrée', postText: 'comptabilise' },
+    shortcuts: {
+      save: 'Ctrl S',
+      saveText: 'enregistre le brouillon',
+      post: 'Ctrl Entrée',
+      postText: 'comptabilise',
+    },
     saveDraft: 'Enregistrer le brouillon',
     saving: 'Enregistrement…',
     post: 'Comptabiliser',
@@ -1096,12 +1102,14 @@ export const fr = {
       'firm.access_granted': 'a donné accès au dossier à',
       'firm.access_revoked': 'a retiré l’accès au dossier de',
       'firm.client_ended': 'a retiré le dossier du portefeuille de',
+      'fiscal_year.previous_is_set': 'a saisi l’IS de l’année précédente pour l’exercice',
     } as Record<string, string>,
     reversedBy: (number: string) => `par ${number}`,
     bankStatement: (account: string, n: number) =>
       `le relevé ${account} (${n === 1 ? '1 opération' : `${n} opérations`})`,
     invoiceFrom: (doc: string, supplier: string) => `la facture ${doc} de ${supplier}`,
     asDraft: 'en brouillon',
+    cleared: 'effacé',
     lockFigures: (due: string, credit: string, rs: string) =>
       [due !== '0,000' ? `TVA à payer ${due} DT` : `crédit ${credit} DT`, `retenues ${rs} DT`].join(
         ', ',

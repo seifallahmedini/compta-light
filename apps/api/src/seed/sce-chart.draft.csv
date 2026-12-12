@@ -246,7 +246,7 @@ Compte,Libellé,Classe,Niveau,Compte parent,Imputable,Rôle dans l’application
 433,"Opérations particulières avec l'Etat, les collectivités publiques, les organismes internationaux",4 - Tiers,3,43,Oui,,
 434,Etat - impôts sur les bénéfices,4 - Tiers,3,43,Non,,
 4341,Retenue à la source,4 - Tiers,4,434,Oui,RS_RECEIVABLE,"Retenues à la source subies (opérées par les clients), imputables sur l’impôt"
-4342,Acomptes provisionnels,4 - Tiers,4,434,Oui,,
+4342,Acomptes provisionnels,4 - Tiers,4,434,Oui,IS_INSTALMENTS,"Acomptes provisionnels d’IS versés en juin, septembre et décembre"
 4343,Impôt à liquider,4 - Tiers,4,434,Oui,,
 4349,Impôts différés,4 - Tiers,4,434,Oui,,
 435,Obligations cautionnées,4 - Tiers,3,43,Oui,,

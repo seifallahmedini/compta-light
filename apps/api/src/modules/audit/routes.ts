@@ -9,7 +9,7 @@ import { auth, requireAuth } from '../auth/session.js';
 const FAMILY_PREFIXES: Record<string, string[]> = {
   entry: ['entry.'],
   import: ['import.'],
-  period: ['period.'],
+  period: ['period.', 'fiscal_year.'],
   member: ['member.', 'invitation.', 'firm.'],
 };
 

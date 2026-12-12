@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   date,
   integer,
+  numeric,
   pgEnum,
   pgTable,
   smallint,
@@ -25,6 +26,8 @@ export const fiscalYears = pgTable(
     year: integer('year').notNull(),
     startDate: date('start_date').notNull(),
     endDate: date('end_date').notNull(),
+    /** Last year's IS, typed once by the owner or accountant: the base of this year's instalments. */
+    previousIs: numeric('previous_is', { precision: 18, scale: 3 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique('fiscal_years_tenant_year').on(t.tenantId, t.year)],

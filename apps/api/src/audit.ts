@@ -18,13 +18,19 @@ export type AuditAction =
   | 'firm.client_created'
   | 'firm.access_granted'
   | 'firm.access_revoked'
-  | 'firm.client_ended';
+  | 'firm.client_ended'
+  | 'fiscal_year.previous_is_set'
+  | 'document.uploaded'
+  | 'document.linked'
+  | 'document.discarded'
+  | 'pack.downloaded';
 
 export interface AuditInput {
   tenantId: string;
   userId: string | null;
   action: AuditAction;
-  targetType: 'entry' | 'import' | 'period' | 'invitation' | 'member' | 'firm';
+  targetType:
+    'entry' | 'import' | 'period' | 'invitation' | 'member' | 'firm' | 'fiscal_year' | 'document';
   targetId?: string | null;
   details?: Record<string, unknown>;
 }
