@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { signUpExempleSarl } from '../fixtures/exemple';
 import { busyCompany, monthToDeclare } from '../fixtures/busy';
 import { collaborator, comptableWithFirm } from '../fixtures/firm';
+import { asOwner, seedOwnerYear, uploadDocument } from '../fixtures/owner';
 
 const teif = (name: string) =>
   fileURLToPath(new URL(`../fixtures/month-end/${name}`, import.meta.url));
@@ -15,6 +16,52 @@ const dir = process.env.SCREENSHOT_DIR ?? 'screenshots';
 test.skip(!process.env.SCREENSHOTS, 'screenshots only on demand');
 
 for (const scheme of ['dark', 'light'] as const) {
+  test(`owner space (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await seedOwnerYear(page);
+    await uploadDocument(page, 'ticket-cafe.jpg', 'image/jpeg');
+    await page.request.post('/api/documents', {
+      multipart: {
+        file: {
+          name: 'facture-garage.xml',
+          mimeType: 'text/xml',
+          buffer: (await import('node:fs')).readFileSync(teif('facture-garage-2027-01.xml')),
+        },
+      },
+    });
+    await uploadDocument(page, 'facture-papeterie.pdf', 'application/pdf');
+    await asOwner(page, '/gerant/documents');
+    await page.getByRole('region', { name: 'Ce document' }).waitFor();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${dir}/owner-documents-${scheme}.png` });
+    await page.getByRole('button', { name: /facture-garage\.xml/ }).click();
+    await page.getByText(/Nouveau fournisseur/).waitFor();
+    await page.screenshot({ path: `${dir}/owner-documents-teif-${scheme}.png` });
+    await page.getByRole('button', { name: /ticket-cafe\.jpg/ }).click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/owner-documents-photo-${scheme}.png` });
+    await page.getByRole('tab', { name: /Justificatifs manquants/ }).click();
+    await page.getByText('Ajouter le justificatif').first().waitFor();
+    await page.screenshot({ path: `${dir}/owner-missing-${scheme}.png` });
+    await page.goto('/gerant/impots');
+    await page.getByRole('region', { name: 'À mettre de côté' }).waitFor();
+    await page.screenshot({ path: `${dir}/owner-taxes-${scheme}.png`, fullPage: true });
+    await page.goto('/gerant/comptable');
+    await page.getByRole('heading', { name: 'Dossier de l’année' }).waitFor();
+    await page.screenshot({ path: `${dir}/owner-accountant-${scheme}.png` });
+    await page.goto('/');
+    await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor();
+    await page.screenshot({ path: `${dir}/owner-home-${scheme}.png` });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/gerant/impots');
+    await page.getByRole('region', { name: 'À mettre de côté' }).waitFor();
+    await page.screenshot({ path: `${dir}/owner-taxes-mobile-${scheme}.png`, fullPage: true });
+    await page.goto('/gerant/documents');
+    await page.getByRole('region', { name: 'Ce document' }).waitFor();
+    await page.screenshot({ path: `${dir}/owner-documents-mobile-${scheme}.png`, fullPage: true });
+  });
+
   test(`sign-in screens (${scheme})`, async ({ browser }) => {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 800 },

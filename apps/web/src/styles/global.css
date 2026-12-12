@@ -5388,3 +5388,39 @@ a.tag:hover {
     grid-template-columns: 1fr;
   }
 }
+.doc-form-row {
+  align-items: start;
+}
+.doc-form .select {
+  max-width: none;
+  min-height: 2.75rem;
+}
+.doc-field-label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.tax-view .segment span {
+  white-space: nowrap;
+}
+.pack-card .card-head {
+  margin-bottom: 0;
+}
+@media (min-width: 901px) {
+  .tax-view {
+    min-width: 360px;
+  }
+}
+@media (max-width: 760px) {
+  /* Phones rarely render a framed PDF: offer the file itself instead of an empty frame. */
+  .doc-preview:has(iframe) {
+    min-height: 0;
+    height: auto;
+    padding: var(--space-3);
+  }
+  .doc-preview iframe {
+    display: none;
+  }
+  .doc-preview:has(iframe) .doc-open {
+    position: static;
+  }
+}

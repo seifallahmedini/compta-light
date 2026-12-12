@@ -63,6 +63,9 @@ export function useDocumentsRefresh() {
   };
 }
 
+/** Text read from a PDF comes in pieces ("7654321C/ A/ M/ 000"): tidy it for display. */
+const tidy = (text: string) => text.replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+
 const message = (e: unknown) => (e instanceof ApiError ? e.message : fr.errors.generic);
 
 /** The form beside a receipt: what it is, in plain words, then one click to book it. */
@@ -153,7 +156,7 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
         placeholder={t.partnerPlaceholder}
         value={partnerName}
         onChange={(e) => setPartnerName(e.target.value)}
-        hint={s.partnerMf ? t.suggested(s.partnerMf.text) : undefined}
+        hint={s.partnerMf ? t.suggested(tidy(s.partnerMf.text)) : undefined}
       />
       <div className="doc-form-row">
         <Field
@@ -162,7 +165,7 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
           value={date}
           onChange={(e) => setDate(e.target.value)}
           error={need(date)}
-          hint={s.date ? t.suggested(s.date.text) : undefined}
+          hint={s.date ? t.suggested(tidy(s.date.text)) : undefined}
         />
         <Field
           label={t.reference}
@@ -185,7 +188,7 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
           {need(total) ? (
             <p className="field-error">{need(total)}</p>
           ) : (
-            s.totalTtc && <p className="field-hint">{t.suggested(s.totalTtc.text)}</p>
+            s.totalTtc && <p className="field-hint">{t.suggested(tidy(s.totalTtc.text))}</p>
           )}
         </div>
         <div className="field">
@@ -219,13 +222,18 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
           {t.mismatchNote}
         </p>
       )}
-      <AccountPicker
-        label={t.account}
-        accounts={classAccounts}
-        value={accountId}
-        onChange={setChosenAccount}
-        invalid={Boolean(need(accountId))}
-      />
+      <div className="field">
+        <span className="doc-field-label" aria-hidden="true">
+          {t.account}
+        </span>
+        <AccountPicker
+          label={t.account}
+          accounts={classAccounts}
+          value={accountId}
+          onChange={setChosenAccount}
+          invalid={Boolean(need(accountId))}
+        />
+      </div>
 
       <div className="doc-form-actions">
         <button type="submit" className="button-primary" disabled={save.isPending}>

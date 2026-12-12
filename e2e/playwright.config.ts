@@ -16,6 +16,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     locale: 'fr-TN',
+    // Most suites work in the books: start with the full (accountant) navigation. The owner
+    // space has its own suite, which clears this.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://localhost:${WEB_PORT}`,
+          localStorage: [{ name: 'compta-view', value: 'accountant' }],
+        },
+      ],
+    },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

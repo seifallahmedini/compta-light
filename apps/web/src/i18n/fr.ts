@@ -329,7 +329,7 @@ export const fr = {
         css: (rate: string, floor: string) =>
           `Contribution sociale de solidarité, ${rate} du bénéfice (au moins ${floor})`,
         rs: 'Retenues à la source faites par vos clients',
-        instalments: 'Acomptes provisionnels de l’année',
+        instalments: 'Acomptes provisionnels de l’année, payés ou à payer',
         balance: (date: string) => `Solde à payer avant le ${date}`,
         surplus: 'Excédent en votre faveur',
       },

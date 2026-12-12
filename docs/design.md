@@ -148,3 +148,14 @@ Audit with the unslop skill (heydamir/unslop, CC BY 4.0, vendored in `.claude/sk
 - Keyboard shortcuts in copy are keycaps (`<kbd>`), as in the entry hint.
 - Row headers in tables (`tbody th`) get the same padding and rule as cells.
 - Card titles inside a `card` use `.card-title` (15px, 600), the same as `card-head h2`.
+
+## Owner space (owner-space, 2026-12-12)
+
+The gérant's own navigation, in plain words. Same "clear ledger" tokens and type; no new colours.
+
+- **Navigation by role.** Owners see "Mon espace": Accueil, Documents, Impôts, Mon comptable. Accountants see the full books. "Vue comptable complète" / "Vue gérant" in the account menu switches, remembered in `localStorage['compta-view']`. The e2e suites start in the accountant view (`playwright.config.ts`).
+- **Vocabulary.** No débit/crédit in the owner space: "Une dépense / Une vente", "Montant total payé (TTC)", "Classée en", "Justificatif". Values read from a PDF say so under the field: « Lu sur le document : … ».
+- **Documents.** Two panes: the inbox list (sticky, 240–300px) and the selected document (preview beside a 300–380px form; stacked under 1100px). El Fatoora files preview through `InvoiceDocument`. On phones a PDF is offered as "Ouvrir le fichier" instead of an empty frame. Tabs "À traiter", "Justificatifs manquants", "Classés", with counts; `?vue=manquants` opens the second.
+- **Impôts: the one bold element** is "À mettre de côté": the amount in the display face (clamp 36–52px, -0.035em), over a 10px strip split into its parts. The parts use the primary blue at full, 55 % and 25 % strength, repeated as the left rule of each legend item. Coral stays for dates: the next instalment's date only.
+- **Tax lines** follow the ledger rules: amounts right-aligned, the applied tax (IS or minimum) in bold, the balance on a double rule. Rates are listed with their source in a closed "Taux utilisés" section.
+- **Undo.** A toast can carry one action ("Annuler"), used after discarding a document.
