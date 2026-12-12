@@ -30,6 +30,7 @@ import { quickEntryRoutes } from './modules/entries/quick.js';
 import { importsRoutes } from './modules/imports/routes.js';
 import { bankRoutes } from './modules/bank/routes.js';
 import { periodsRoutes } from './modules/periods/routes.js';
+import { ownerRoutes } from './modules/owner/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
 import { testSupportRoutes } from './routes/testSupport.js';
@@ -102,6 +103,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   await app.register(importsRoutes);
   await app.register(bankRoutes);
   await app.register(dashboardRoutes);
+  await app.register(ownerRoutes);
   await app.register(firmRoutes);
   await app.register(firmInvitationRoutes);
   await app.register(firmClientRoutes);
