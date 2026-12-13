@@ -213,6 +213,34 @@ export const fr = {
       taxes: 'Impôts',
       accountant: 'Mon comptable',
     },
+    home: {
+      title: 'Mon espace',
+      setAside: 'À mettre de côté',
+      setAsideDue: (date: string) => `Dont le solde de l’impôt, avant le ${date}`,
+      seeTaxes: 'Voir le détail',
+      noYear:
+        'Aucun exercice n’est ouvert pour cette année : le calcul des impôts attendra son ouverture.',
+      todo: 'À traiter',
+      waiting: (n: number) =>
+        n === 0
+          ? 'Aucun document à vérifier'
+          : n === 1
+            ? '1 document à vérifier'
+            : `${n} documents à vérifier`,
+      missing: (n: number) =>
+        n === 0
+          ? 'Aucun justificatif manquant'
+          : n === 1
+            ? '1 justificatif manquant'
+            : `${n} justificatifs manquants`,
+      drop: 'Déposez une facture ou un reçu',
+      dropHint: 'PDF, photo ou fichier El Fatoora',
+      added: 'Document ajouté',
+      open: 'Ouvrir',
+      dates: 'Prochaines dates',
+      next: 'Que faire maintenant',
+      nothing: 'Tout est à jour.',
+    },
     documents: {
       title: 'Documents',
       sub: 'Déposez vos factures, reçus et fichiers El Fatoora. Vérifiez chacun, il part ensuite en comptabilité.',

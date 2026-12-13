@@ -147,7 +147,7 @@ export function Shell() {
         <main className="content">
           {inFirmClient && me && <CompanyBanner me={me} />}
           <QueryErrorBanner />
-          <Outlet />
+          <Outlet context={{ view }} />
         </main>
       </div>
       <CommandPalette open={paletteOpen} onClose={closePalette} />

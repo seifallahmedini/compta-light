@@ -2,8 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { monthlyPeriods, type FiscalYear } from '@compta/domain';
-import { me, renderApp } from '../../test/render';
+import { me, renderApp, useAccountantView } from '../../test/render';
 import { suggestedYear } from './queries';
+
+// The dashboard and the books are the accountant view (owners land on "Mon espace").
+useAccountantView();
 
 const fy = (year: number): FiscalYear => ({
   id: `fy-${year}`,

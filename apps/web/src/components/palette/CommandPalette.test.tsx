@@ -2,7 +2,10 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Account } from '@compta/domain';
-import { me, renderApp } from '../../test/render';
+import { me, renderApp, useAccountantView } from '../../test/render';
+
+// The dashboard and the books are the accountant view (owners land on "Mon espace").
+useAccountantView();
 
 const ACCOUNTS: Account[] = [
   {

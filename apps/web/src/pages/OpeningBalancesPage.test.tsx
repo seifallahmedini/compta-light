@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { me, renderApp } from '../test/render';
+import { me, renderApp, useAccountantView } from '../test/render';
+
+// The dashboard and the books are the accountant view (owners land on "Mon espace").
+useAccountantView();
 
 const account = (id: string, code: string, label: string, isPostable = true) => ({
   id,

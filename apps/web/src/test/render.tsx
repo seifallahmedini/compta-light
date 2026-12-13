@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { AppProviders } from '../AppProviders';
 import { AppRoutes } from '../AppRoutes';
 import { MemoryRouter } from 'react-router';
@@ -36,3 +36,12 @@ export const me = {
   memberships: [{ tenantId: 't1', tenantName: 'TitanCore SUARL', role: 'owner' }],
   firm: null,
 };
+
+/**
+ * Suites about the accountant's screens: start in the full (accountant) view. Owners land on
+ * the owner space by default (owner-ai-assist, step 12).
+ */
+export function useAccountantView() {
+  beforeEach(() => localStorage.setItem('compta-view', 'accountant'));
+  afterEach(() => localStorage.removeItem('compta-view'));
+}

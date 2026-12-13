@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import { DocumentsPage } from './pages/owner/DocumentsPage';
+import { HomeIndex } from './pages/owner/HomeIndex';
 import { TaxForecastPage } from './pages/owner/TaxForecastPage';
 import { AccountantPage } from './pages/owner/AccountantPage';
 import { RequireAuth } from './auth/RequireAuth';
@@ -9,7 +10,6 @@ import { TeamPage } from './pages/firm/TeamPage';
 import { OpeningBalancesPage } from './pages/OpeningBalancesPage';
 import { Shell } from './layout/Shell';
 import { ChartOfAccounts } from './pages/chart/ChartOfAccounts';
-import { Dashboard } from './pages/Dashboard';
 import { BankPage } from './pages/bank/BankPage';
 import { PartnersPage } from './pages/partners/PartnersPage';
 import { GeneralLedgerPage } from './pages/reports/GeneralLedgerPage';
@@ -45,7 +45,7 @@ export function AppRoutes() {
         <Route path="cabinet" element={<PortfolioPage />} />
         <Route path="cabinet/equipe" element={<TeamPage />} />
         <Route element={<RequireCompany />}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<HomeIndex />} />
           <Route path="ecritures" element={<EntriesList />} />
           <Route path="ecritures/nouvelle" element={<NewEntryPage />} />
           <Route path="ecritures/facture" element={<QuickEntryPage />} />
