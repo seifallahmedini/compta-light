@@ -407,6 +407,36 @@ export const fr = {
       sourceLink: 'Voir',
       noYear: 'Aucun exercice ouvert ne couvre la date du jour.',
       openYear: 'Ouvrir l’exercice',
+      plainTitle: 'En clair',
+      nextTitle: 'Que faire maintenant',
+      nothingToDo: 'Rien à faire pour l’instant.',
+      explain: {
+        tooEarly: 'Moins de 30 jours écoulés : ce calcul ne projette pas encore l’année.',
+        projectedProfit: (date: string, amount: string) =>
+          `D’après vos écritures au ${date}, votre bénéfice projeté au 31 décembre est de ${amount}.`,
+        projectedLoss: (date: string, amount: string) =>
+          `D’après vos écritures au ${date}, votre résultat projeté au 31 décembre est une perte de ${amount}.`,
+        profit: (amount: string) => `À ce jour, votre bénéfice est de ${amount}.`,
+        loss: (amount: string) => `À ce jour, votre résultat est une perte de ${amount}.`,
+        isApplies: (is: string, min: string) =>
+          `L’impôt sur les sociétés (${is}) est plus élevé que l’impôt minimum (${min}) : c’est lui que vous payez.`,
+        minimumApplies: (is: string, min: string) =>
+          `L’impôt sur le bénéfice (${is}) est plus faible que l’impôt minimum : c’est l’impôt minimum (${min}) que vous payez.`,
+        css: (css: string) => `S’y ajoute la contribution sociale de solidarité : ${css}.`,
+        credits: (rs: string, inst: string) =>
+          `En sont déduits ${rs} retenus à la source par vos clients et ${inst} d’acomptes de l’année.`,
+        balance: (amount: string, date: string) =>
+          `Il resterait ${amount} à payer avant le ${date}.`,
+        surplus: (amount: string) =>
+          `Vos retenues et acomptes dépassent l’impôt : il resterait un excédent de ${amount} en votre faveur.`,
+        payOverdue: (n: number, amount: string, date: string) =>
+          `Payer l’acompte n° ${n} de ${amount}, échu le ${date}`,
+        planNext: (n: number, amount: string, date: string) =>
+          `Prévoir l’acompte n° ${n} de ${amount} avant le ${date}`,
+        addMissing: (n: number) =>
+          n === 1 ? 'Ajouter le justificatif manquant' : `Ajouter les ${n} justificatifs manquants`,
+        previousIs: 'Indiquer l’impôt de l’an dernier, pour calculer les acomptes',
+      },
     },
     accountant: {
       title: 'Mon comptable',

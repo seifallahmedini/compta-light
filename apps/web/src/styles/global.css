@@ -5595,3 +5595,35 @@ a.tag:hover {
   color: var(--text-soft);
   max-width: 60ch;
 }
+
+/* Impôts in plain words: two short columns under the headline. */
+.tax-plain {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-6);
+  margin: 0 0 var(--space-6);
+}
+.tax-plain-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.tax-plain-text {
+  margin: 0;
+  max-width: 68ch;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+.tax-next {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  line-height: 1.5;
+}
+@media (max-width: 900px) {
+  .tax-plain {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}

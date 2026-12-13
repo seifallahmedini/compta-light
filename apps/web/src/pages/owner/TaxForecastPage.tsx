@@ -11,7 +11,14 @@ import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { monthName } from '../../lib/deadline';
 import { formatAmount, formatDate } from '../../lib/format';
-import { fetchForecast, forecastQueryKey, savePreviousIs } from './queries';
+import {
+  fetchForecast,
+  fetchMissing,
+  forecastQueryKey,
+  missingQueryKey,
+  savePreviousIs,
+} from './queries';
+import { explainForecast, nextActions } from './explainForecast';
 
 const t = fr.owner.taxes;
 
@@ -253,6 +260,36 @@ function Rules({ f }: { f: YearEndForecastView }) {
   );
 }
 
+/** The figure explained in sentences, and what to do next. */
+function Plain({ f }: { f: YearEndForecastView }) {
+  const missing = useQuery({ queryKey: missingQueryKey, queryFn: fetchMissing });
+  const actions = nextActions(f, missing.data?.length ?? 0);
+  return (
+    <div className="tax-plain">
+      <section aria-labelledby="plain-title">
+        <h2 id="plain-title" className="tax-plain-title">
+          {t.plainTitle}
+        </h2>
+        <p className="tax-plain-text">{explainForecast(f).join(' ')}</p>
+      </section>
+      <section aria-labelledby="next-title">
+        <h2 id="next-title" className="tax-plain-title">
+          {t.nextTitle}
+        </h2>
+        {actions.length === 0 ? (
+          <p className="tax-plain-text">{t.nothingToDo}</p>
+        ) : (
+          <ul className="tax-next">
+            {actions.map((a) => (
+              <li key={a.text}>{a.to ? <Link to={a.to}>{a.text}</Link> : a.text}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
 /** Year-end taxes in plain words: what to set aside now, and why. */
 export function TaxForecastPage() {
   const [project, setProject] = useState(true);
@@ -307,6 +344,7 @@ export function TaxForecastPage() {
             </p>
           )}
           <SetAside f={f} />
+          <Plain f={f} />
           <div className="tax-grid">
             <YearCard f={f} />
             <InstalmentsCard f={f} />

@@ -69,6 +69,7 @@ function server(responses: { forecast: (project: boolean) => { status: number; b
     const method = init?.method ?? 'GET';
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : null });
     if (url.endsWith('/auth/me')) return { status: 200, body: me };
+    if (url.endsWith('/documents/missing')) return { status: 200, body: [] };
     const m = /\/owner\/forecast\?project=(true|false)/.exec(url);
     if (m) return responses.forecast(m[1] === 'true');
     if (url.endsWith('/fiscal-years/fy1/previous-is')) {
@@ -181,5 +182,18 @@ describe('Impôts page', () => {
       'href',
       '/exercices?ouvrir=1',
     );
+  });
+});
+
+describe('Impôts page, in plain words', () => {
+  it('W-723 explains the figure and lists what to do', async () => {
+    const { handler } = server({ forecast: () => ({ status: 200, body: forecast() }) });
+    renderApp('/gerant/impots', handler);
+    const plain = await screen.findByRole('region', { name: 'En clair' });
+    expect(plain).toHaveTextContent('Il resterait 14 000,000 DT à payer avant le 25 mars 2028.');
+    const next = screen.getByRole('region', { name: 'Que faire maintenant' });
+    expect(
+      within(next).getByText('Payer l’acompte n° 2 de 3 000,000 DT, échu le 28 septembre 2027'),
+    ).toBeInTheDocument();
   });
 });
