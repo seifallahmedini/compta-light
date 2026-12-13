@@ -16,4 +16,6 @@ Status values: Not started, In progress, Done, Blocked, Redo.
 
 ## Decisions
 
+- 2026-12-13: Brainstorm gate - Option B (easier flow + opt-in AI reading of receipts; assistant later)
+
 ## Blockers
