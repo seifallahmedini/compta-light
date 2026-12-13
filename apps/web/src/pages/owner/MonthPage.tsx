@@ -29,11 +29,13 @@ const t = fr.owner.month.page;
 const dt = (v: string) => `${formatAmount(v)} DT`;
 const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
 const ACCEPT_INVOICES = `${ACCEPT},.xml,text/xml`;
+/** The files the AI reader takes (an El Fatoora XML is read by the server itself). */
+const READABLE = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 
 type SlotKey = 'purchases' | 'sales' | 'certificates' | 'statement';
 
 interface UploadOptions {
-  /** Read each certificate once uploaded (the company turned automatic reading on). */
+  /** Read each certificate, invoice or receipt once uploaded (automatic reading is on). */
   read?: boolean;
   /** Called with the certificate to check, when one file was sent. */
   onCertificate?: (doc: DocumentView) => void;
@@ -61,7 +63,20 @@ function useSlotUpload(month: string, slot: SlotKey, opts: UploadOptions = {}) {
             }
           }
         } else if (slot === 'statement') await uploadProof(file, 'bank_statement', month);
-        else await uploadDocument(file);
+        else {
+          const doc = await uploadDocument(file);
+          // A purchase or sale PDF or photo is read like on the Documents page.
+          if (opts.read && doc.kind === 'receipt' && READABLE.has(doc.mime)) {
+            try {
+              const { reading } = await readDocument(doc.id);
+              if (reading.outcome === 'error' || reading.outcome === 'timeout') {
+                toast(fr.owner.documents.readFailed, 'error');
+              }
+            } catch {
+              toast(fr.owner.documents.readFailed, 'error');
+            }
+          }
+        }
         done++;
       } catch (e) {
         toast(e instanceof ApiError ? `${file.name} : ${e.message}` : fr.errors.generic, 'error');
@@ -227,6 +242,7 @@ function Slots({
         uploadLabel={c.purchases.upload}
         accept={ACCEPT_INVOICES}
         disabled={d.closed}
+        options={{ read: autoRead }}
       >
         <p>{c.purchases.count(s.purchases.count)}</p>
         {inboxPurchases > 0 && (
@@ -251,6 +267,7 @@ function Slots({
         uploadLabel={c.sales.upload}
         accept={ACCEPT_INVOICES}
         disabled={d.closed}
+        options={{ read: autoRead }}
       >
         <p>{c.sales.count(s.sales.count)}</p>
       </Slot>

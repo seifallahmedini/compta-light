@@ -428,9 +428,12 @@ function AttachForm({ doc, missing }: { doc: DocumentView; missing: MissingDocum
 export function ConfirmDocumentSheet({
   doc,
   missing,
+  read,
 }: {
   doc: DocumentView;
   missing: MissingDocument[];
+  /** Reads (or reads again) this receipt with the AI model; absent when reading is off. */
+  read?: { run: () => void; busy: boolean };
 }) {
   const toast = useToast();
   const refresh = useDocumentsRefresh();
@@ -447,6 +450,20 @@ export function ConfirmDocumentSheet({
   });
   return (
     <section className="doc-sheet" aria-label={t.title}>
+      {read && (
+        <button
+          type="button"
+          className="button-secondary button-small doc-read"
+          disabled={read.busy}
+          onClick={read.run}
+        >
+          {read.busy
+            ? fr.owner.documents.reading
+            : doc.suggestions.ai
+              ? fr.owner.documents.readAgain
+              : fr.owner.documents.readNow}
+        </button>
+      )}
       {doc.kind === 'receipt' ? (
         // A reading that lands while the document is open starts the panel again from it.
         <ReceiptPanel

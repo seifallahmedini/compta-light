@@ -5057,7 +5057,8 @@ a.tag:hover {
   flex: 1;
   min-width: 0;
 }
-.doc-discard {
+.doc-discard,
+.doc-read {
   justify-self: start;
 }
 .doc-missing td {

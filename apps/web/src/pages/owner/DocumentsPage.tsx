@@ -97,7 +97,7 @@ function useUpload(autoRead: boolean) {
     if (done) toast(target ? t.missing.added : t.uploaded(done));
     await Promise.all(toRead.map(read));
   };
-  return { upload, busy, reading };
+  return { upload, busy, reading, read };
 }
 
 function Preview({ doc }: { doc: DocumentView }) {
@@ -136,11 +136,14 @@ function Inbox({
   missing,
   onFiles,
   reading,
+  onRead,
 }: {
   docs: DocumentView[];
   missing: MissingDocument[];
   onFiles: (files: FileList) => void;
   reading: ReadonlySet<string>;
+  /** With automatic reading on: reads a receipt already in the inbox. */
+  onRead?: (id: string) => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -218,7 +221,15 @@ function Inbox({
           {current && (
             <div className="doc-pane" key={current.id}>
               <Preview doc={current} />
-              <ConfirmDocumentSheet doc={current} missing={missing} />
+              <ConfirmDocumentSheet
+                doc={current}
+                missing={missing}
+                read={
+                  onRead && current.kind === 'receipt' && READABLE.has(current.mime)
+                    ? { run: () => onRead(current.id), busy: reading.has(current.id) }
+                    : undefined
+                }
+              />
             </div>
           )}
         </div>
@@ -321,7 +332,7 @@ export function DocumentsPage() {
   });
   const missing = useQuery({ queryKey: missingQueryKey, queryFn: fetchMissing });
   const ai = useQuery({ queryKey: aiSettingsQueryKey, queryFn: fetchAiSettings });
-  const { upload, busy, reading } = useUpload(Boolean(ai.data?.enabled));
+  const { upload, busy, reading, read } = useUpload(Boolean(ai.data?.enabled));
   const go = (next: Tab) => {
     const p = new URLSearchParams(params);
     if (TAB_PARAM[next]) p.set('vue', TAB_PARAM[next]!);
@@ -385,6 +396,7 @@ export function DocumentsPage() {
             missing={missing.data ?? []}
             onFiles={(files) => void upload(files)}
             reading={reading}
+            onRead={ai.data?.enabled ? (id) => void read(id) : undefined}
           />
         )}
         {tab === 'missing' && missing.data && (

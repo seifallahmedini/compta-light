@@ -491,6 +491,8 @@ export const fr = {
         cancel: 'Pas maintenant',
       },
       readFailed: 'Lecture impossible, complétez à la main',
+      readNow: 'Lire le document',
+      readAgain: 'Relire le document',
       emptyInbox: 'Rien à traiter. Ajoutez une facture ou un reçu dès que vous le recevez.',
       emptyMissing: 'Toutes les dépenses et tous les paiements de l’année ont leur justificatif.',
       emptyFiled: 'Aucun document classé pour l’instant.',
