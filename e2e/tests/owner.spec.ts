@@ -19,11 +19,17 @@ test('E-601 the owner drops a PDF invoice, confirms it, and it is booked', async
   await page.getByLabel('Ajouter un document').setInputFiles(ownerFile('facture-papeterie.pdf'));
   await expect(page.getByText('Document ajouté')).toBeVisible();
   const sheet = page.getByRole('region', { name: 'Ce document' });
+  // The read values come as a card first (owner-ai-assist); the full form is one tap away.
+  await sheet
+    .getByRole('region', { name: 'À valider' })
+    .getByRole('button', { name: 'Modifier' })
+    .click();
   await expect(sheet.getByLabel('Date de la facture')).toHaveValue(`${currentYear()}-11-18`);
   await expect(sheet.getByLabel('Timbre fiscal de 1 dinar compris')).toBeChecked();
   await expect(sheet.getByText('Soit 100,000 HT et 19,000 de TVA')).toBeVisible();
-  await sheet.getByLabel('Fournisseur').fill('Papeterie du Lac');
-  await sheet.getByLabel('Numéro de la facture').fill('PL-2026-0412');
+  // Read from the PDF now (supplier and number); checked, not typed.
+  await expect(sheet.getByRole('textbox', { name: 'Fournisseur' })).toHaveValue('Papeterie du Lac');
+  await expect(sheet.getByLabel('Numéro de la facture')).toHaveValue('PL-2026-0412');
   await sheet.getByRole('button', { name: 'Enregistrer la dépense' }).click();
   await expect(page.getByText('Document enregistré en comptabilité')).toBeVisible();
   await expect(page.getByText(/Rien à traiter/)).toBeVisible();
@@ -44,7 +50,7 @@ test('E-602 the owner gives last year’s tax and sees the instalments and what 
   await page.getByRole('dialog').getByLabel('Montant de l’impôt').fill('8000');
   await page.getByRole('button', { name: 'Enregistrer le montant' }).click();
   await expect(page.getByText('Montant enregistré')).toBeVisible();
-  await expect(page.getByText('Acompte n° 3')).toBeVisible();
+  await expect(page.getByText('Acompte n° 3', { exact: true })).toBeVisible();
   await expect(page.getByText(/Trois fois 30 %.*8 000,000 DT/)).toBeVisible();
 });
 

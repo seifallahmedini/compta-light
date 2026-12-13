@@ -5,13 +5,14 @@ import { AppProviders } from '../AppProviders';
 import { AppRoutes } from '../AppRoutes';
 import { MemoryRouter } from 'react-router';
 
-type Handler = (url: string, init?: RequestInit) => { status: number; body?: unknown };
+type Reply = { status: number; body?: unknown };
+type Handler = (url: string, init?: RequestInit) => Reply | Promise<Reply>;
 
 /** Stubs fetch with a route handler and renders the whole app at `path`. */
 export function renderApp(path: string, handler: Handler) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
-    const { status, body } = handler(url, init);
+    const { status, body } = await handler(url, init);
     return new Response(body === undefined ? null : JSON.stringify(body), {
       status,
       headers: { 'content-type': 'application/json' },

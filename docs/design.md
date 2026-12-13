@@ -159,3 +159,23 @@ The gérant's own navigation, in plain words. Same "clear ledger" tokens and typ
 - **Impôts: the one bold element** is "À mettre de côté": the amount in the display face (clamp 36–52px, -0.035em), over a 10px strip split into its parts. The parts use the primary blue at full, 55 % and 25 % strength, repeated as the left rule of each legend item. Coral stays for dates: the next instalment's date only.
 - **Tax lines** follow the ledger rules: amounts right-aligned, the applied tax (IS or minimum) in bold, the balance on a double rule. Rates are listed with their source in a closed "Taux utilisés" section.
 - **Undo.** A toast can carry one action ("Annuler"), used after discarding a document.
+
+## Owner flow, second pass (owner-ai-assist, 2026-12-13)
+
+- **Mon espace** replaces the dashboard at `/` in the owner view (the accountant view keeps the
+  full dashboard). Four blocks, no charts: the set-aside figure (largest number on the screen,
+  same type as Impôts), "À traiter" as two plain links plus a drop zone, the next two dates
+  (date first, in the deadline colour), and one next action. One column under 720 px.
+- **The slip card** (`.slip`): what was read, as a receipt would print it: supplier and total on
+  one line, then date, number, category, VAT as a definition list. One primary action
+  ("Valider"), one secondary ("Modifier"), one text link ("Garder en brouillon"). Unsure values
+  get a dotted underline and "à vérifier" in the warning colour, never a red error: the owner
+  checks, nothing is wrong yet.
+- **Categories** are words the owner uses ("Loyer", "Repas et réceptions"), never account
+  numbers; "Autre compte…" opens the account picker for the accountant's precision.
+- **Automatic reading** is one quiet line above the tabs (state, who and when, one link). The
+  consent dialog lists what, where, what happens to it, the log and how to stop, one fact per
+  line; the confirm button repeats the action ("Activer la lecture automatique"). While a file
+  is read its row says "Lecture…"; a failed reading is a toast, and the form stays.
+- **Impôts in plain words**: an "En clair" paragraph and a "Que faire maintenant" list sit above
+  the detailed table, in body type, with amounts in tabular figures inside the sentence.

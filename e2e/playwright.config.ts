@@ -42,6 +42,8 @@ export default defineConfig({
         SESSION_SECRET: 'e2e-secret-e2e-secret-e2e-secret-e2e',
         WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
         LOG_LEVEL: 'warn',
+        // Automatic reading answers with a made-up café ticket (apps/api/src/ai/fake.ts).
+        AI_FAKE: 'cafe',
       },
       cwd: '..',
     },

@@ -35,6 +35,14 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('region', { name: 'Ce document' }).waitFor();
     await page.waitForTimeout(600);
     await page.screenshot({ path: `${dir}/owner-documents-${scheme}.png` });
+    await page
+      .getByRole('region', { name: 'À valider' })
+      .screenshot({ path: `${dir}/owner-card-${scheme}.png` });
+    await page.getByRole('button', { name: 'Activer…' }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/owner-ai-consent-${scheme}.png` });
+    await page.getByRole('button', { name: 'Pas maintenant' }).click();
     await page.getByRole('button', { name: /facture-garage\.xml/ }).click();
     await page.getByText(/Nouveau fournisseur/).waitFor();
     await page.screenshot({ path: `${dir}/owner-documents-teif-${scheme}.png` });
@@ -51,9 +59,14 @@ for (const scheme of ['dark', 'light'] as const) {
     await page.getByRole('heading', { name: 'Dossier de l’année' }).waitFor();
     await page.screenshot({ path: `${dir}/owner-accountant-${scheme}.png` });
     await page.goto('/');
-    await page.getByRole('heading', { name: 'Tableau de bord' }).waitFor();
+    await page.getByRole('heading', { name: 'Mon espace' }).waitFor();
+    await page.getByText(/ DT$/).first().waitFor();
     await page.screenshot({ path: `${dir}/owner-home-${scheme}.png` });
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await page.getByRole('heading', { name: 'Mon espace' }).waitFor();
+    await page.getByText(/ DT$/).first().waitFor();
+    await page.screenshot({ path: `${dir}/owner-home-mobile-${scheme}.png`, fullPage: true });
     await page.goto('/gerant/impots');
     await page.getByRole('region', { name: 'À mettre de côté' }).waitFor();
     await page.screenshot({ path: `${dir}/owner-taxes-mobile-${scheme}.png`, fullPage: true });

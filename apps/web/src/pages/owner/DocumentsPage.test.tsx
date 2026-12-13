@@ -47,6 +47,8 @@ interface State {
   aiEnabled?: boolean;
   readFails?: boolean;
   afterRead?: Partial<DocumentView>;
+  /** The reading answers only once this resolves (the panel shows the unread document first). */
+  readGate?: Promise<void>;
 }
 
 function server(state: State) {
@@ -70,6 +72,13 @@ function server(state: State) {
     }
     const read = /\/documents\/([\w-]+)\/read$/.exec(url);
     if (read) {
+      const answer = () => {
+        if (state.readFails)
+          return { status: 200, body: { document: state.inbox[0], reading: { outcome: 'error' } } };
+        state.inbox = state.inbox.map((d) => (d.id === read[1] ? { ...d, ...state.afterRead } : d));
+        return { status: 200, body: { document: state.inbox[0], reading: { outcome: 'ok' } } };
+      };
+      if (state.readGate) return state.readGate.then(answer);
       if (state.readFails)
         return { status: 200, body: { document: state.inbox[0], reading: { outcome: 'error' } } };
       state.inbox = state.inbox.map((d) => (d.id === read[1] ? { ...d, ...state.afterRead } : d));
@@ -334,6 +343,28 @@ describe('Documents page, second pass', () => {
       file('photo.jpg', 'image/jpeg'),
     );
     await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/new/read'))).toBe(true));
+    expect(await screen.findByRole('region', { name: 'À valider' })).toHaveTextContent(
+      'Café des Arts',
+    );
+  });
+
+  it('W-729 a reading that lands after the form is shown turns it into the card', async () => {
+    let release!: () => void;
+    const state = fresh({
+      aiEnabled: true,
+      afterRead: ready,
+      readGate: new Promise<void>((r) => (release = r)),
+    });
+    renderApp('/gerant/documents', server(state));
+    const user = userEvent.setup();
+    await screen.findByText(/Rien à traiter/);
+    await user.upload(
+      screen.getByLabelText('Ajouter un document'),
+      file('photo.jpg', 'image/jpeg'),
+    );
+    // The unread photo is shown first, with the form.
+    expect(await screen.findByRole('textbox', { name: 'Fournisseur' })).toHaveValue('');
+    release();
     expect(await screen.findByRole('region', { name: 'À valider' })).toHaveTextContent(
       'Café des Arts',
     );

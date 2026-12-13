@@ -439,7 +439,15 @@ export function ConfirmDocumentSheet({
   });
   return (
     <section className="doc-sheet" aria-label={t.title}>
-      {doc.kind === 'receipt' ? <ReceiptPanel doc={doc} /> : <TeifForm doc={doc} />}
+      {doc.kind === 'receipt' ? (
+        // A reading that lands while the document is open starts the panel again from it.
+        <ReceiptPanel
+          key={`${doc.suggestions.ai?.at ?? 'text'}-${doc.proposal?.ready ?? false}`}
+          doc={doc}
+        />
+      ) : (
+        <TeifForm doc={doc} />
+      )}
       <AttachForm doc={doc} missing={missing} />
       <button
         type="button"
