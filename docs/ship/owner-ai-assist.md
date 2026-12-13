@@ -7,7 +7,7 @@ Branch: feature/owner-ai-assist (stacked on feature/owner-space)
 | #   | Step       | Status      | Output                                        | Approved |
 | --- | ---------- | ----------- | --------------------------------------------- | -------- |
 | 1   | Brainstorm | Done        | docs/brainstorm/2026-12-13-owner-ai-assist.md |          |
-| 2   | Plan       | Not started |                                               |          |
+| 2   | Plan       | Done        | docs/plans/2026-12-13-owner-ai-assist/        |          |
 | 3   | Build      | Not started |                                               |          |
 | 4   | Review     | Not started |                                               |          |
 | 5   | QA         | Not started |                                               |          |
