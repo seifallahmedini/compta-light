@@ -232,6 +232,13 @@
       "when": 1797137574912,
       "tag": "0032_owner_ai",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797147732991,
+      "tag": "0033_monthly_close",
+      "breakpoints": true
     }
   ]
 }

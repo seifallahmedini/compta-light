@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const memberRole = pgEnum('member_role', ['owner', 'accountant']);
 
@@ -12,6 +12,8 @@ export const tenants = pgTable('tenants', {
   /** Automatic reading of documents by an AI service: null = off (the default). */
   aiReadingEnabledAt: timestamp('ai_reading_enabled_at', { withTimezone: true }),
   aiReadingEnabledBy: uuid('ai_reading_enabled_by').references(() => users.id),
+  /** Files the monthly return in the remote declaration system: null = not known yet. */
+  remoteDeclaration: boolean('remote_declaration'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
