@@ -7,6 +7,7 @@ import { signUpExempleSarl } from '../fixtures/exemple';
 import { busyCompany, monthToDeclare } from '../fixtures/busy';
 import { collaborator, comptableWithFirm } from '../fixtures/firm';
 import { asOwner, seedOwnerYear, uploadDocument } from '../fixtures/owner';
+import { company, month, proof } from '../fixtures/month';
 
 const teif = (name: string) =>
   fileURLToPath(new URL(`../fixtures/month-end/${name}`, import.meta.url));
@@ -811,5 +812,39 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('textbox', { name: 'Crédit, ligne 3' }).fill('15000');
     await page.getByRole('textbox', { name: 'Crédit, ligne 3' }).press('Tab');
     await page.screenshot({ path: `${dir}/opening-balances-${scheme}.png`, fullPage: true });
+  });
+}
+
+for (const scheme of ['dark', 'light'] as const) {
+  test(`monthly close (${scheme})`, async ({ page, tenant: _t }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await company(page, { rsSale: 'match', ai: true });
+    await asOwner(page, '/gerant/mois');
+    await page.getByRole('heading', { level: 1, name: 'Mois' }).waitFor();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${dir}/month-list-${scheme}.png` });
+
+    await page.goto(`/gerant/mois/${month}`);
+    await page.getByRole('region', { name: 'À compléter' }).waitFor();
+    await page.screenshot({ path: `${dir}/month-in-progress-${scheme}.png`, fullPage: true });
+
+    await page.getByLabel('Ajouter un certificat').setInputFiles(proof('certificat-lac.pdf'));
+    await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/month-certificate-${scheme}.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Enregistrer' }).click();
+    await page.getByText('Certificat enregistré').waitFor();
+    await page.getByLabel('Ajouter le relevé').setInputFiles(proof('releve-mars.pdf'));
+    await page.getByRole('region', { name: 'À compléter' }).waitFor({ state: 'detached' });
+    await page.screenshot({ path: `${dir}/month-ready-${scheme}.png`, fullPage: true });
+
+    await page.getByRole('button', { name: 'Clôturer le mois' }).click();
+    await page.getByRole('dialog').waitFor();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/month-close-dialog-${scheme}.png` });
+    await page.getByRole('dialog').getByRole('button', { name: 'Clôturer le mois' }).click();
+    await page.locator('.month-closed').waitFor();
+    await page.screenshot({ path: `${dir}/month-closed-${scheme}.png`, fullPage: true });
   });
 }

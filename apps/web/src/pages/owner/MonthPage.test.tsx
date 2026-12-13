@@ -180,6 +180,33 @@ describe('Page d’un mois', () => {
     ).toBeInTheDocument();
   });
 
+  it('W-804 lists a foreign-currency invoice with its currency, as something to complete', async () => {
+    const d = detail();
+    const doc = {
+      id: 'f1',
+      kind: 'receipt',
+      originalName: 'facture-clearcompany.pdf',
+      proposal: { currency: 'USD' },
+    } as unknown as MonthDetail['inbox'][number];
+    const { handler } = server({
+      detail: {
+        ...d,
+        inbox: [doc],
+        checklist: {
+          ...d.checklist,
+          blockers: { inbox: 0, drafts: 0, foreignWithoutDinar: 1 },
+          gaps: [{ code: 'FOREIGN_WITHOUT_DINAR', count: 1 }],
+        },
+      },
+    });
+    renderApp('/gerant/mois/2026-11', handler);
+    const gaps = await screen.findByRole('region', { name: 'À compléter' });
+    expect(
+      within(gaps).getByText('1 facture en devise : indiquez son montant en dinars'),
+    ).toBeInTheDocument();
+    expect(within(gaps).getByText('facture-clearcompany.pdf : USD')).toBeInTheDocument();
+  });
+
   it('W-805 asks about the remote declaration once, then updates the date', async () => {
     const d = detail();
     const { handler, calls } = server({

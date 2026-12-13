@@ -306,6 +306,7 @@ export const fr = {
               : `${n} certificats à rattacher à une vente`,
           STATEMENT_MISSING: () => 'Relevé bancaire manquant',
         },
+        foreignItem: (name: string, currency: string) => `${name} : ${currency}`,
         plainTitle: 'En clair',
         figuresTitle: 'Chiffres du mois',
         figures: {
@@ -350,6 +351,7 @@ export const fr = {
         date: 'Date du certificat',
         reference: 'Numéro du certificat',
         base: 'Montant sur lequel la retenue est calculée (DT)',
+        baseShort: 'Base et taux',
         rate: 'Taux de retenue (%)',
         amount: 'Montant retenu (DT)',
         check: 'à vérifier',

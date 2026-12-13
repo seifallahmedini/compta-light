@@ -47,15 +47,15 @@ Reuse what exists and add only the month as a unit:
 
 ## Risks and mitigations
 
-| Risk | Mitigation |
-| --- | --- |
+| Risk                                                   | Mitigation                                                                                                        |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | A month figure looks final while documents are missing | Every figure shows "d'après N documents, M à traiter"; the page says "provisoire" until the checklist is complete |
-| Wrong certificate match | No auto-link; ambiguous candidates shown side by side; amounts compared to the millime |
-| Wrong deadline | Rule is data with a source URL and a test per case; unknown profile uses the 28th and says so |
-| Closing a month by mistake | Dialog states the consequences; unlock with a reason already exists; gaps accepted are audited |
-| AI misreads a certificate | `checkReading`-style checks (amount = base × rate), per-field confidence, low confidence forces the manual form |
-| Statement is sensitive | No reading, no preview text in logs, private storage, no fixtures from real data |
-| Scope creep (statement parsing, certificate issuing) | Listed as out of scope; follow-ups in build notes |
+| Wrong certificate match                                | No auto-link; ambiguous candidates shown side by side; amounts compared to the millime                            |
+| Wrong deadline                                         | Rule is data with a source URL and a test per case; unknown profile uses the 28th and says so                     |
+| Closing a month by mistake                             | Dialog states the consequences; unlock with a reason already exists; gaps accepted are audited                    |
+| AI misreads a certificate                              | `checkReading`-style checks (amount = base × rate), per-field confidence, low confidence forces the manual form   |
+| Statement is sensitive                                 | No reading, no preview text in logs, private storage, no fixtures from real data                                  |
+| Scope creep (statement parsing, certificate issuing)   | Listed as out of scope; follow-ups in build notes                                                                 |
 
 ## Open questions
 

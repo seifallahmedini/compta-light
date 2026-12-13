@@ -12,6 +12,7 @@ test('E-601 the owner drops a PDF invoice, confirms it, and it is booked', async
   await expect(nav.getByRole('link')).toHaveText([
     'Accueil',
     'Documents',
+    'Mois',
     'Impôts',
     'Mon comptable',
   ]);

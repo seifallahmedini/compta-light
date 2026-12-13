@@ -4,13 +4,13 @@ Slug: monthly-close
 Started: 2026-12-13
 Branch: feature/monthly-close (to create from feature/owner-ai-assist at the build step)
 
-| #   | Step       | Status      | Output                                        | Approved |
-| --- | ---------- | ----------- | --------------------------------------------- | -------- |
-| 1   | Brainstorm | Done        | docs/brainstorm/2026-12-13-monthly-close.md   | 2026-12-13 |
-| 2   | Plan       | Done        | docs/plans/2026-12-13-monthly-close/          | 2026-12-13 |
-| 3   | Build      | In progress | docs/plans/2026-12-13-monthly-close/ |          |
-| 4   | Review     | Not started |                                               |          |
-| 5   | QA         | Not started |                                               |          |
+| #   | Step       | Status      | Output                                             | Approved      |
+| --- | ---------- | ----------- | -------------------------------------------------- | ------------- |
+| 1   | Brainstorm | Done        | docs/brainstorm/2026-12-13-monthly-close.md        | 2026-12-13    |
+| 2   | Plan       | Done        | docs/plans/2026-12-13-monthly-close/               | 2026-12-13    |
+| 3   | Build      | Done        | docs/plans/2026-12-13-monthly-close/build-notes.md | awaiting user |
+| 4   | Review     | Not started |                                                    |               |
+| 5   | QA         | Not started |                                                    |               |
 
 Status values: Not started, In progress, Done, Blocked, Redo.
 

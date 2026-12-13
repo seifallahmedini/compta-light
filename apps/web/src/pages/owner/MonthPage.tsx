@@ -308,7 +308,20 @@ function Gaps({ d }: { d: MonthDetail }) {
         {d.checklist.gaps.map((g) => {
           const text = t.gaps[g.code](g.count);
           const to = GAP_LINKS[g.code];
-          return <li key={g.code}>{to ? <Link to={to}>{text}</Link> : text}</li>;
+          const foreign =
+            g.code === 'FOREIGN_WITHOUT_DINAR' ? d.inbox.filter((x) => x.proposal?.currency) : [];
+          return (
+            <li key={g.code}>
+              {to ? <Link to={to}>{text}</Link> : text}
+              {foreign.length > 0 && (
+                <ul>
+                  {foreign.map((x) => (
+                    <li key={x.id}>{t.foreignItem(x.originalName, x.proposal!.currency!)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
         })}
       </ul>
     </section>
@@ -364,7 +377,7 @@ function Figures({ d }: { d: MonthDetail }) {
       <h2 id="figures-title" className="card-title">
         {t.figuresTitle}
       </h2>
-      <table className="figures">
+      <table className="month-figures">
         <tbody>
           {rows.map(([label, value]) => (
             <tr key={label}>

@@ -208,10 +208,10 @@ function Body({
               </div>
             )}
             <div className="slip-row">
-              <dt>{t.base}</dt>
+              <dt>{t.baseShort}</dt>
               <dd>
                 <span className="slip-value num">
-                  {dt(decimal(base))}, {rate} %
+                  {dt(decimal(base))}, {rate}&nbsp;%
                 </span>
               </dd>
             </div>
