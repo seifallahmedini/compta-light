@@ -1,20 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import type { GapCode, MonthDetail } from '@compta/domain';
+import type { DocumentView, GapCode, MonthDetail } from '@compta/domain';
 import { ApiError } from '../../api/client';
 import { Icon } from '../../components/Icon';
 import { Loading } from '../../components/Loading';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { formatAmount } from '../../lib/format';
+import { CertificateSheet } from './CertificateSheet';
+import { CloseMonthDialog } from './CloseMonthDialog';
 import { explainMonth } from './explainMonth';
 import { longDate } from './explainForecast';
 import { monthTitle } from './monthLabels';
 import {
+  aiSettingsQueryKey,
   documentsQueryKey,
+  fetchAiSettings,
   fetchMonth,
   monthsQueryKey,
+  readDocument,
   saveRemoteDeclaration,
   uploadDocument,
   uploadProof,
@@ -27,18 +32,35 @@ const ACCEPT_INVOICES = `${ACCEPT},.xml,text/xml`;
 
 type SlotKey = 'purchases' | 'sales' | 'certificates' | 'statement';
 
+interface UploadOptions {
+  /** Read each certificate once uploaded (the company turned automatic reading on). */
+  read?: boolean;
+  /** Called with the certificate to check, when one file was sent. */
+  onCertificate?: (doc: DocumentView) => void;
+}
+
 /** Sends files to a slot; the month is refreshed afterwards. */
-function useSlotUpload(month: string, slot: SlotKey) {
+function useSlotUpload(month: string, slot: SlotKey, opts: UploadOptions = {}) {
   const toast = useToast();
   const client = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const upload = async (files: FileList | File[]) => {
     let done = 0;
+    const certificates: DocumentView[] = [];
     for (const file of Array.from(files)) {
       setBusy(file.name);
       try {
-        if (slot === 'certificates') await uploadProof(file, 'rs_certificate', month);
-        else if (slot === 'statement') await uploadProof(file, 'bank_statement', month);
+        if (slot === 'certificates') {
+          const doc = await uploadProof(file, 'rs_certificate', month);
+          certificates.push(doc);
+          if (opts.read) {
+            try {
+              await readDocument(doc.id);
+            } catch {
+              toast(fr.owner.documents.readFailed, 'error');
+            }
+          }
+        } else if (slot === 'statement') await uploadProof(file, 'bank_statement', month);
         else await uploadDocument(file);
         done++;
       } catch (e) {
@@ -49,6 +71,7 @@ function useSlotUpload(month: string, slot: SlotKey) {
     await client.invalidateQueries({ queryKey: ['owner'] });
     await client.invalidateQueries({ queryKey: documentsQueryKey });
     if (done) toast(t.uploaded(done));
+    if (certificates.length === 1) opts.onCertificate?.(certificates[0]!);
   };
   return { upload, busy };
 }
@@ -63,6 +86,7 @@ function Slot({
   uploadLabel,
   accept,
   disabled,
+  options,
   children,
 }: {
   id: SlotKey;
@@ -74,9 +98,10 @@ function Slot({
   uploadLabel: string;
   accept: string;
   disabled: boolean;
+  options?: UploadOptions;
   children: ReactNode;
 }) {
-  const { upload, busy } = useSlotUpload(month, slot);
+  const { upload, busy } = useSlotUpload(month, slot, options);
   const [dragging, setDragging] = useState(false);
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -144,7 +169,48 @@ function FileList({ names }: { names: string[] }) {
   );
 }
 
-function Slots({ d }: { d: MonthDetail }) {
+function CertificateFiles({
+  d,
+  onCheck,
+}: {
+  d: MonthDetail;
+  onCheck: (doc: DocumentView) => void;
+}) {
+  if (d.certificates.length === 0) return null;
+  const saved = new Set(d.rs.certificates.map((c) => c.documentId));
+  return (
+    <ul className="slot-files">
+      {d.certificates.map((doc) => (
+        <li key={doc.id}>
+          <Icon name="paperclip" size={14} />
+          <span>{doc.originalName}</span>
+          {saved.has(doc.id) ? (
+            <span className="slot-saved">
+              <Icon name="check" size={14} />
+              {fr.owner.month.cert.saved}
+            </span>
+          ) : (
+            !d.closed && (
+              <button type="button" className="link-button" onClick={() => onCheck(doc)}>
+                {fr.owner.month.cert.verify}
+              </button>
+            )
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Slots({
+  d,
+  autoRead,
+  onCheck,
+}: {
+  d: MonthDetail;
+  autoRead: boolean;
+  onCheck: (doc: DocumentView) => void;
+}) {
   const s = d.checklist.slots;
   const c = t.slots;
   const lines = d.rs.lines;
@@ -198,13 +264,14 @@ function Slots({ d }: { d: MonthDetail }) {
         uploadLabel={c.certificates.upload}
         accept={ACCEPT}
         disabled={d.closed}
+        options={{ read: autoRead, onCertificate: onCheck }}
       >
         <p>
           {lines.length === 0
             ? c.certificates.none
             : c.certificates.summary(certified, lines.length)}
         </p>
-        <FileList names={d.certificates.map((x) => x.originalName)} />
+        <CertificateFiles d={d} onCheck={onCheck} />
       </Slot>
       <Slot
         id="statement"
@@ -330,6 +397,9 @@ export function MonthPage() {
     queryFn: () => fetchMonth(month),
   });
   const d = detail.data;
+  const ai = useQuery({ queryKey: aiSettingsQueryKey, queryFn: fetchAiSettings });
+  const [checking, setChecking] = useState<DocumentView | null>(null);
+  const [closing, setClosing] = useState(false);
 
   return (
     <div className="page">
@@ -340,7 +410,7 @@ export function MonthPage() {
         <Loading query={detail} />
       ) : (
         <>
-          <header className="page-head">
+          <header className="page-head page-head-actions">
             <div>
               <h1 className="page-title">{monthTitle(d.month)}</h1>
               <p className="page-sub">
@@ -355,6 +425,11 @@ export function MonthPage() {
                 )}
               </p>
             </div>
+            {!d.closed && (
+              <button type="button" className="button-primary" onClick={() => setClosing(true)}>
+                {fr.owner.month.close.button}
+              </button>
+            )}
           </header>
 
           {d.remoteDeclaration === null && !d.closed && <RemoteQuestion />}
@@ -367,7 +442,7 @@ export function MonthPage() {
           )}
 
           <h2 className="section-title">{t.piecesTitle}</h2>
-          <Slots d={d} />
+          <Slots d={d} autoRead={Boolean(ai.data?.enabled)} onCheck={setChecking} />
           <Gaps d={d} />
 
           <section className="card plain" aria-labelledby="plain-title">
@@ -379,6 +454,8 @@ export function MonthPage() {
             ))}
           </section>
           <Figures d={d} />
+          {checking && <CertificateSheet doc={checking} onClose={() => setChecking(null)} />}
+          {closing && <CloseMonthDialog detail={d} onClose={() => setClosing(false)} />}
         </>
       )}
     </div>

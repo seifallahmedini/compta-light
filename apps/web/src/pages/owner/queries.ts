@@ -2,6 +2,8 @@ import type {
   AiSettings,
   DocumentView,
   MissingDocument,
+  CertificateProposal,
+  ConfirmCertificateInput,
   MonthDetail,
   MonthList,
   QuickEntryInput,
@@ -78,3 +80,10 @@ export const saveRemoteDeclaration = (remoteDeclaration: boolean) =>
     method: 'PATCH',
     body: { remoteDeclaration },
   });
+
+export const fetchCertificateProposal = (id: string) =>
+  api<CertificateProposal>(`/documents/${id}/certificate-proposal`);
+export const confirmCertificate = (id: string, body: ConfirmCertificateInput) =>
+  api<unknown>(`/documents/${id}/confirm-certificate`, { method: 'POST', body });
+export const closeMonth = (month: string, acceptGaps: boolean) =>
+  api<unknown>(`/owner/months/${month}/close`, { method: 'POST', body: { acceptGaps } });

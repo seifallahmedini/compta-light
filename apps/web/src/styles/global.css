@@ -5920,3 +5920,64 @@ table.figures tfoot td {
     transition: none;
   }
 }
+
+/* Months: certificate sheet and close dialog. */
+.cert-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.cert-sales {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cert-sales legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.cert-sale {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.cert-mismatch {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius);
+}
+.cert-mismatch p {
+  margin: 0;
+}
+.cert-mismatch-title {
+  font-weight: 600;
+}
+.slot-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--success);
+  font-size: var(--fs-xs);
+}
+.close-heading {
+  margin: var(--space-3) 0 var(--space-1);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.close-gaps {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  font-size: var(--fs-sm);
+}
