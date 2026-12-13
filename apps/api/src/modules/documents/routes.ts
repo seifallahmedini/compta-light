@@ -29,6 +29,8 @@ import {
   insertDocument,
   withProposals,
   listDocuments,
+  listProofs,
+  monthIsOpen,
   setDiscarded,
   sniff,
 } from './repo.js';
@@ -53,6 +55,13 @@ const LinkBodySchema = z.object({
   entryId: z.string().uuid().nullish(),
   bankLineId: z.string().uuid().nullish(),
 });
+const MonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mois attendu au format AAAA-MM');
+const UploadQuerySchema = z.object({
+  kind: z.enum(['rs_certificate', 'bank_statement']).optional(),
+  month: MonthSchema.optional(),
+});
+const ProofsQuerySchema = z.object({ month: MonthSchema });
+const PROOF_TYPES_MESSAGE = 'Formats acceptés : PDF ou photo JPEG ou PNG';
 const TYPES_MESSAGE = 'Formats acceptés : PDF, photo JPEG ou PNG, fichier El Fatoora (XML)';
 
 /** Reads the single uploaded file; the type comes from the content. */
@@ -118,10 +127,39 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       ),
   );
 
-  /** One file (field "file"): stored in the inbox. */
-  app.post('/documents', async (request, reply) => {
+  /** The certificates and statements of one month. */
+  app.get(
+    '/documents/proofs',
+    { schema: { querystring: ProofsQuerySchema, response: { 200: z.array(DocumentSchema) } } },
+    async (request) => request.tenantTx((tx) => listProofs(tx, request.query.month)),
+  );
+
+  /**
+   * One file (field "file"): stored in the inbox. With `kind=rs_certificate` or
+   * `kind=bank_statement` and a `month`, it is kept as proof for that month instead; a statement
+   * is never read.
+   */
+  app.post('/documents', { schema: { querystring: UploadQuerySchema } }, async (request, reply) => {
     const { tenantId, userId } = auth(request);
     const file = await readUpload(request);
+    const proof = request.query.kind;
+    if (proof) {
+      if (file.mime === 'application/xml')
+        throw new AppError(415, 'UNSUPPORTED_MEDIA', PROOF_TYPES_MESSAGE);
+      // A certificate defaults to this month until it is read; a statement must say its month.
+      const month =
+        request.query.month ?? (proof === 'rs_certificate' ? tunisToday().slice(0, 7) : null);
+      if (!month) {
+        throw new AppError(400, 'MONTH_REQUIRED', 'Indiquez le mois du relevé (AAAA-MM)');
+      }
+      const doc = await request.tenantTx(async (tx) => {
+        if (!(await monthIsOpen(tx, month))) {
+          throw new AppError(409, 'MONTH_NOT_OPEN', 'Aucun exercice ouvert ne couvre ce mois');
+        }
+        return insertDocument(tx, { tenantId, userId, ...file, kind: proof, month });
+      });
+      return reply.status(201).send(doc);
+    }
     const doc = await request.tenantTx(async (tx) => {
       if (file.mime === 'application/xml') {
         // El Fatoora: the import flow checks and stores the invoice; the document points to it.

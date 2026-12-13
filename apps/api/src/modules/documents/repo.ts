@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
-import { and, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import type { DocumentKind, DocumentSuggestions, DocumentView } from '@compta/domain';
-import { documents, journalEntries } from '../../db/schema/index.js';
+import { documents, journalEntries, periods } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
@@ -33,6 +33,7 @@ const statusSql = sql<DocumentView['status']>`case
 const columns = {
   id: documents.id,
   kind: documents.kind,
+  month: documents.month,
   status: statusSql,
   originalName: documents.originalName,
   mime: documents.mime,
@@ -54,6 +55,7 @@ type Row = {
 const view = (r: Row): DocumentView => ({
   id: r.id as string,
   kind: r.kind as DocumentKind,
+  month: (r.month as string | null) ?? null,
   status: r.status as DocumentView['status'],
   originalName: r.originalName as string,
   mime: r.mime as string,
@@ -78,6 +80,9 @@ const base = (tx: Tx) =>
     .from(documents)
     .leftJoin(journalEntries, eq(journalEntries.id, documents.entryId));
 
+/** Kinds that prove a month and are never booked: kept out of the inbox. */
+export const PROOF_KINDS = ['rs_certificate', 'bank_statement'] as const;
+
 export async function listDocuments(
   tx: Tx,
   status: 'inbox' | 'linked' | 'discarded' | 'all',
@@ -95,8 +100,34 @@ export async function listDocuments(
               isNull(documents.entryId),
               isNull(documents.bankLineId),
             );
-  const rows = await base(tx).where(where).orderBy(desc(documents.createdAt));
+  const rows = await base(tx)
+    .where(and(where, notInArray(documents.kind, [...PROOF_KINDS])))
+    .orderBy(desc(documents.createdAt));
   return rows.map(view);
+}
+
+/** The certificates and statements kept for one month (YYYY-MM), newest first. */
+export async function listProofs(tx: Tx, month: string): Promise<DocumentView[]> {
+  const rows = await base(tx)
+    .where(
+      and(
+        inArray(documents.kind, [...PROOF_KINDS]),
+        eq(documents.month, month),
+        isNull(documents.discardedAt),
+      ),
+    )
+    .orderBy(desc(documents.createdAt));
+  return rows.map(view);
+}
+
+/** Whether the company has a period for this month (a fiscal year covering it). */
+export async function monthIsOpen(tx: Tx, month: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: periods.id })
+    .from(periods)
+    .where(sql`to_char(${periods.startDate}, 'YYYY-MM') = ${month}`)
+    .limit(1);
+  return Boolean(row);
 }
 
 export async function getDocument(tx: Tx, id: string): Promise<DocumentView> {
@@ -121,6 +152,8 @@ export interface NewDocument {
   kind: DocumentKind;
   suggestions?: DocumentSuggestions;
   importId?: string | null;
+  /** YYYY-MM: required for certificates and statements. */
+  month?: string | null;
 }
 
 export const fileHash = (content: Buffer) => createHash('sha256').update(content).digest('hex');
@@ -151,6 +184,7 @@ export async function insertDocument(tx: Tx, d: NewDocument): Promise<DocumentVi
         content: d.content,
         suggestions: d.suggestions ?? {},
         importId: d.importId ?? null,
+        month: d.month ?? null,
         createdBy: d.userId,
       })
       .returning({ id: documents.id });
@@ -167,7 +201,7 @@ export async function insertDocument(tx: Tx, d: NewDocument): Promise<DocumentVi
     action: 'document.uploaded',
     targetType: 'document',
     targetId: id,
-    details: { name: d.name, kind: d.kind },
+    details: { name: d.name, kind: d.kind, ...(d.month ? { month: d.month } : {}) },
   });
   return getDocument(tx, id);
 }
