@@ -44,6 +44,25 @@ The model never computes: totals, VAT and the entry are done in code from the va
 - Tunisian personal-data law (loi organique 2004-63) applies when receipts name people. Check
   with the company's counsel before turning it on for clients; keep the consent record.
 
+## Retenue à la source certificates and bank statements
+
+The same consent, provider and logging cover **retenue à la source (RS) certificates** that a
+customer gives when it withholds part of a payment. `POST /documents/:id/read` on a document of
+kind `rs_certificate` calls `readCertificate` on the same reader (Claude or Azure) with a fixed
+French prompt: the document is data, amounts are copied as printed, the payer is the company that
+withheld. The answer is `RsCertificateReadingSchema` (payer name and matricule, date, reference,
+base, rate, amount; each with a confidence and the text it came from).
+
+Code, not the model, checks it (`checkCertificate`): amount = base × rate to one millime, a
+well-formed payer matricule, a plausible date, a rate that exists in the RS table. A failed check
+gets one more reading with the larger model; the result is marked, never corrected. The reading
+is stored in `suggestions.certificate`; the owner confirms it (step 7), and only then does a
+certificate exist. The month of the document is never changed by a reading.
+
+**Bank statements are never read**, by any provider, even when the company has consented: they
+are stored for their month and `POST /documents/:id/read` refuses them. The consent dialog says
+so.
+
 ## Measuring accuracy (`ai:eval`)
 
 The evaluation script runs the reader on a folder of real receipts and compares with what a

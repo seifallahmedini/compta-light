@@ -1,4 +1,4 @@
-import type { AiProvider, AiReading } from '@compta/domain';
+import type { AiProvider, AiReading, RsCertificateReading } from '@compta/domain';
 
 export type ReadableMime = 'application/pdf' | 'image/jpeg' | 'image/png';
 
@@ -16,6 +16,8 @@ export interface ReceiptReader {
   /** Who reads: the consent screen names it. */
   readonly provider: AiProvider;
   read(input: ReadInput): Promise<AiReading>;
+  /** Reads a retenue à la source certificate given by a customer. */
+  readCertificate(input: ReadInput): Promise<RsCertificateReading>;
 }
 
 export class AiTimeoutError extends Error {

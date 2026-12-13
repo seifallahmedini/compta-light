@@ -20,6 +20,7 @@ import { previewTeif } from '../imports/teif.js';
 import { confirmDocument, linkDocument, unlinkDocument } from './confirm.js';
 import { missingDocuments, yearRange } from './missing.js';
 import { readDocument } from './read.js';
+import { readCertificateDocument } from './readCertificate.js';
 import { tunisToday } from '../dashboard/queries.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
@@ -291,8 +292,21 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
           'La lecture automatique n’est pas disponible sur ce serveur',
         );
       }
+      const inTenant = <T>(fn: (tx: Tx) => Promise<T>) => request.tenantTx(fn);
+      const kind = (await inTenant((tx) => getDocument(tx, request.params.id))).kind;
+      if (kind === 'rs_certificate' || kind === 'bank_statement') {
+        // A statement is refused inside: it is never read.
+        return readCertificateDocument({
+          inTenant,
+          reader: app.ai,
+          ids: { tenantId, userId },
+          id: request.params.id,
+          models: { main: app.config.AI_MODEL, fallback: app.config.AI_FALLBACK_MODEL },
+          today: tunisToday(),
+        });
+      }
       const { document, reading } = await readDocument({
-        inTenant: (fn) => request.tenantTx(fn),
+        inTenant,
         reader: app.ai,
         ids: { tenantId, userId },
         id: request.params.id,

@@ -1,17 +1,26 @@
-import type { AiReading } from '@compta/domain';
+import type { AiReading, RsCertificateReading } from '@compta/domain';
 import type { ReadInput, ReceiptReader } from './reader.js';
 
 /** A reader for tests and e2e: answers from a function, records the calls. */
 export function createFakeReader(
   answer: (input: ReadInput) => AiReading | Promise<AiReading>,
-): ReceiptReader & { calls: ReadInput[] } {
+  certificateAnswer: (
+    input: ReadInput,
+  ) => RsCertificateReading | Promise<RsCertificateReading> = () => SYNTHETIC_CERTIFICATE_READING,
+): ReceiptReader & { calls: ReadInput[]; certificateCalls: ReadInput[] } {
   const calls: ReadInput[] = [];
+  const certificateCalls: ReadInput[] = [];
   return {
     provider: 'anthropic',
     calls,
+    certificateCalls,
     async read(input) {
       calls.push(input);
       return answer(input);
+    },
+    async readCertificate(input) {
+      certificateCalls.push(input);
+      return certificateAnswer(input);
     },
   };
 }
@@ -38,4 +47,15 @@ export const CAFE_TICKET_READING: AiReading = {
   totalTva: f('1,996'),
   stamp: f(null, 'low'),
   totalTtc: f('12,500'),
+};
+
+/** A made-up certificate: invented payer and matricule, 1,5 % of 1 000,000 = 15,000. */
+export const SYNTHETIC_CERTIFICATE_READING: RsCertificateReading = {
+  payerName: f('Société Lac Informatique'),
+  payerMf: f('7654321C/A/M/000'),
+  date: f('2026-03-20'),
+  reference: f('RS-2026-0187'),
+  base: f('1.000,000'),
+  rate: f('1,5'),
+  amount: f('15,000'),
 };

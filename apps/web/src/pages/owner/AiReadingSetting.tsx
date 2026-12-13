@@ -68,6 +68,7 @@ export function AiReadingSetting() {
         <Modal title={t.dialogTitle} text={where.dialogText} onClose={() => setAsking(false)}>
           <ul className="ai-consent">
             <li>{t.what}</li>
+            <li>{t.neverRead}</li>
             <li>{where.where}</li>
             <li>{where.kept}</li>
             <li>{t.logged}</li>

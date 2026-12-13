@@ -273,15 +273,16 @@ export const fr = {
         disabled: 'Lecture automatique désactivée',
         dialogTitle: 'Activer la lecture automatique ?',
         dialogText:
-          'Quand vous ajoutez un PDF ou une photo, le fichier est lu par Claude, le modèle d’IA d’Anthropic, qui en relève le fournisseur, la date, le numéro et les montants. Vous vérifiez toujours avant d’enregistrer.',
+          'Quand vous ajoutez un PDF ou une photo (facture, ticket ou certificat de retenue à la source), le fichier est lu par Claude, le modèle d’IA d’Anthropic, qui en relève le nom, la date, le numéro et les montants. Vous vérifiez toujours avant d’enregistrer.',
         what: 'Ce qui est envoyé : le fichier du document, rien d’autre de votre comptabilité.',
+        neverRead: 'Les relevés bancaires ne sont jamais lus : ils sont seulement rangés par mois.',
         where: 'Où : chez Anthropic, aux États-Unis.',
         kept: 'Ce qu’il devient : il n’est pas utilisé pour entraîner des modèles et n’est pas conservé après la lecture.',
         logged: 'Chaque lecture est inscrite dans l’historique de la société.',
         /** The same three lines when documents are read by a model on Azure AI Foundry. */
         azure: {
           dialogText:
-            'Quand vous ajoutez un PDF ou une photo, le fichier est lu par un modèle d’IA déployé sur Microsoft Azure AI Foundry, qui en relève le fournisseur, la date, le numéro et les montants. Vous vérifiez toujours avant d’enregistrer.',
+            'Quand vous ajoutez un PDF ou une photo (facture, ticket ou certificat de retenue à la source), le fichier est lu par un modèle d’IA déployé sur Microsoft Azure AI Foundry, qui en relève le nom, la date, le numéro et les montants. Vous vérifiez toujours avant d’enregistrer.',
           where:
             'Où : chez Microsoft Azure, dans la région de la ressource configurée sur ce serveur.',
           kept: 'Ce qu’il devient : il n’est pas utilisé pour entraîner des modèles ; Microsoft peut le garder jusqu’à 30 jours pour détecter les abus, puis le supprime.',

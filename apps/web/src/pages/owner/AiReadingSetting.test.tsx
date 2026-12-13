@@ -61,6 +61,18 @@ describe('automatic reading setting', () => {
     expect(within(dialog).queryByText(/Anthropic/)).toBeNull();
   });
 
+  it('W-812 the dialog names certificates and says bank statements are never read', async () => {
+    for (const provider of ['anthropic', 'azure-openai'] as const) {
+      const { unmount } = renderApp('/gerant/documents', server(me, { ...off, provider }).handler);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Activer…' }));
+      const dialog = screen.getByRole('dialog', { name: 'Activer la lecture automatique ?' });
+      expect(within(dialog).getByText(/certificat de retenue à la source/)).toBeInTheDocument();
+      expect(within(dialog).getByText(/relevés bancaires ne sont jamais lus/)).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it('W-715 the owner turns it on', async () => {
     const { handler, calls } = server(me, off);
     renderApp('/gerant/documents', handler);
