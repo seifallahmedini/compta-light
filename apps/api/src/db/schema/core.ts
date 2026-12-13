@@ -9,6 +9,9 @@ export const tenants = pgTable('tenants', {
     .default(sql`gen_random_uuid()`),
   name: text('name').notNull(),
   matriculeFiscal: text('matricule_fiscal').notNull(),
+  /** Automatic reading of documents by an AI service: null = off (the default). */
+  aiReadingEnabledAt: timestamp('ai_reading_enabled_at', { withTimezone: true }),
+  aiReadingEnabledBy: uuid('ai_reading_enabled_by').references(() => users.id),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

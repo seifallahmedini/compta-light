@@ -49,6 +49,13 @@ export const PartnerInputSchema = z.object({
     .uuid()
     .nullish()
     .transform((v) => v || null),
+  /** Usual TVA code on this partner's invoices (e.g. TVA19). */
+  defaultTaxCode: z
+    .string()
+    .trim()
+    .max(20)
+    .nullish()
+    .transform((v) => v || null),
   isArchived: z.boolean().default(false),
 });
 export type PartnerInput = z.input<typeof PartnerInputSchema>;
@@ -61,6 +68,7 @@ export const PartnerSchema = z.object({
   address: z.string().nullable(),
   rsCode: z.string().nullable(),
   defaultAccountId: z.string().nullable(),
+  defaultTaxCode: z.string().nullable(),
   isArchived: z.boolean(),
 });
 export type Partner = z.infer<typeof PartnerSchema>;

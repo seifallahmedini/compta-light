@@ -31,6 +31,8 @@ export const partners = pgTable(
     rsCode: text('rs_code'),
     /** Usual expense (or revenue) account for this partner's invoice lines. */
     defaultAccountId: uuid('default_account_id').references(() => accounts.id),
+    /** Usual TVA code on this partner's invoices (e.g. TVA19), learnt from confirmed documents. */
+    defaultTaxCode: text('default_tax_code'),
     isArchived: boolean('is_archived').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

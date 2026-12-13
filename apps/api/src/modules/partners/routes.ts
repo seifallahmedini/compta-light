@@ -24,8 +24,15 @@ const columns = {
   address: partners.address,
   rsCode: partners.rsCode,
   defaultAccountId: partners.defaultAccountId,
+  defaultTaxCode: partners.defaultTaxCode,
   isArchived: partners.isArchived,
 };
+
+function checkTaxCode(code: string | null) {
+  if (code && !TAX_RATES.some((r) => r.kind === 'TVA' && r.code === code)) {
+    throw new AppError(400, 'TAX_CODE_UNKNOWN', `Taux de TVA inconnu : ${code}`);
+  }
+}
 
 function checkRsCode(code: string | null) {
   if (code && !TAX_RATES.some((r) => r.kind === 'RS' && r.code === code)) {
@@ -100,6 +107,7 @@ export async function partnersRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { body: PartnerInputSchema, response: { 201: PartnerSchema } } },
     async (request, reply) => {
       checkRsCode(request.body.rsCode);
+      checkTaxCode(request.body.defaultTaxCode);
       const { tenantId } = auth(request);
       const [row] = await request
         .tenantTx(async (tx) => {
@@ -121,6 +129,7 @@ export async function partnersRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { params: IdParams, body: PartnerInputSchema, response: { 200: PartnerSchema } } },
     async (request) => {
       checkRsCode(request.body.rsCode);
+      checkTaxCode(request.body.defaultTaxCode);
       const [row] = await request
         .tenantTx(async (tx) => {
           await checkAccount(tx, request.body.defaultAccountId);
