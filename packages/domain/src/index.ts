@@ -38,3 +38,4 @@ export * from './owner/categories.js';
 export * from './owner/proposal.js';
 export * from './ai/reading.js';
 export * from './schemas/owner.js';
+export * from './rs/certificate.js';

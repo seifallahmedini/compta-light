@@ -2,7 +2,15 @@ import { z } from 'zod';
 import { DocumentProposalSchema } from './proposal.js';
 
 /** Receipts and invoices dropped by the owner, and the entry or bank line each one justifies. */
-export const DOCUMENT_KINDS = ['receipt', 'teif_purchase', 'teif_sale'] as const;
+export const DOCUMENT_KINDS = [
+  'receipt',
+  'teif_purchase',
+  'teif_sale',
+  /** A retenue à la source certificate given by a customer: evidence for one month. */
+  'rs_certificate',
+  /** A monthly bank statement: stored as proof for its month, never read. */
+  'bank_statement',
+] as const;
 export const DocumentKindSchema = z.enum(DOCUMENT_KINDS);
 export type DocumentKind = z.infer<typeof DocumentKindSchema>;
 
@@ -41,7 +49,33 @@ export const SUGGESTION_NOTES = [
  * Values read from a document (PDF text layer or AI reading), each with the text it was read
  * from so the owner can check it. Never posted as is: the owner confirms.
  */
+export const CERTIFICATE_NOTES = [
+  'AMOUNT_MISMATCH',
+  'UNUSUAL_RATE',
+  'MF_INVALID',
+  'DATE_FUTURE',
+  'DATE_IMPLAUSIBLE',
+] as const;
+
+/** What was read on a retenue à la source certificate, each value with the text it came from. */
+export const CertificateSuggestionsSchema = z.object({
+  payerName: read.optional(),
+  payerMf: read.optional(),
+  date: read.optional(),
+  reference: read.optional(),
+  /** Amount the withholding was computed on, TND. */
+  base: read.optional(),
+  /** Rate in basis points, as a string ("150" = 1,5 %). */
+  rateBp: read.optional(),
+  /** Amount withheld, TND. */
+  amount: read.optional(),
+  notes: z.array(z.enum(CERTIFICATE_NOTES)).optional(),
+});
+export type CertificateSuggestions = z.infer<typeof CertificateSuggestionsSchema>;
+
 export const DocumentSuggestionsSchema = z.object({
+  /** Only on RS certificates. */
+  certificate: CertificateSuggestionsSchema.optional(),
   date: read.optional(),
   partnerMf: read.optional(),
   partnerName: read.optional(),
@@ -70,6 +104,12 @@ export type DocumentSuggestions = z.infer<typeof DocumentSuggestionsSchema>;
 export const DocumentSchema = z.object({
   id: z.string(),
   kind: DocumentKindSchema,
+  /** The month a certificate or a statement belongs to (YYYY-MM); null for other kinds. */
+  month: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/)
+    .nullable()
+    .optional(),
   status: DocumentStatusSchema,
   originalName: z.string(),
   mime: z.string(),
