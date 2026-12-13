@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DocumentProposalSchema } from './proposal.js';
 
 /** Receipts and invoices dropped by the owner, and the entry or bank line each one justifies. */
 export const DOCUMENT_KINDS = ['receipt', 'teif_purchase', 'teif_sale'] as const;
@@ -11,14 +12,52 @@ export type DocumentStatus = z.infer<typeof DocumentStatusSchema>;
 
 export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024;
 
-/** Values read from a PDF's text, each with the text it was read from. Never posted as is. */
+/** How sure a read value is: text-layer exact match, AI reading, or memory and defaults. */
+export const ConfidenceSchema = z.enum(['high', 'medium', 'low']);
+export type Confidence = z.infer<typeof ConfidenceSchema>;
+export const SuggestionSourceSchema = z.enum(['text', 'ai']);
+
+const read = z.object({
+  value: z.string(),
+  text: z.string(),
+  /** Absent on text-layer values (read exactly): treated as high. */
+  confidence: ConfidenceSchema.optional(),
+  source: SuggestionSourceSchema.optional(),
+});
+
+export const SUGGESTION_NOTES = [
+  'TOTALS_WITH_STAMP',
+  'TOTALS_MISMATCH',
+  'UNKNOWN_RATE',
+  'DATE_FUTURE',
+  'DATE_IMPLAUSIBLE',
+  'MF_INVALID',
+  'MIXED_RATES',
+] as const;
+
+/**
+ * Values read from a document (PDF text layer or AI reading), each with the text it was read
+ * from so the owner can check it. Never posted as is: the owner confirms.
+ */
 export const DocumentSuggestionsSchema = z.object({
-  date: z.object({ value: z.string(), text: z.string() }).optional(),
-  partnerMf: z.object({ value: z.string(), text: z.string() }).optional(),
-  totalTtc: z.object({ value: z.string(), text: z.string() }).optional(),
-  totalHt: z.object({ value: z.string(), text: z.string() }).optional(),
-  tva: z.object({ value: z.string(), text: z.string() }).optional(),
-  notes: z.array(z.enum(['TOTALS_WITH_STAMP', 'TOTALS_MISMATCH'])).optional(),
+  date: read.optional(),
+  partnerMf: read.optional(),
+  partnerName: read.optional(),
+  reference: read.optional(),
+  totalTtc: read.optional(),
+  totalHt: read.optional(),
+  tva: read.optional(),
+  taxCode: read.optional(),
+  notes: z.array(z.enum(SUGGESTION_NOTES)).optional(),
+  /** Set when an AI reading ran: which model, and how it went. */
+  ai: z
+    .object({
+      model: z.string(),
+      outcome: z.enum(['ok', 'checks_failed', 'error', 'timeout']),
+      retried: z.boolean(),
+      at: z.string(),
+    })
+    .optional(),
 });
 export type DocumentSuggestions = z.infer<typeof DocumentSuggestionsSchema>;
 
@@ -33,6 +72,8 @@ export const DocumentSchema = z.object({
   importId: z.string().nullable(),
   entryId: z.string().nullable(),
   bankLineId: z.string().nullable(),
+  /** For inbox receipts: what confirming would book (suggestions + supplier memory). */
+  proposal: DocumentProposalSchema.optional(),
   /** What the document justifies, for the list. */
   entry: z
     .object({ number: z.string().nullable(), date: z.string(), label: z.string() })

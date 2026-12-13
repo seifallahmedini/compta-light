@@ -33,3 +33,6 @@ export * from './yearEndTax.js';
 export * from './schemas/yearEnd.js';
 export * from './schemas/documents.js';
 export * from './documents/suggest.js';
+export * from './schemas/proposal.js';
+export * from './owner/categories.js';
+export * from './owner/proposal.js';
