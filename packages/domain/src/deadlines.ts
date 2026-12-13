@@ -8,8 +8,13 @@
 export const MONTHLY_DUE_DAY = 28;
 
 export interface DeadlineProfile {
-  /** Files the monthly return online (may move the due day; not applied yet, see the plan). */
-  eFiler: boolean;
+  /**
+   * In the remote declaration and payment system (télédéclaration): the monthly return is due
+   * around the 20th instead of the 28th. `null` or absent = not known: the 28th is assumed.
+   */
+  remoteDeclaration?: boolean | null;
+  /** Move a due date that falls on a Saturday or a Sunday to the Monday after (DGI practice). */
+  carryWeekends?: boolean;
   /** Accounts audited by a commissaire aux comptes: IS return in June. */
   audited: boolean;
   /** Has employees: quarterly CNSS returns. */
@@ -19,7 +24,8 @@ export interface DeadlineProfile {
 }
 
 export const DEFAULT_DEADLINE_PROFILE: DeadlineProfile = {
-  eFiler: false,
+  remoteDeclaration: null,
+  carryWeekends: false,
   audited: false,
   hasEmployees: false,
   instalmentsDue: false,
@@ -35,11 +41,52 @@ export interface DeadlineRule {
   source: string;
   applies: (p: DeadlineProfile) => boolean;
   /** The deadlines falling in a calendar year, with the period each one covers. */
-  inYear: (year: number, p: DeadlineProfile) => { dueDate: string; period: string }[];
+  inYear: (
+    year: number,
+    p: DeadlineProfile,
+  ) => { dueDate: string; period: string; assumed?: boolean }[];
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+
+/** Day of the month for companies in the remote declaration system (DGI calendar 2026). */
+export const REMOTE_DUE_DAY = 20;
+
+const dayOfWeek = (isoDate: string) => {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay();
+};
+const addDays = (isoDate: string, days: number) => {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const t = new Date(Date.UTC(y!, m! - 1, d! + days));
+  return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+};
+
+/** A Saturday or a Sunday moves to the Monday after. Public holidays are not known here. */
+export const carryToWorkingDay = (isoDate: string) => {
+  const dow = dayOfWeek(isoDate);
+  return dow === 6 ? addDays(isoDate, 2) : dow === 0 ? addDays(isoDate, 1) : isoDate;
+};
+
+/**
+ * When the return for `declaredMonth` (YYYY-MM) is due: the 20th of the next month for companies
+ * in remote declaration, the 28th otherwise (also when the status is not known, then `assumed`).
+ * Sources: DGI calendar notices, e.g. https://fr.allafrica.com/stories/202603310704.html
+ */
+export function monthlyDueDate(
+  declaredMonth: string,
+  p: DeadlineProfile,
+): { dueDate: string; assumed: boolean } {
+  const [y, m] = declaredMonth.split('-').map(Number);
+  const next = m === 12 ? { y: y! + 1, m: 1 } : { y: y!, m: m! + 1 };
+  const day = p.remoteDeclaration === true ? REMOTE_DUE_DAY : MONTHLY_DUE_DAY;
+  const raw = iso(next.y, next.m, day);
+  return {
+    dueDate: p.carryWeekends ? carryToWorkingDay(raw) : raw,
+    assumed: p.remoteDeclaration === null || p.remoteDeclaration === undefined,
+  };
+}
 
 export const DEADLINE_RULES: readonly DeadlineRule[] = [
   {
@@ -47,12 +94,12 @@ export const DEADLINE_RULES: readonly DeadlineRule[] = [
     label: 'Déclaration mensuelle (TVA, retenues à la source, timbre)',
     source: 'https://taxsummaries.pwc.com/Tunisia/Corporate/Tax-administration',
     applies: () => true,
-    inYear: (y) =>
-      Array.from({ length: 12 }, (_, i) => ({
-        dueDate: iso(y, i + 1, MONTHLY_DUE_DAY),
+    inYear: (y, p) =>
+      Array.from({ length: 12 }, (_, i) => {
         // Due in month m for month m - 1.
-        period: i === 0 ? `${y - 1}-12` : `${y}-${pad(i)}`,
-      })),
+        const period = i === 0 ? `${y - 1}-12` : `${y}-${pad(i)}`;
+        return { ...monthlyDueDate(period, p), period };
+      }),
   },
   {
     code: 'IS_RETURN',
@@ -99,6 +146,8 @@ export interface Deadline {
   /** Whole days from today (0 = due today). */
   daysLeft: number;
   source: string;
+  /** Monthly return only: the due day is a default because the filing status is not known. */
+  assumed?: boolean;
 }
 
 const dayNumber = (isoDate: string) => {
@@ -126,6 +175,7 @@ export function upcomingDeadlines(
           period: o.period,
           daysLeft: dayNumber(o.dueDate) - dayNumber(today),
           source: rule.source,
+          ...(o.assumed === undefined ? {} : { assumed: o.assumed }),
         });
       }
     }
