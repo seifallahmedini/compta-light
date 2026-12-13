@@ -1,4 +1,5 @@
 import type {
+  AiSettings,
   DocumentView,
   MissingDocument,
   QuickEntryInput,
@@ -37,6 +38,18 @@ export const discardDocument = (id: string) =>
   api<DocumentView>(`/documents/${id}/discard`, { method: 'POST' });
 export const restoreDocument = (id: string) =>
   api<DocumentView>(`/documents/${id}/restore`, { method: 'POST' });
+
+export const aiSettingsQueryKey = ['owner', 'ai-settings'] as const;
+export const fetchAiSettings = () => api<AiSettings>('/owner/ai-settings');
+export const saveAiSettings = (enabled: boolean) =>
+  api<AiSettings>('/owner/ai-settings', { method: 'PUT', body: { enabled } });
+
+/** Asks the AI model to read a receipt; the document comes back with its new proposal. */
+export const readDocument = (id: string) =>
+  api<{
+    document: DocumentView;
+    reading: { outcome: 'ok' | 'checks_failed' | 'error' | 'timeout' };
+  }>(`/documents/${id}/read`, { method: 'POST' });
 
 export const documentFileUrl = (id: string) => `/api/documents/${id}/file`;
 

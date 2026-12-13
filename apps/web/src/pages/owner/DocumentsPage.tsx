@@ -18,7 +18,10 @@ import {
   fetchMissing,
   linkDocument,
   missingQueryKey,
+  readDocument,
   uploadDocument,
+  aiSettingsQueryKey,
+  fetchAiSettings,
 } from './queries';
 
 const t = fr.owner.documents;
@@ -40,16 +43,43 @@ const kindIcon = (d: DocumentView): IconName =>
   d.kind === 'receipt' ? (d.mime === 'application/pdf' ? 'receipt' : 'camera') : 'inbox';
 
 /** Sends files one after the other; each may justify a given purchase or payment. */
-function useUpload() {
+const READABLE = new Set(['application/pdf', 'image/jpeg', 'image/png']);
+
+/**
+ * Sends files one after the other; each may justify a given purchase or payment. With
+ * automatic reading on, each new receipt is then read, its row showing "Lecture…".
+ */
+function useUpload(autoRead: boolean) {
   const toast = useToast();
   const refresh = useDocumentsRefresh();
   const [busy, setBusy] = useState<string | null>(null);
+  const [reading, setReading] = useState<ReadonlySet<string>>(new Set());
+  const read = async (id: string) => {
+    setReading((r) => new Set(r).add(id));
+    try {
+      const { reading: result } = await readDocument(id);
+      if (result.outcome === 'error' || result.outcome === 'timeout') toast(t.readFailed, 'error');
+    } catch {
+      toast(t.readFailed, 'error');
+    } finally {
+      setReading((r) => {
+        const next = new Set(r);
+        next.delete(id);
+        return next;
+      });
+      refresh();
+    }
+  };
   const upload = async (files: FileList | File[], target?: MissingDocument) => {
     let done = 0;
+    const toRead: string[] = [];
     for (const file of Array.from(files)) {
       setBusy(file.name);
       try {
         const doc = await uploadDocument(file);
+        if (!target && autoRead && doc.kind === 'receipt' && READABLE.has(doc.mime)) {
+          toRead.push(doc.id);
+        }
         if (target) {
           await linkDocument(
             doc.id,
@@ -64,8 +94,9 @@ function useUpload() {
     setBusy(null);
     refresh();
     if (done) toast(target ? t.missing.added : t.uploaded(done));
+    await Promise.all(toRead.map(read));
   };
-  return { upload, busy };
+  return { upload, busy, reading };
 }
 
 function Preview({ doc }: { doc: DocumentView }) {
@@ -103,10 +134,12 @@ function Inbox({
   docs,
   missing,
   onFiles,
+  reading,
 }: {
   docs: DocumentView[];
   missing: MissingDocument[];
   onFiles: (files: FileList) => void;
+  reading: ReadonlySet<string>;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -162,10 +195,19 @@ function Inbox({
                 >
                   <Icon name={kindIcon(d)} size={18} />
                   <span className="doc-row-text">
-                    <span className="doc-row-name">{d.originalName}</span>
-                    <span className="doc-row-meta">
-                      {kindLabel(d)}, {t.addedOn(formatDate(d.createdAt.slice(0, 10)))}
+                    <span className="doc-row-name">
+                      {d.proposal?.partnerName?.value ?? d.originalName}
                     </span>
+                    <span className="doc-row-meta">
+                      {reading.has(d.id)
+                        ? t.reading
+                        : d.proposal?.totalTtc
+                          ? `${formatAmount(d.proposal.totalTtc.value)} DT${d.proposal.date ? `, ${formatDate(d.proposal.date.value)}` : ''}`
+                          : `${kindLabel(d)}, ${t.addedOn(formatDate(d.createdAt.slice(0, 10)))}`}
+                    </span>
+                    {d.proposal?.partnerName && (
+                      <span className="doc-row-file">{d.originalName}</span>
+                    )}
                   </span>
                 </button>
               </li>
@@ -277,7 +319,8 @@ export function DocumentsPage() {
     enabled: tab === 'filed',
   });
   const missing = useQuery({ queryKey: missingQueryKey, queryFn: fetchMissing });
-  const { upload, busy } = useUpload();
+  const ai = useQuery({ queryKey: aiSettingsQueryKey, queryFn: fetchAiSettings });
+  const { upload, busy, reading } = useUpload(Boolean(ai.data?.enabled));
   const go = (next: Tab) => {
     const p = new URLSearchParams(params);
     if (TAB_PARAM[next]) p.set('vue', TAB_PARAM[next]!);
@@ -338,6 +381,7 @@ export function DocumentsPage() {
             docs={inbox.data}
             missing={missing.data ?? []}
             onFiles={(files) => void upload(files)}
+            reading={reading}
           />
         )}
         {tab === 'missing' && missing.data && (

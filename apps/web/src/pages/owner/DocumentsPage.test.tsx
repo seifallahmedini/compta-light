@@ -44,6 +44,9 @@ interface State {
   missing: MissingDocument[];
   calls: { url: string; method: string; body: unknown }[];
   uploadStatus?: number;
+  aiEnabled?: boolean;
+  readFails?: boolean;
+  afterRead?: Partial<DocumentView>;
 }
 
 function server(state: State) {
@@ -58,6 +61,20 @@ function server(state: State) {
     if (url.endsWith('/documents?status=inbox')) return { status: 200, body: state.inbox };
     if (url.endsWith('/documents?status=linked')) return { status: 200, body: state.linked };
     if (url.endsWith('/documents/missing')) return { status: 200, body: state.missing };
+    if (url.endsWith('/owner/ai-settings')) {
+      const enabled = Boolean(state.aiEnabled);
+      return {
+        status: 200,
+        body: { available: enabled, enabled, enabledAt: null, enabledBy: null },
+      };
+    }
+    const read = /\/documents\/([\w-]+)\/read$/.exec(url);
+    if (read) {
+      if (state.readFails)
+        return { status: 200, body: { document: state.inbox[0], reading: { outcome: 'error' } } };
+      state.inbox = state.inbox.map((d) => (d.id === read[1] ? { ...d, ...state.afterRead } : d));
+      return { status: 200, body: { document: state.inbox[0], reading: { outcome: 'ok' } } };
+    }
     if (url.endsWith('/documents') && method === 'POST') {
       if (state.uploadStatus) {
         return {
@@ -230,7 +247,8 @@ describe('Documents page', () => {
     renderApp('/gerant/documents', server(state));
     const user = userEvent.setup();
     const sheet = await screen.findByRole('region', { name: 'Ce document' });
-    await user.selectOptions(within(sheet).getByLabelText('Justifie'), 'entry:e9');
+    // The attach list became searchable (owner-ai-assist step 9): pick the row, then Joindre.
+    await user.click(within(sheet).getByRole('option', { name: /Papeterie du Lac/ }));
     await user.click(within(sheet).getByRole('button', { name: 'Joindre' }));
     await waitFor(() =>
       expect(state.calls.find((c) => c.url.endsWith('/d1/link'))?.body).toEqual({ entryId: 'e9' }),
@@ -272,5 +290,108 @@ describe('Documents page', () => {
     expect(await screen.findByText(/ont leur justificatif/)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Classés' }));
     expect(await screen.findByText('Aucun document classé pour l’instant.')).toBeInTheDocument();
+  });
+});
+
+describe('Documents page, second pass', () => {
+  const ready = {
+    proposal: {
+      kind: 'purchase' as const,
+      partnerId: null,
+      partnerName: { value: 'Café des Arts', confidence: 'high' as const, source: 'ai' as const },
+      partnerMf: null,
+      date: { value: '2026-12-04', confidence: 'high' as const, source: 'ai' as const },
+      reference: { value: '004512', confidence: 'high' as const, source: 'ai' as const },
+      totalTtc: { value: '12.500', confidence: 'high' as const, source: 'ai' as const },
+      taxCode: { value: 'TVA19', confidence: 'high' as const, source: 'ai' as const },
+      stamp: { value: false, confidence: 'medium' as const, source: 'default' as const },
+      accountId: { value: 'a604', confidence: 'medium' as const, source: 'default' as const },
+      categoryCode: 'LOGICIELS',
+      rsCode: null,
+      missing: [],
+      unsure: [],
+      ready: true,
+    },
+  };
+
+  it('W-709 a row shows the supplier and the amount', async () => {
+    renderApp(
+      '/gerant/documents',
+      server(fresh({ inbox: [doc({ ...ready, originalName: 'IMG_0042.jpg' })] })),
+    );
+    const row = await screen.findByRole('button', { name: /Café des Arts/ });
+    expect(row).toHaveTextContent('12,500 DT');
+    expect(row).toHaveTextContent('IMG_0042.jpg');
+  });
+
+  it('W-710 with automatic reading on, a new receipt is read', async () => {
+    const state = fresh({ aiEnabled: true, afterRead: ready });
+    renderApp('/gerant/documents', server(state));
+    const user = userEvent.setup();
+    await screen.findByText(/Rien à traiter/);
+    await user.upload(
+      screen.getByLabelText('Ajouter un document'),
+      file('photo.jpg', 'image/jpeg'),
+    );
+    await waitFor(() => expect(state.calls.some((c) => c.url.endsWith('/new/read'))).toBe(true));
+    expect(await screen.findByRole('region', { name: 'À valider' })).toHaveTextContent(
+      'Café des Arts',
+    );
+  });
+
+  it('W-711 a failed reading says so and leaves the form', async () => {
+    const state = fresh({ aiEnabled: true, readFails: true });
+    renderApp('/gerant/documents', server(state));
+    const user = userEvent.setup();
+    await screen.findByText(/Rien à traiter/);
+    await user.upload(
+      screen.getByLabelText('Ajouter un document'),
+      file('photo.jpg', 'image/jpeg'),
+    );
+    expect(await screen.findByText('Lecture impossible, complétez à la main')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Fournisseur')).toBeInTheDocument();
+  });
+
+  it('W-712 nothing is read when automatic reading is off', async () => {
+    const state = fresh();
+    renderApp('/gerant/documents', server(state));
+    const user = userEvent.setup();
+    await screen.findByText(/Rien à traiter/);
+    await user.upload(
+      screen.getByLabelText('Ajouter un document'),
+      file('photo.jpg', 'image/jpeg'),
+    );
+    await screen.findByText('Document ajouté');
+    expect(state.calls.some((c) => c.url.endsWith('/read'))).toBe(false);
+  });
+
+  it('W-713 the attach list filters by supplier and amount', async () => {
+    const other: MissingDocument = {
+      ...missingItem,
+      id: 'b2',
+      kind: 'bank_line',
+      label: 'PRLV STEG',
+      amount: '87.400',
+      entryNumber: null,
+    };
+    const state = fresh({ inbox: [doc()], missing: [missingItem, other] });
+    renderApp('/gerant/documents', server(state));
+    const user = userEvent.setup();
+    const sheet = await screen.findByRole('region', { name: 'Ce document' });
+    await user.type(within(sheet).getByLabelText('Justifie'), 'steg');
+    const results = () =>
+      within(within(sheet).getByRole('listbox', { name: /sans justificatif/ })).getAllByRole(
+        'option',
+      );
+    expect(results()).toHaveLength(1);
+    await user.clear(within(sheet).getByLabelText('Justifie'));
+    await user.type(within(sheet).getByLabelText('Justifie'), '120');
+    const options = results();
+    expect(options).toHaveLength(1);
+    await user.click(options[0]!);
+    await user.click(within(sheet).getByRole('button', { name: 'Joindre' }));
+    await waitFor(() =>
+      expect(state.calls.find((c) => c.url.endsWith('/d1/link'))?.body).toEqual({ entryId: 'e9' }),
+    );
   });
 });

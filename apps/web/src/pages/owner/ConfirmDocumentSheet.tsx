@@ -13,7 +13,7 @@ import { Icon } from '../../components/Icon';
 import { MoneyInput } from '../../components/MoneyInput';
 import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
-import { formatAmount, formatDate } from '../../lib/format';
+import { formatAmount } from '../../lib/format';
 import {
   accountsQueryKey,
   fetchAccounts,
@@ -31,6 +31,7 @@ import {
 } from './queries';
 import { CategoryPicker, categoryContext } from './CategoryPicker';
 import { ProposalCard } from './ProposalCard';
+import { AttachPicker } from './AttachPicker';
 
 const t = fr.owner.documents.form;
 export const RATES = [
@@ -388,19 +389,13 @@ function TeifForm({ doc }: { doc: DocumentView }) {
   );
 }
 
-const missingLabel = (m: MissingDocument) =>
-  `${formatDate(m.date)}, ${m.kind === 'entry' ? fr.owner.documents.missing.purchase(m.entryNumber) : fr.owner.documents.missing.bank}, ${m.label}, ${formatAmount(m.amount)}`;
-
 /** Joins the document to a purchase or a payment that is already in the books. */
 function AttachForm({ doc, missing }: { doc: DocumentView; missing: MissingDocument[] }) {
   const toast = useToast();
   const refresh = useDocumentsRefresh();
-  const [target, setTarget] = useState('');
   const link = useMutation({
-    mutationFn: () => {
-      const [kind, id] = target.split(':') as ['entry' | 'bank_line', string];
-      return linkDocument(doc.id, kind === 'entry' ? { entryId: id } : { bankLineId: id });
-    },
+    mutationFn: (m: MissingDocument) =>
+      linkDocument(doc.id, m.kind === 'entry' ? { entryId: m.id } : { bankLineId: m.id }),
     onSuccess: () => {
       toast(t.attached);
       refresh();
@@ -411,32 +406,12 @@ function AttachForm({ doc, missing }: { doc: DocumentView; missing: MissingDocum
   return (
     <div className="doc-attach">
       <p className="doc-attach-title">{t.attachTitle}</p>
-      <div className="doc-attach-row">
-        <label className="visually-hidden" htmlFor={`attach-${doc.id}`}>
-          {t.attachTo}
-        </label>
-        <select
-          id={`attach-${doc.id}`}
-          className="select"
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-        >
-          <option value="">{t.attachPlaceholder}</option>
-          {missing.map((m) => (
-            <option key={m.id} value={`${m.kind}:${m.id}`}>
-              {missingLabel(m)}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          className="button-secondary"
-          disabled={!target || link.isPending}
-          onClick={() => link.mutate()}
-        >
-          {t.attach}
-        </button>
-      </div>
+      <AttachPicker
+        id={`attach-${doc.id}`}
+        items={missing}
+        busy={link.isPending}
+        onAttach={(m) => link.mutate(m)}
+      />
     </div>
   );
 }
