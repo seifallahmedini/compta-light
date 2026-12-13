@@ -53,9 +53,50 @@ function amountAfter(line: string, label: RegExp): Money | null {
 }
 
 const DATE = /\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/g;
+/** Any matricule fiscal, to skip its line when looking for a name. */
+const MF_ANY = /\b\d{7}\s*\/?\s*[A-Z]\s*\/?\s*[A-Z]\s*\/?\s*[A-Z]\s*\/?\s*\d{3}\b/;
 const MF = /\b(\d{7})\s*\/?\s*([A-Z])\s*\/?\s*([A-Z])\s*\/?\s*([A-Z])\s*\/?\s*(\d{3})\b/g;
 
 const pad = (n: string) => n.padStart(2, '0');
+
+/** Words that start a document's labels, never a supplier's name. */
+const NOT_A_NAME =
+  /^(facture|note|devis|bon|ticket|re[çc]u|date|n[°o]|num[ée]ro|client|t[ée]l|fax|e-?mail|adresse|rue|avenue|av\.|route|bp|code|mf|m\.f|matricule|page|total|montant|tva|timbre|r[ée]f|www\.|http)(?=$|[\s:.°'’-])/i;
+
+/** "PAPETERIE DU LAC" → "Papeterie du Lac"; names already in mixed case are kept. */
+function displayName(line: string): string {
+  if (line !== line.toUpperCase()) return line;
+  const small = new Set(['du', 'de', 'des', 'la', 'le', 'les', 'et', 'en', 'au', 'aux']);
+  return line
+    .toLowerCase()
+    .split(/(\s+)/)
+    .map((w, i) => (i > 0 && small.has(w) ? w : w.replace(/^(\p{L})/u, (c) => c.toUpperCase())))
+    .join('');
+}
+
+/** The supplier's name: the first line that reads like a name, among the first lines. */
+function nameLine(lines: string[]): string | null {
+  for (const line of lines.slice(0, 6)) {
+    if (NOT_A_NAME.test(line)) continue;
+    if (MF_ANY.test(line.toUpperCase())) continue;
+    const letters = (line.match(/\p{L}/gu) ?? []).length;
+    const digits = (line.match(/\d/g) ?? []).length;
+    if (letters >= 3 && digits <= 2 && line.length <= 60) return line;
+  }
+  return null;
+}
+
+const REFERENCE = [
+  /(?:facture|note d[’']honoraires|avoir)\s*(?:n[°o]\.?|num[ée]ro)\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
+  /\b(?:ticket|re[çc]u)\s*(?:n[°o]\.?)?\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
+  /\br[ée]f(?:[ée]rence)?\.?\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
+];
+
+const RATES = [
+  { code: 'TVA19', bp: 1900n },
+  { code: 'TVA13', bp: 1300n },
+  { code: 'TVA7', bp: 700n },
+] as const;
 
 export function suggestFromText(text: string, companyMf: string): DocumentSuggestions {
   const lines = text
@@ -104,6 +145,40 @@ export function suggestFromText(text: string, companyMf: string): DocumentSugges
     const ttc = Money.fromString(s.totalTtc.value);
     if (ttc.equals(sum.add(Money.fromString('1')))) s.notes = ['TOTALS_WITH_STAMP'];
     else if (!ttc.equals(sum)) s.notes = ['TOTALS_MISMATCH'];
+  }
+
+  // A name only when the text also reads like a receipt or an invoice.
+  const looksLikeReceipt = Object.keys(s).length > 0 || REFERENCE.some((re) => re.test(text));
+  const name = looksLikeReceipt ? nameLine(lines) : null;
+  if (name) s.partnerName = { value: displayName(name), text: name };
+
+  refs: for (const line of lines) {
+    for (const re of REFERENCE) {
+      const m = re.exec(line);
+      if (m && /\d/.test(m[1]!)) {
+        s.reference = { value: m[1]!.replace(/[.,;:]+$/, ''), text: line };
+        break refs;
+      }
+    }
+  }
+
+  if (s.totalHt && s.tva) {
+    const ht = Money.fromString(s.totalHt.value);
+    const tva = Money.fromString(s.tva.value);
+    const rate = RATES.find((r) => {
+      const expected = (ht.millimes * r.bp) / 10000n;
+      const diff = tva.millimes - expected;
+      return (diff < 0n ? -diff : diff) <= 10n;
+    });
+    if (rate) s.taxCode = { value: rate.code, text: `${s.totalHt.text} / ${s.tva.text}` };
+  }
+
+  // Read from the text layer: exact, so sure.
+  for (const key of Object.keys(s) as (keyof DocumentSuggestions)[]) {
+    const v = s[key];
+    if (v && typeof v === 'object' && 'value' in v) {
+      Object.assign(v, { confidence: 'high', source: 'text' });
+    }
   }
   return s;
 }
