@@ -214,6 +214,119 @@ export const fr = {
       accountant: 'Mon comptable',
     },
     month: {
+      nav: 'Mois',
+      list: {
+        title: 'Mois',
+        sub: 'Chaque mois, déposez vos pièces : les impôts se calculent à partir de là.',
+        due: (date: string) => `À déclarer avant le ${date}`,
+        closed: 'Clôturé',
+        complete: 'Complet',
+        gaps: (n: number) => (n === 1 ? '1 point à compléter' : `${n} points à compléter`),
+        empty: 'Aucun mois à afficher : ouvrez d’abord un exercice.',
+        openYear: 'Ouvrir un exercice',
+        open: (month: string) => `Ouvrir ${month}`,
+      },
+      page: {
+        back: 'Tous les mois',
+        dueBefore: 'À déclarer avant le',
+        closed: 'Mois clôturé',
+        provisional:
+          'Chiffres provisoires : ils peuvent encore changer tant que des pièces manquent.',
+        piecesTitle: 'Pièces du mois',
+        state: { ok: 'Complet', todo: 'À finir', missing: 'Manquant' },
+        slots: {
+          purchases: {
+            title: 'Factures d’achat',
+            count: (n: number) =>
+              n === 0
+                ? 'Aucun achat comptabilisé'
+                : n === 1
+                  ? '1 achat comptabilisé'
+                  : `${n} achats comptabilisés`,
+            upload: 'Ajouter une facture d’achat',
+            toProcess: (n: number) =>
+              n === 1 ? '1 document à traiter' : `${n} documents à traiter`,
+            withoutProof: (n: number) =>
+              n === 1 ? '1 achat sans justificatif' : `${n} achats sans justificatif`,
+          },
+          sales: {
+            title: 'Factures de vente',
+            count: (n: number) =>
+              n === 0
+                ? 'Aucune vente comptabilisée'
+                : n === 1
+                  ? '1 vente comptabilisée'
+                  : `${n} ventes comptabilisées`,
+            upload: 'Ajouter une facture de vente',
+            toProcess: (n: number) =>
+              n === 1 ? '1 document à traiter' : `${n} documents à traiter`,
+          },
+          certificates: {
+            title: 'Certificats de retenue à la source',
+            hint: 'Remis par vos clients qui ont retenu une partie de vos factures.',
+            none: 'Aucune retenue sur vos ventes ce mois-ci',
+            summary: (certified: number, total: number) =>
+              `${certified} sur ${total} retenues justifiées`,
+            upload: 'Ajouter un certificat',
+          },
+          statement: {
+            title: 'Relevé bancaire',
+            hint: 'Rangé comme justificatif du mois, jamais lu.',
+            none: 'Aucun relevé déposé',
+            upload: 'Ajouter le relevé',
+          },
+        },
+        openDocuments: 'Ouvrir les documents',
+        openMissing: 'Voir les justificatifs manquants',
+        uploaded: (n: number) => (n === 1 ? 'Document ajouté' : `${n} documents ajoutés`),
+        uploading: (name: string) => `Envoi de ${name}…`,
+        drop: 'Déposez un fichier ici, ou choisissez-le',
+        gapsTitle: 'À compléter',
+        gaps: {
+          INBOX: (n: number) => (n === 1 ? '1 document à traiter' : `${n} documents à traiter`),
+          FOREIGN_WITHOUT_DINAR: (n: number) =>
+            n === 1
+              ? '1 facture en devise : indiquez son montant en dinars'
+              : `${n} factures en devise : indiquez leur montant en dinars`,
+          DRAFTS: (n: number) =>
+            n === 1
+              ? '1 brouillon à comptabiliser ou supprimer'
+              : `${n} brouillons à comptabiliser ou supprimer`,
+          PURCHASE_WITHOUT_DOCUMENT: (n: number) =>
+            n === 1 ? '1 achat sans justificatif' : `${n} achats sans justificatif`,
+          CERTIFICATE_MISSING: (n: number) =>
+            n === 1 ? '1 certificat de retenue manquant' : `${n} certificats de retenue manquants`,
+          CERTIFICATE_MISMATCH: (n: number) =>
+            n === 1
+              ? '1 certificat d’un montant différent'
+              : `${n} certificats d’un montant différent`,
+          CERTIFICATE_AMBIGUOUS: (n: number) =>
+            n === 1
+              ? '1 certificat à rattacher à une vente'
+              : `${n} certificats à rattacher à une vente`,
+          STATEMENT_MISSING: () => 'Relevé bancaire manquant',
+        },
+        plainTitle: 'En clair',
+        figuresTitle: 'Chiffres du mois',
+        figures: {
+          tvaCollected: 'TVA facturée à vos clients',
+          tvaDeductible: 'TVA payée à vos fournisseurs',
+          previousCredit: 'Crédit de TVA du mois précédent',
+          tvaDue: 'TVA à payer',
+          newCredit: 'Crédit de TVA reporté',
+          rsToPay: 'Retenues à la source à reverser',
+          rsSuffered: 'Retenues faites par vos clients',
+          stamp: 'Droit de timbre',
+          total: 'Total à payer pour le mois',
+        },
+        remote: {
+          title: 'Déclarez-vous en ligne ?',
+          text: 'La télédéclaration avance la date limite au 20 du mois suivant. Sans réponse, nous comptons le 28.',
+          yes: 'Oui, en ligne',
+          no: 'Non, sur papier',
+          saved: 'Noté : la date limite est mise à jour.',
+        },
+      },
       explain: {
         provisional: (n: number) =>
           n === 1

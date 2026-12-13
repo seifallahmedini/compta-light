@@ -179,3 +179,22 @@ The gérant's own navigation, in plain words. Same "clear ledger" tokens and typ
   is read its row says "Lecture…"; a failed reading is a toast, and the form stays.
 - **Impôts in plain words**: an "En clair" paragraph and a "Que faire maintenant" list sit above
   the detailed table, in body type, with amounts in tabular figures inside the sentence.
+
+## Months (monthly-close, 2026-12-13)
+
+- **The list** (`/gerant/mois`): one card, one row per month, the current one first. Title in the
+  display face, then the state (an icon and words, never colour alone: lock "Clôturé", check
+  "Complet", alert "n points à compléter"), then the due date in the deadline colour on the right.
+  A closed month shows no date.
+- **The month page**: a back link, the month as the title, "À déclarer avant le" and the date in
+  coral (the only coral on the page). The remote-declaration question appears once, as a card with two
+  buttons, and disappears when answered. A single note line says the figures are provisional while
+  documents remain to process.
+- **Four slots** in a 2 × 2 grid (one column under 720 px): invoices bought, invoices sold, RS
+  certificates, bank statement. Each says what is there, one state word, and has its own upload
+  control (a label around a visually hidden file input, so it is a real keyboard control with a
+  visible focus ring); the slot itself also takes a dropped file. States use the existing
+  success and warning tokens, never danger: something missing is to do, not wrong.
+- **"À compléter"** lists the gaps in plain words, each linking to where it is fixed. **"En clair"**
+  holds the sentences from `explainMonth`; **"Chiffres du mois"** is the ledger table with the
+  total on a double rule.

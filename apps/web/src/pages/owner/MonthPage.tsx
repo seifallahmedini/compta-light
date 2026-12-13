@@ -1,0 +1,386 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, type DragEvent, type ReactNode } from 'react';
+import { Link, useParams } from 'react-router';
+import type { GapCode, MonthDetail } from '@compta/domain';
+import { ApiError } from '../../api/client';
+import { Icon } from '../../components/Icon';
+import { Loading } from '../../components/Loading';
+import { useToast } from '../../components/toast/Toasts';
+import { fr } from '../../i18n/fr';
+import { formatAmount } from '../../lib/format';
+import { explainMonth } from './explainMonth';
+import { longDate } from './explainForecast';
+import { monthTitle } from './monthLabels';
+import {
+  documentsQueryKey,
+  fetchMonth,
+  monthsQueryKey,
+  saveRemoteDeclaration,
+  uploadDocument,
+  uploadProof,
+} from './queries';
+
+const t = fr.owner.month.page;
+const dt = (v: string) => `${formatAmount(v)} DT`;
+const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
+const ACCEPT_INVOICES = `${ACCEPT},.xml,text/xml`;
+
+type SlotKey = 'purchases' | 'sales' | 'certificates' | 'statement';
+
+/** Sends files to a slot; the month is refreshed afterwards. */
+function useSlotUpload(month: string, slot: SlotKey) {
+  const toast = useToast();
+  const client = useQueryClient();
+  const [busy, setBusy] = useState<string | null>(null);
+  const upload = async (files: FileList | File[]) => {
+    let done = 0;
+    for (const file of Array.from(files)) {
+      setBusy(file.name);
+      try {
+        if (slot === 'certificates') await uploadProof(file, 'rs_certificate', month);
+        else if (slot === 'statement') await uploadProof(file, 'bank_statement', month);
+        else await uploadDocument(file);
+        done++;
+      } catch (e) {
+        toast(e instanceof ApiError ? `${file.name} : ${e.message}` : fr.errors.generic, 'error');
+      }
+    }
+    setBusy(null);
+    await client.invalidateQueries({ queryKey: ['owner'] });
+    await client.invalidateQueries({ queryKey: documentsQueryKey });
+    if (done) toast(t.uploaded(done));
+  };
+  return { upload, busy };
+}
+
+function Slot({
+  id,
+  title,
+  state,
+  hint,
+  month,
+  slot,
+  uploadLabel,
+  accept,
+  disabled,
+  children,
+}: {
+  id: SlotKey;
+  title: string;
+  state: 'ok' | 'todo' | 'missing';
+  hint?: string;
+  month: string;
+  slot: SlotKey;
+  uploadLabel: string;
+  accept: string;
+  disabled: boolean;
+  children: ReactNode;
+}) {
+  const { upload, busy } = useSlotUpload(month, slot);
+  const [dragging, setDragging] = useState(false);
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!disabled && e.dataTransfer.files.length) void upload(e.dataTransfer.files);
+  };
+  return (
+    <section
+      className="slot card"
+      aria-labelledby={`slot-${id}`}
+      data-state={state}
+      data-dragging={dragging || undefined}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!disabled) setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragging(false);
+      }}
+      onDrop={onDrop}
+    >
+      <header className="slot-head">
+        <h2 id={`slot-${id}`} className="slot-title">
+          {title}
+        </h2>
+        <span className="slot-state" data-state={state}>
+          <Icon name={state === 'ok' ? 'check' : 'alert'} size={14} />
+          {t.state[state]}
+        </span>
+      </header>
+      {hint && <p className="slot-hint">{hint}</p>}
+      <div className="slot-body">{children}</div>
+      {!disabled && (
+        <label className="slot-upload button-secondary">
+          <input
+            type="file"
+            accept={accept}
+            multiple
+            className="visually-hidden"
+            aria-label={uploadLabel}
+            onChange={(e) => {
+              if (e.target.files?.length) void upload(e.target.files);
+              e.target.value = '';
+            }}
+          />
+          <Icon name="upload" size={16} />
+          <span>{busy ? t.uploading(busy) : uploadLabel}</span>
+        </label>
+      )}
+    </section>
+  );
+}
+
+function FileList({ names }: { names: string[] }) {
+  if (names.length === 0) return null;
+  return (
+    <ul className="slot-files">
+      {names.map((n, i) => (
+        <li key={`${n}-${i}`}>
+          <Icon name="paperclip" size={14} />
+          {n}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Slots({ d }: { d: MonthDetail }) {
+  const s = d.checklist.slots;
+  const c = t.slots;
+  const lines = d.rs.lines;
+  const certified = lines.filter((l) => l.status === 'certified').length;
+  const inboxPurchases = d.checklist.blockers.inbox; // all unprocessed documents of the month
+  return (
+    <div className="slots">
+      <Slot
+        id="purchases"
+        title={c.purchases.title}
+        state={s.purchases.state}
+        month={d.month}
+        slot="purchases"
+        uploadLabel={c.purchases.upload}
+        accept={ACCEPT_INVOICES}
+        disabled={d.closed}
+      >
+        <p>{c.purchases.count(s.purchases.count)}</p>
+        {inboxPurchases > 0 && (
+          <p>
+            <Link to="/gerant/documents">{c.purchases.toProcess(inboxPurchases)}</Link>
+          </p>
+        )}
+        {d.purchasesWithoutDocument.length > 0 && (
+          <p>
+            <Link to="/gerant/documents?vue=manquants">
+              {c.purchases.withoutProof(d.purchasesWithoutDocument.length)}
+            </Link>
+          </p>
+        )}
+      </Slot>
+      <Slot
+        id="sales"
+        title={c.sales.title}
+        state={s.sales.state}
+        month={d.month}
+        slot="sales"
+        uploadLabel={c.sales.upload}
+        accept={ACCEPT_INVOICES}
+        disabled={d.closed}
+      >
+        <p>{c.sales.count(s.sales.count)}</p>
+      </Slot>
+      <Slot
+        id="certificates"
+        title={c.certificates.title}
+        hint={c.certificates.hint}
+        state={s.certificates.state}
+        month={d.month}
+        slot="certificates"
+        uploadLabel={c.certificates.upload}
+        accept={ACCEPT}
+        disabled={d.closed}
+      >
+        <p>
+          {lines.length === 0
+            ? c.certificates.none
+            : c.certificates.summary(certified, lines.length)}
+        </p>
+        <FileList names={d.certificates.map((x) => x.originalName)} />
+      </Slot>
+      <Slot
+        id="statement"
+        title={c.statement.title}
+        hint={c.statement.hint}
+        state={s.statement.state}
+        month={d.month}
+        slot="statement"
+        uploadLabel={c.statement.upload}
+        accept={ACCEPT}
+        disabled={d.closed}
+      >
+        {d.statements.length === 0 ? <p>{c.statement.none}</p> : null}
+        <FileList names={d.statements.map((x) => x.originalName)} />
+      </Slot>
+    </div>
+  );
+}
+
+const GAP_LINKS: Partial<Record<GapCode, string>> = {
+  INBOX: '/gerant/documents',
+  FOREIGN_WITHOUT_DINAR: '/gerant/documents',
+  PURCHASE_WITHOUT_DOCUMENT: '/gerant/documents?vue=manquants',
+};
+
+function Gaps({ d }: { d: MonthDetail }) {
+  if (d.closed || d.checklist.gaps.length === 0) return null;
+  return (
+    <section className="card gaps" aria-labelledby="gaps-title">
+      <h2 id="gaps-title" className="card-title">
+        {t.gapsTitle}
+      </h2>
+      <ul>
+        {d.checklist.gaps.map((g) => {
+          const text = t.gaps[g.code](g.count);
+          const to = GAP_LINKS[g.code];
+          return <li key={g.code}>{to ? <Link to={to}>{text}</Link> : text}</li>;
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function RemoteQuestion() {
+  const client = useQueryClient();
+  const toast = useToast();
+  const save = useMutation({
+    mutationFn: saveRemoteDeclaration,
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: monthsQueryKey });
+      await client.invalidateQueries({ queryKey: ['owner'] });
+      toast(t.remote.saved);
+    },
+    onError: () => toast(fr.errors.generic, 'error'),
+  });
+  return (
+    <section className="card remote-question" aria-labelledby="remote-title">
+      <h2 id="remote-title" className="card-title">
+        {t.remote.title}
+      </h2>
+      <p>{t.remote.text}</p>
+      <div className="remote-actions">
+        <button type="button" className="button-secondary" onClick={() => save.mutate(true)}>
+          {t.remote.yes}
+        </button>
+        <button type="button" className="button-secondary" onClick={() => save.mutate(false)}>
+          {t.remote.no}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Figures({ d }: { d: MonthDetail }) {
+  const f = d.figures;
+  const f_ = t.figures;
+  const credit = f.newCredit !== '0.000' && f.tvaDue === '0.000';
+  const rows: [string, string][] = [
+    [f_.tvaCollected, f.tvaCollected],
+    [f_.tvaDeductible, f.tvaDeductible],
+    ...(f.previousCredit !== '0.000'
+      ? [[f_.previousCredit, f.previousCredit] as [string, string]]
+      : []),
+    credit ? [f_.newCredit, f.newCredit] : [f_.tvaDue, f.tvaDue],
+    [f_.rsToPay, f.rsToPay],
+    [f_.stamp, f.stampDuty],
+  ];
+  return (
+    <section className="card" aria-labelledby="figures-title">
+      <h2 id="figures-title" className="card-title">
+        {t.figuresTitle}
+      </h2>
+      <table className="figures">
+        <tbody>
+          {rows.map(([label, value]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td className="num">{dt(value)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">{f_.total}</th>
+            <td className="num">{dt(f.totalToPay)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      {f.rsSuffered !== '0.000' && (
+        <p className="card-sub">
+          {f_.rsSuffered} : <span className="num">{dt(f.rsSuffered)}</span>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** One month: what to deposit, what is missing, and what it means for the taxes. */
+export function MonthPage() {
+  const { month = '' } = useParams();
+  const detail = useQuery({
+    queryKey: [...monthsQueryKey, month],
+    queryFn: () => fetchMonth(month),
+  });
+  const d = detail.data;
+
+  return (
+    <div className="page">
+      <p className="back-link">
+        <Link to="/gerant/mois">{t.back}</Link>
+      </p>
+      {!d ? (
+        <Loading query={detail} />
+      ) : (
+        <>
+          <header className="page-head">
+            <div>
+              <h1 className="page-title">{monthTitle(d.month)}</h1>
+              <p className="page-sub">
+                {d.closed ? (
+                  <span className="month-closed">
+                    <Icon name="lock" size={14} /> {t.closed}
+                  </span>
+                ) : (
+                  <>
+                    {t.dueBefore} <span className="due-date">{longDate(d.deadline.dueDate)}</span>
+                  </>
+                )}
+              </p>
+            </div>
+          </header>
+
+          {d.remoteDeclaration === null && !d.closed && <RemoteQuestion />}
+
+          {d.figures.provisional && (
+            <p className="notice" role="note">
+              <Icon name="alert" size={16} />
+              {t.provisional}
+            </p>
+          )}
+
+          <h2 className="section-title">{t.piecesTitle}</h2>
+          <Slots d={d} />
+          <Gaps d={d} />
+
+          <section className="card plain" aria-labelledby="plain-title">
+            <h2 id="plain-title" className="card-title">
+              {t.plainTitle}
+            </h2>
+            {explainMonth(d).map((s) => (
+              <p key={s}>{s}</p>
+            ))}
+          </section>
+          <Figures d={d} />
+        </>
+      )}
+    </div>
+  );
+}

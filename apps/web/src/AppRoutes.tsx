@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router';
 import { DocumentsPage } from './pages/owner/DocumentsPage';
 import { HomeIndex } from './pages/owner/HomeIndex';
+import { MonthsPage } from './pages/owner/MonthsPage';
+import { MonthPage } from './pages/owner/MonthPage';
 import { TaxForecastPage } from './pages/owner/TaxForecastPage';
 import { AccountantPage } from './pages/owner/AccountantPage';
 import { RequireAuth } from './auth/RequireAuth';
@@ -63,6 +65,8 @@ export function AppRoutes() {
           <Route path="historique" element={<HistoryPage />} />
           <Route path="ouverture" element={<OpeningBalancesPage />} />
           <Route path="gerant/documents" element={<DocumentsPage />} />
+          <Route path="gerant/mois" element={<MonthsPage />} />
+          <Route path="gerant/mois/:month" element={<MonthPage />} />
           <Route path="gerant/impots" element={<TaxForecastPage />} />
           <Route path="gerant/comptable" element={<AccountantPage />} />
           <Route path="*" element={<NotFoundPage />} />

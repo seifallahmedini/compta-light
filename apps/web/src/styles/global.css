@@ -5716,3 +5716,207 @@ a.tag:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Months (monthly-close): the list, the four slots, the figures. */
+.month-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.month-row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(10rem, 1.2fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+}
+.month-list li:last-child .month-row {
+  border-bottom: 0;
+}
+.month-row:hover {
+  background: var(--surface-2);
+}
+.month-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.month-row-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.month-row-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.month-row[data-state='ready'] .month-row-state svg {
+  color: var(--success);
+}
+.month-row[data-state='open'] .month-row-state svg {
+  color: var(--warning);
+}
+.month-row-due {
+  font-size: var(--fs-sm);
+  color: var(--deadline-text);
+  text-align: right;
+}
+.due-date {
+  color: var(--deadline-text);
+  font-weight: 600;
+}
+.month-closed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.slot {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+.slot[data-dragging] {
+  border-color: var(--primary);
+  background: var(--surface-2);
+}
+.slot-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.slot-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.slot-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--warning);
+}
+.slot-state[data-state='ok'] {
+  color: var(--success);
+}
+.slot-hint,
+.slot-body p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.slot-body {
+  display: grid;
+  gap: var(--space-1);
+}
+.slot-files {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+.slot-files li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.slot-upload {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.slot-upload:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.gaps ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  font-size: var(--fs-sm);
+}
+.remote-question {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.remote-question p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-soft);
+}
+.remote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.plain p {
+  margin: var(--space-2) 0 0;
+  max-width: 68ch;
+  line-height: 1.55;
+}
+table.figures {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+table.figures th {
+  padding: var(--space-2) 0;
+  font-weight: 400;
+  text-align: left;
+  color: var(--text-soft);
+}
+table.figures td {
+  padding: var(--space-2) 0;
+  text-align: right;
+}
+table.figures tr {
+  border-bottom: 1px solid var(--border);
+}
+table.figures tfoot tr {
+  border-top: 3px double var(--border-strong);
+  border-bottom: 0;
+}
+table.figures tfoot th,
+table.figures tfoot td {
+  font-weight: 600;
+  color: var(--text);
+}
+@media (max-width: 720px) {
+  .slots {
+    grid-template-columns: 1fr;
+  }
+  .month-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+  .month-row-due {
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .month-row {
+    transition: none;
+  }
+}

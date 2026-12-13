@@ -2,6 +2,8 @@ import type {
   AiSettings,
   DocumentView,
   MissingDocument,
+  MonthDetail,
+  MonthList,
   QuickEntryInput,
   YearEndForecastView,
 } from '@compta/domain';
@@ -59,4 +61,20 @@ export const savePreviousIs = (fiscalYearId: string, previousIs: string | null) 
   api<{ id: string; previousIs: string | null }>(`/fiscal-years/${fiscalYearId}/previous-is`, {
     method: 'PUT',
     body: { previousIs },
+  });
+
+export const monthsQueryKey = ['owner', 'months'] as const;
+export const fetchMonths = () => api<MonthList>('/owner/months');
+export const fetchMonth = (month: string) => api<MonthDetail>(`/owner/months/${month}`);
+
+/** A certificate or a bank statement for a month: kept as proof, never booked. */
+export function uploadProof(file: File, kind: 'rs_certificate' | 'bank_statement', month: string) {
+  const body = new FormData();
+  body.append('file', file, file.name);
+  return api<DocumentView>(`/documents?kind=${kind}&month=${month}`, { method: 'POST', body });
+}
+export const saveRemoteDeclaration = (remoteDeclaration: boolean) =>
+  api<{ remoteDeclaration: boolean }>('/owner/settings/remote-declaration', {
+    method: 'PATCH',
+    body: { remoteDeclaration },
   });
