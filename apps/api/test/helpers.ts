@@ -10,6 +10,7 @@ export function testConfig(databaseUrl: string, overrides: Partial<Config> = {})
     WEB_ORIGIN: 'http://localhost:5173',
     LOG_LEVEL: 'silent',
     TRUST_PROXY: false,
+    AI_PROVIDER: 'anthropic',
     AI_MODEL: 'claude-haiku-5-5',
     AI_FALLBACK_MODEL: 'claude-sonnet-5-5',
     AI_TIMEOUT_MS: 20000,

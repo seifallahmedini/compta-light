@@ -36,6 +36,8 @@ export function AiReadingSetting() {
   const s = settings.data;
   if (!s?.available) return null;
   const owner = me?.role === 'owner';
+  // The consent names who actually reads the documents.
+  const where = s.provider === 'azure-openai' ? t.azure : t;
 
   return (
     <div className="ai-setting" data-on={s.enabled || undefined}>
@@ -63,11 +65,11 @@ export function AiReadingSetting() {
           </button>
         ))}
       {asking && (
-        <Modal title={t.dialogTitle} text={t.dialogText} onClose={() => setAsking(false)}>
+        <Modal title={t.dialogTitle} text={where.dialogText} onClose={() => setAsking(false)}>
           <ul className="ai-consent">
             <li>{t.what}</li>
-            <li>{t.where}</li>
-            <li>{t.kept}</li>
+            <li>{where.where}</li>
+            <li>{where.kept}</li>
             <li>{t.logged}</li>
             <li>{t.stop}</li>
           </ul>

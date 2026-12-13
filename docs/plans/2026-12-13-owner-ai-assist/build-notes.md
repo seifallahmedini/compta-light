@@ -42,6 +42,15 @@
   can say when a reading failed.
 - **Test helper:** `renderApp` accepts an async handler (needed for W-729).
 
+## Added after the build, at the user's request
+
+- **Azure AI Foundry as a second provider** (`AI_PROVIDER=azure-openai`): `src/ai/azureOpenAi.ts`
+  calls the OpenAI Responses API (`api-key` header, image or PDF as a data URL, strict JSON
+  schema from `AiReadingSchema`, `store: false`, no tools) with the same instructions and
+  checks. `AI_MODEL` is the deployment name; the fallback defaults to it. The settings API
+  returns `provider`, and the consent dialog names Microsoft Azure (30-day abuse monitoring)
+  instead of Anthropic. The evaluation script works with both. Tests I-730–735, W-730.
+
 ## Bug found by the e2e and fixed
 
 A reading that finished while the unread document was already open left the empty form on

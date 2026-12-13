@@ -25,6 +25,11 @@ The model never computes: totals, VAT and the entry are done in code from the va
 - Server: set `ANTHROPIC_API_KEY`. Optional: `AI_MODEL` (default `claude-haiku-5-5`),
   `AI_FALLBACK_MODEL` (default `claude-sonnet-5-5`), `AI_TIMEOUT_MS` (default 20000).
   Without a key, the setting is hidden and the app works as before.
+- Or Azure AI Foundry: set `AI_PROVIDER=azure-openai`, `AZURE_OPENAI_ENDPOINT`
+  (`https://<resource>.services.ai.azure.com/openai/v1`; the `/responses` URL is accepted too),
+  `AZURE_OPENAI_API_KEY` and `AI_MODEL` = the deployment name (a model that reads images and
+  PDFs and supports structured outputs). The same instructions and checks apply; the consent
+  dialog then names Microsoft Azure instead of Anthropic.
 - Company: the owner turns on **Lecture automatique** above the documents tabs and accepts the
   consent dialog. Off by default. Enabling, disabling and every reading are in the history.
 - Rate limit: 60 readings per 10 minutes per company.

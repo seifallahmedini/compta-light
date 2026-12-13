@@ -26,20 +26,50 @@ const ConfigSchema = z.object({
       return s;
     }),
   /**
-   * Automatic reading of documents. Without a key the feature does not exist; with one, each
-   * company still has to turn it on (off by default).
+   * Automatic reading of documents. Without a provider configured the feature does not exist;
+   * with one, each company still has to turn it on (off by default).
+   * - anthropic: Claude through the Messages API (ANTHROPIC_API_KEY).
+   * - azure-openai: a model deployed on Azure AI Foundry, through the Responses API
+   *   (AZURE_OPENAI_ENDPOINT, e.g. https://<resource>.services.ai.azure.com/openai/v1, and
+   *   AZURE_OPENAI_API_KEY). AI_MODEL is then the deployment name.
    */
+  AI_PROVIDER: z.enum(['anthropic', 'azure-openai']).default('anthropic'),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
-  AI_MODEL: z.string().min(1).default('claude-haiku-5-5'),
-  /** Second reading when the first fails the checks. */
-  AI_FALLBACK_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
+  AZURE_OPENAI_ENDPOINT: z
+    .string()
+    .url()
+    // The Responses URL is accepted too: keep the base the reader adds /responses to.
+    .transform((v) => v.replace(/\/+$/, '').replace(/\/responses$/, ''))
+    .optional(),
+  AZURE_OPENAI_API_KEY: z.string().min(1).optional(),
+  AI_MODEL: z.string().min(1).optional(),
+  /** Second reading when the first fails the checks (default: Sonnet, or the same deployment). */
+  AI_FALLBACK_MODEL: z.string().min(1).optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
   /** e2e only: a fixed fake reader instead of a real call (refused outside NODE_ENV=test). */
   AI_FAKE: z.enum(['cafe']).optional(),
 });
 
-export type Config = z.infer<typeof ConfigSchema>;
+const CheckedConfigSchema = ConfigSchema.superRefine((c, ctx) => {
+  if (c.AI_PROVIDER !== 'azure-openai') return;
+  for (const key of ['AZURE_OPENAI_ENDPOINT', 'AZURE_OPENAI_API_KEY', 'AI_MODEL'] as const) {
+    if (!c[key]) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: `${key} est requis avec AI_PROVIDER=azure-openai${key === 'AI_MODEL' ? ' (nom du déploiement)' : ''}`,
+      });
+    }
+  }
+}).transform((c) => {
+  const model = c.AI_MODEL ?? 'claude-haiku-5-5';
+  const fallback =
+    c.AI_FALLBACK_MODEL ?? (c.AI_PROVIDER === 'azure-openai' ? model : 'claude-sonnet-5-5');
+  return { ...c, AI_MODEL: model, AI_FALLBACK_MODEL: fallback };
+});
+
+export type Config = z.output<typeof CheckedConfigSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  return ConfigSchema.parse(env);
+  return CheckedConfigSchema.parse(env);
 }

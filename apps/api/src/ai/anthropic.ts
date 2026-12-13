@@ -59,6 +59,7 @@ export function createAnthropicReader(opts: AnthropicReaderOptions): ReceiptRead
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
   });
   return {
+    provider: 'anthropic',
     async read(input): Promise<AiReading> {
       try {
         const message = await client.messages.parse(readingRequest(input));

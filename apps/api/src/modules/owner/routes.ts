@@ -70,7 +70,7 @@ export async function ownerRoutes(fastify: FastifyInstance): Promise<void> {
   app.get(
     '/owner/ai-settings',
     { schema: { response: { 200: AiSettingsSchema } } },
-    async (request) => request.tenantTx((tx) => aiSettings(tx, app.db, app.ai !== null)),
+    async (request) => request.tenantTx((tx) => aiSettings(tx, app.db, app.ai?.provider ?? null)),
   );
 
   app.put(
@@ -82,7 +82,13 @@ export async function ownerRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       const { tenantId, userId } = auth(request);
       return request.tenantTx((tx) =>
-        setAiReading(tx, app.db, { tenantId, userId }, app.ai !== null, request.body.enabled),
+        setAiReading(
+          tx,
+          app.db,
+          { tenantId, userId },
+          app.ai?.provider ?? null,
+          request.body.enabled,
+        ),
       );
     },
   );

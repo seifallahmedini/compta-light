@@ -36,6 +36,7 @@ import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
 import { testSupportRoutes } from './routes/testSupport.js';
 import { createAnthropicReader } from './ai/anthropic.js';
+import { createAzureOpenAiReader } from './ai/azureOpenAi.js';
 import { CAFE_TICKET_READING, createFakeReader } from './ai/fake.js';
 import type { ReceiptReader } from './ai/reader.js';
 
@@ -61,11 +62,21 @@ export interface BuildAppOptions {
 
 export type App = FastifyInstance;
 
-/** The reader the configuration asks for: Claude with a key, the e2e fake in tests, else none. */
+/**
+ * The reader the configuration asks for: a model on Azure AI Foundry, Claude with a key, the e2e
+ * fake in tests, else none.
+ */
 export function readerFromConfig(config: Config): ReceiptReader | null {
   if (config.AI_FAKE) {
     if (config.NODE_ENV !== 'test') throw new Error('AI_FAKE is for tests only');
     return createFakeReader(() => CAFE_TICKET_READING);
+  }
+  if (config.AI_PROVIDER === 'azure-openai') {
+    return createAzureOpenAiReader({
+      endpoint: config.AZURE_OPENAI_ENDPOINT!,
+      apiKey: config.AZURE_OPENAI_API_KEY!,
+      timeoutMs: config.AI_TIMEOUT_MS,
+    });
   }
   if (!config.ANTHROPIC_API_KEY) return null;
   return createAnthropicReader({

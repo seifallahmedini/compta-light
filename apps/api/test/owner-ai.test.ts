@@ -373,6 +373,26 @@ describe('automatic reading setting', () => {
     });
   });
 
+  it('I-735 says who reads the documents, for the consent screen', async () => {
+    const co = await ledgerCompany(app, t);
+    expect((await on(co, 'GET', '/owner/ai-settings')).json()).toMatchObject({
+      provider: 'anthropic',
+    });
+    const azure = await buildApp({
+      config: testConfig(t.url),
+      pool: t.pool,
+      ai: { ...createFakeReader(() => CAFE_TICKET_READING), provider: 'azure-openai' },
+    });
+    await azure.ready();
+    const res = await azure.inject({
+      method: 'GET',
+      url: '/owner/ai-settings',
+      headers: { cookie: co.cookie },
+    });
+    await azure.close();
+    expect(res.json()).toMatchObject({ available: true, provider: 'azure-openai' });
+  });
+
   it('I-713 the owner turns it on and off, both recorded', async () => {
     const co = await ledgerCompany(app, t);
     const res = await on(co, 'PUT', '/owner/ai-settings', { enabled: true });

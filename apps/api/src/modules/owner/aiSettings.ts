@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import type { AiSettings } from '@compta/domain';
+import type { AiProvider, AiSettings } from '@compta/domain';
 import { tenants, users } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import type { Db } from '../../db/client.js';
@@ -7,11 +7,13 @@ import { conflict } from '../../errors.js';
 import { recordAudit } from '../../audit.js';
 
 /**
- * The company's setting; `available` says whether the server can read documents at all. The
+ * The company's setting; `provider` (null: no reader configured) says whether and where the
+ * server reads documents. The
  * person who turned it on is read through the system connection (users are not visible to the
  * tenant role), by the id stored on the company.
  */
-export async function aiSettings(tx: Tx, db: Db, available: boolean): Promise<AiSettings> {
+export async function aiSettings(tx: Tx, db: Db, provider: AiProvider | null): Promise<AiSettings> {
+  const available = provider !== null;
   const [row] = await tx
     .select({ at: tenants.aiReadingEnabledAt, by: tenants.aiReadingEnabledBy })
     .from(tenants);
@@ -24,7 +26,13 @@ export async function aiSettings(tx: Tx, db: Db, available: boolean): Promise<Ai
       .where(eq(users.id, row.by));
     by = u?.name ?? null;
   }
-  return { available, enabled: available && at !== null, enabledAt: at, enabledBy: by };
+  return {
+    available,
+    ...(provider ? { provider } : {}),
+    enabled: available && at !== null,
+    enabledAt: at,
+    enabledBy: by,
+  };
 }
 
 /** Turns automatic reading on or off for the company; both are recorded with who and when. */
@@ -32,10 +40,10 @@ export async function setAiReading(
   tx: Tx,
   db: Db,
   ids: { tenantId: string; userId: string },
-  available: boolean,
+  provider: AiProvider | null,
   enabled: boolean,
 ): Promise<AiSettings> {
-  if (enabled && !available) {
+  if (enabled && !provider) {
     throw conflict('AI_UNAVAILABLE', 'La lecture automatique n’est pas disponible sur ce serveur');
   }
   await tx
@@ -52,7 +60,7 @@ export async function setAiReading(
     targetType: 'company',
     details: {},
   });
-  return aiSettings(tx, db, available);
+  return aiSettings(tx, db, provider);
 }
 
 /** Whether the company has turned automatic reading on. */

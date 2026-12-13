@@ -7,6 +7,7 @@ export function createFakeReader(
 ): ReceiptReader & { calls: ReadInput[] } {
   const calls: ReadInput[] = [];
   return {
+    provider: 'anthropic',
     calls,
     async read(input) {
       calls.push(input);

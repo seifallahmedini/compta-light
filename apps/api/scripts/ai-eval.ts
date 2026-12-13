@@ -4,7 +4,9 @@
  *   pnpm --filter @compta/api ai:eval -- --dir ~/recus-eval --models claude-haiku-5-5,claude-sonnet-5-5
  *
  * The folder holds the receipts (PDF, JPEG, PNG) and expected.csv with the columns
- * file, partner, date, reference, total, rate. Needs ANTHROPIC_API_KEY. See docs/ai-reading.md.
+ * file, partner, date, reference, total, rate. Needs ANTHROPIC_API_KEY, or AI_PROVIDER=azure-openai
+ * with AZURE_OPENAI_ENDPOINT and AZURE_OPENAI_API_KEY (models are then deployment names).
+ * See docs/ai-reading.md.
  * Prints accuracy per field and model, tokens used (and cost, with --price-in/--price-out in
  * dollars per million tokens), and every mismatch. Nothing is written anywhere.
  */
@@ -14,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { AiReading } from '@compta/domain';
 import { createAnthropicReader } from '../src/ai/anthropic.js';
+import { createAzureOpenAiReader } from '../src/ai/azureOpenAi.js';
 import { assertOutsideRepo, EVAL_FIELDS, parseExpectedCsv, scoreReadings } from '../src/ai/eval.js';
 import type { ReadableMime } from '../src/ai/reader.js';
 
@@ -38,8 +41,13 @@ async function main() {
   });
   const dir = path.resolve(values.dir?.replace(/^~(?=\/|$)/, process.env.HOME ?? '~') ?? '');
   assertOutsideRepo(values.dir ? dir : '', REPO_ROOT);
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error('ANTHROPIC_API_KEY manquant.');
+  const azure = process.env.AI_PROVIDER === 'azure-openai';
+  const apiKey = azure ? process.env.AZURE_OPENAI_API_KEY : process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error(`${azure ? 'AZURE_OPENAI_API_KEY' : 'ANTHROPIC_API_KEY'} manquant.`);
+  }
+  if (azure && !process.env.AZURE_OPENAI_ENDPOINT)
+    throw new Error('AZURE_OPENAI_ENDPOINT manquant.');
 
   const rows = parseExpectedCsv(await readFile(path.join(dir, 'expected.csv'), 'utf8'));
   const today = new Date().toISOString().slice(0, 10);
@@ -63,11 +71,10 @@ async function main() {
     }
     return res;
   };
-  const reader = createAnthropicReader({
-    apiKey,
-    timeoutMs: Number(values['timeout-ms']),
-    fetch: countingFetch,
-  });
+  const options = { apiKey, timeoutMs: Number(values['timeout-ms']), fetch: countingFetch };
+  const reader = azure
+    ? createAzureOpenAiReader({ ...options, endpoint: process.env.AZURE_OPENAI_ENDPOINT! })
+    : createAnthropicReader(options);
 
   for (const model of models) {
     usage.input = 0;

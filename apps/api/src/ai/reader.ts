@@ -1,4 +1,4 @@
-import type { AiReading } from '@compta/domain';
+import type { AiProvider, AiReading } from '@compta/domain';
 
 export type ReadableMime = 'application/pdf' | 'image/jpeg' | 'image/png';
 
@@ -13,6 +13,8 @@ export interface ReadInput {
  * e2e use a fake. Implementations throw on failure; `AiTimeoutError` when too slow.
  */
 export interface ReceiptReader {
+  /** Who reads: the consent screen names it. */
+  readonly provider: AiProvider;
   read(input: ReadInput): Promise<AiReading>;
 }
 

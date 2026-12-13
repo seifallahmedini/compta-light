@@ -51,6 +51,16 @@ describe('automatic reading setting', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('W-730 with a model on Azure, the dialog names Microsoft Azure, not Anthropic', async () => {
+    renderApp('/gerant/documents', server(me, { ...off, provider: 'azure-openai' }).handler);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Activer…' }));
+    const dialog = screen.getByRole('dialog', { name: 'Activer la lecture automatique ?' });
+    expect(within(dialog).getByText(/Microsoft Azure, dans la région/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/jusqu’à 30 jours/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Anthropic/)).toBeNull();
+  });
+
   it('W-715 the owner turns it on', async () => {
     const { handler, calls } = server(me, off);
     renderApp('/gerant/documents', handler);
