@@ -88,7 +88,7 @@ Branch `feature/owner-ai-assist` (stacked on `feature/owner-space`). One commit 
 
 ## Step 13: Evaluation script
 
-- [ ] Files: `apps/api/scripts/ai-eval.ts` (new), `apps/api/package.json` (script `ai:eval`), `docs/ai-reading.md` (new).
+- [x] Files: `apps/api/scripts/ai-eval.ts` (new), `apps/api/package.json` (script `ai:eval`), `docs/ai-reading.md` (new).
 - Change: reads a folder of receipts and `expected.csv` (file, partner, date, reference, total, rate), runs the reader with each model given, applies `checkReading`, prints accuracy per field and model, cost estimate, and mismatches. Refuses to run without an explicit folder outside the repo. The doc explains how to run it, the consent and legal conditions, and the configuration.
 - Verify: unit test of the scoring with a fake reader.
 - Tests: U-728, U-729.
