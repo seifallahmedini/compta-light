@@ -26,6 +26,7 @@ import {
   documentFile,
   getDocument,
   insertDocument,
+  withProposals,
   listDocuments,
   setDiscarded,
   sniff,
@@ -33,7 +34,13 @@ import {
 
 const IdParams = z.object({ id: z.string().uuid() });
 const ConfirmBodySchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('quick'), input: QuickEntryInputSchema, post: z.boolean() }),
+  z.object({
+    kind: z.literal('quick'),
+    input: QuickEntryInputSchema,
+    post: z.boolean(),
+    /** Keep this account and rate on the partner for next time. */
+    remember: z.boolean().optional(),
+  }),
   z.object({
     kind: z.literal('teif'),
     accountId: z.string().uuid().nullish(),
@@ -104,7 +111,10 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     {
       schema: { querystring: DocumentListQuerySchema, response: { 200: z.array(DocumentSchema) } },
     },
-    async (request) => request.tenantTx((tx) => listDocuments(tx, request.query.status)),
+    async (request) =>
+      request.tenantTx(async (tx) =>
+        withProposals(tx, await listDocuments(tx, request.query.status)),
+      ),
   );
 
   /** One file (field "file"): stored in the inbox. */
@@ -125,7 +135,14 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       }
       const suggestions =
         file.mime === 'application/pdf' ? await pdfSuggestions(tx, file.content) : {};
-      return insertDocument(tx, { tenantId, userId, ...file, kind: 'receipt', suggestions });
+      const doc = await insertDocument(tx, {
+        tenantId,
+        userId,
+        ...file,
+        kind: 'receipt',
+        suggestions,
+      });
+      return (await withProposals(tx, [doc]))[0]!;
     });
     return reply.status(201).send(doc);
   });
@@ -151,7 +168,10 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
   app.get(
     '/documents/:id',
     { schema: { params: IdParams, response: { 200: DocumentSchema } } },
-    async (request) => request.tenantTx((tx) => getDocument(tx, request.params.id)),
+    async (request) =>
+      request.tenantTx(
+        async (tx) => (await withProposals(tx, [await getDocument(tx, request.params.id)]))[0]!,
+      ),
   );
 
   /** For an El Fatoora document: what confirming it will book (the import preview). */

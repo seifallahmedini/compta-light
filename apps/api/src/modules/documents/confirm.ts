@@ -8,11 +8,13 @@ import { createInvoiceDraft } from '../entries/quick.js';
 import { postEntry } from '../entries/posting.js';
 import { confirmTeif, type ConfirmChoices } from '../imports/teif.js';
 import { getDocument } from './repo.js';
+import { resolvePartner } from './proposal.js';
 
 type Ids = { tenantId: string; userId: string };
 
 export type ConfirmBody =
-  { kind: 'quick'; input: QuickEntryInput; post: boolean } | ({ kind: 'teif' } & ConfirmChoices);
+  | { kind: 'quick'; input: QuickEntryInput; post: boolean; remember?: boolean }
+  | ({ kind: 'teif' } & ConfirmChoices);
 
 async function link(
   tx: Tx,
@@ -66,7 +68,8 @@ export async function confirmDocument(tx: Tx, ids: Ids, id: string, body: Confir
       throw new AppError(400, 'CONFIRM_KIND', 'Ce document se saisit comme une facture');
     }
     const source = body.input.kind === 'sale' ? 'quick-sale' : 'quick-purchase';
-    entryId = await createInvoiceDraft(tx, ids, body.input, source);
+    const input = await resolvePartner(tx, ids.tenantId, doc, body.input, body.remember ?? false);
+    entryId = await createInvoiceDraft(tx, ids, input, source);
     if (body.post) await postEntry(tx, entryId, ids.userId);
   } else {
     if (body.kind !== 'teif' || !doc.importId) {

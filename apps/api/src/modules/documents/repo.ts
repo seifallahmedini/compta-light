@@ -6,6 +6,7 @@ import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
 import { recordAudit } from '../../audit.js';
+import { proposalContext, withProposal } from './proposal.js';
 
 export type SniffedType = 'application/pdf' | 'image/jpeg' | 'image/png' | 'application/xml';
 
@@ -102,6 +103,13 @@ export async function getDocument(tx: Tx, id: string): Promise<DocumentView> {
   const [row] = await base(tx).where(eq(documents.id, id));
   if (!row) throw notFound('Document');
   return view(row);
+}
+
+/** Documents with their proposal (inbox receipts only), for the owner's screens. */
+export async function withProposals(tx: Tx, docs: DocumentView[]): Promise<DocumentView[]> {
+  if (!docs.some((d) => d.kind === 'receipt' && d.status === 'inbox')) return docs;
+  const ctx = await proposalContext(tx);
+  return docs.map((d) => withProposal(d, ctx));
 }
 
 export interface NewDocument {
