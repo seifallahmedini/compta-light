@@ -8,9 +8,9 @@ import { auth, requireAuth } from '../auth/session.js';
 /** `member` covers invitations too. */
 const FAMILY_PREFIXES: Record<string, string[]> = {
   entry: ['entry.'],
-  import: ['import.'],
+  import: ['import.', 'document.', 'pack.'],
   period: ['period.', 'fiscal_year.'],
-  member: ['member.', 'invitation.', 'firm.'],
+  member: ['member.', 'invitation.', 'firm.', 'ai.'],
 };
 
 export async function auditRoutes(fastify: FastifyInstance): Promise<void> {

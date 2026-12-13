@@ -10,6 +10,7 @@ import { fr } from '../../i18n/fr';
 import { formatAmount, formatDate } from '../../lib/format';
 import { invoiceViewFromTeif } from '@compta/domain';
 import { ConfirmDocumentSheet, useDocumentsRefresh } from './ConfirmDocumentSheet';
+import { AiReadingSetting } from './AiReadingSetting';
 import {
   documentFileUrl,
   documentsQueryKey,
@@ -359,6 +360,8 @@ export function DocumentsPage() {
           </label>
         </div>
       </header>
+
+      <AiReadingSetting />
 
       <div className="tabs" role="tablist">
         {(['inbox', 'missing', 'filed'] as const).map((k) => (
