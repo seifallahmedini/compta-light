@@ -25,6 +25,17 @@ const ConfigSchema = z.object({
       if (/^\d+$/.test(s)) return Number(s);
       return s;
     }),
+  /**
+   * Automatic reading of documents. Without a key the feature does not exist; with one, each
+   * company still has to turn it on (off by default).
+   */
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  AI_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+  /** Second reading when the first fails the checks. */
+  AI_FALLBACK_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+  /** e2e only: a fixed fake reader instead of a real call (refused outside NODE_ENV=test). */
+  AI_FAKE: z.enum(['cafe']).optional(),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

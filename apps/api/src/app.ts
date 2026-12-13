@@ -35,6 +35,9 @@ import { documentsRoutes } from './modules/documents/routes.js';
 import { registerSessionHook } from './modules/auth/session.js';
 import { healthRoutes } from './routes/health.js';
 import { testSupportRoutes } from './routes/testSupport.js';
+import { createAnthropicReader } from './ai/anthropic.js';
+import { CAFE_TICKET_READING, createFakeReader } from './ai/fake.js';
+import type { ReceiptReader } from './ai/reader.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -43,6 +46,8 @@ declare module 'fastify' {
     db: Db;
     /** Called inside sign-up after the tenant exists (seeds its chart of accounts, journals...). */
     onTenantCreated: (tenantId: string) => Promise<void>;
+    /** Reads documents with an AI model; null when no key is configured. */
+    ai: ReceiptReader | null;
   }
 }
 
@@ -50,11 +55,26 @@ export interface BuildAppOptions {
   config: Config;
   pool: pg.Pool;
   logStream?: Writable;
+  /** Tests pass a fake reader (or null); otherwise it follows the configuration. */
+  ai?: ReceiptReader | null;
 }
 
 export type App = FastifyInstance;
 
-export async function buildApp({ config, pool, logStream }: BuildAppOptions): Promise<App> {
+/** The reader the configuration asks for: Claude with a key, the e2e fake in tests, else none. */
+export function readerFromConfig(config: Config): ReceiptReader | null {
+  if (config.AI_FAKE) {
+    if (config.NODE_ENV !== 'test') throw new Error('AI_FAKE is for tests only');
+    return createFakeReader(() => CAFE_TICKET_READING);
+  }
+  if (!config.ANTHROPIC_API_KEY) return null;
+  return createAnthropicReader({
+    apiKey: config.ANTHROPIC_API_KEY,
+    timeoutMs: config.AI_TIMEOUT_MS,
+  });
+}
+
+export async function buildApp({ config, pool, logStream, ai }: BuildAppOptions): Promise<App> {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL,
@@ -82,6 +102,7 @@ export async function buildApp({ config, pool, logStream }: BuildAppOptions): Pr
   app.decorate('db', createDb(pool));
 
   app.decorate('onTenantCreated', async (_tenantId: string) => {});
+  app.decorate('ai', ai === undefined ? readerFromConfig(config) : ai);
 
   registerErrorHandling(app);
   await app.register(cookie, { secret: config.SESSION_SECRET });

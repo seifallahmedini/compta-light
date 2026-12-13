@@ -8,6 +8,7 @@ import { ledgerCompany } from './ledger-fixtures.js';
 import { renderPdf } from '../src/pdf/layout.js';
 import { partners } from '../src/db/schema/index.js';
 import type { DocumentView } from '@compta/domain';
+import { createAnthropicReader, readingRequest } from '../src/ai/anthropic.js';
 
 let t: TestDatabase;
 let app: App;
@@ -263,5 +264,79 @@ describe('proposals and supplier memory', () => {
     expect(res.statusCode, res.body).toBe(200);
     const [p] = await t.db.select().from(partners).where(eq(partners.tenantId, co.tenantId));
     expect(p).toMatchObject({ name: 'Sans MF', matriculeFiscal: null });
+  });
+});
+
+describe('the Claude reader', () => {
+  const answer = {
+    documentType: 'receipt',
+    supplierNamePrinted: {
+      value: 'CAFÉ DES ARTS',
+      confidence: 'high',
+      sourceText: 'CAFÉ DES ARTS',
+    },
+    supplierNameLatin: { value: 'Café des Arts', confidence: 'high', sourceText: 'CAFÉ DES ARTS' },
+    supplierMf: { value: null, confidence: 'low', sourceText: '' },
+    date: { value: '2026-12-04', confidence: 'high', sourceText: '04/12/2026' },
+    number: { value: '004512', confidence: 'high', sourceText: 'Ticket 004512' },
+    rates: [],
+    totalHt: { value: null, confidence: 'low', sourceText: '' },
+    totalTva: { value: null, confidence: 'low', sourceText: '' },
+    stamp: { value: null, confidence: 'low', sourceText: '' },
+    totalTtc: { value: '12,500', confidence: 'high', sourceText: 'TOTAL TTC 12,500' },
+  };
+
+  it('I-710 sends one image or PDF block, the output schema, and no tools', async () => {
+    const sent: Record<string, unknown>[] = [];
+    const fetch = (async (_url: string, init?: { body?: string }) => {
+      sent.push(JSON.parse(String(init?.body)));
+      return new Response(
+        JSON.stringify({
+          id: 'msg_1',
+          type: 'message',
+          role: 'assistant',
+          model: 'claude-haiku-5-5',
+          content: [{ type: 'text', text: JSON.stringify(answer) }],
+          stop_reason: 'end_turn',
+          stop_sequence: null,
+          usage: { input_tokens: 10, output_tokens: 10 },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }) as unknown as typeof globalThis.fetch;
+    const reader = createAnthropicReader({ apiKey: 'test-key', timeoutMs: 5000, fetch });
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const result = await reader.read({
+      bytes: image,
+      mime: 'image/jpeg',
+      model: 'claude-haiku-5-5',
+    });
+    expect(result.totalTtc.value).toBe('12,500');
+    const body = sent[0]! as {
+      model: string;
+      tools?: unknown;
+      output_config: { format: { type: string } };
+      messages: { content: { type: string; source?: { media_type: string; data: string } }[] }[];
+    };
+    expect(body.model).toBe('claude-haiku-5-5');
+    expect(body.tools).toBeUndefined();
+    expect(body.output_config.format.type).toBe('json_schema');
+    expect(body.messages[0]!.content[0]).toMatchObject({
+      type: 'image',
+      source: { media_type: 'image/jpeg', data: image.toString('base64') },
+    });
+    const pdf = readingRequest({
+      bytes: Buffer.from('%PDF-1.4'),
+      mime: 'application/pdf',
+      model: 'm',
+    });
+    expect(pdf.messages[0]!.content[0]).toMatchObject({
+      type: 'document',
+      source: { media_type: 'application/pdf' },
+    });
+  });
+
+  it('I-711 without a key there is no reader', async () => {
+    expect(app.ai).toBeNull();
   });
 });
