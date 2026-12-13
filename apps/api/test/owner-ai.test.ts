@@ -7,7 +7,8 @@ import { signup, testConfig } from './helpers.js';
 import { ledgerCompany } from './ledger-fixtures.js';
 import { renderPdf } from '../src/pdf/layout.js';
 import { partners } from '../src/db/schema/index.js';
-import type { DocumentView } from '@compta/domain';
+import type { AiReading, DocumentView } from '@compta/domain';
+import { AiTimeoutError } from '../src/ai/reader.js';
 import { createAnthropicReader, readingRequest } from '../src/ai/anthropic.js';
 import { CAFE_TICKET_READING, createFakeReader } from '../src/ai/fake.js';
 
@@ -404,5 +405,167 @@ describe('automatic reading setting', () => {
     const res = await call(co, 'PUT', '/owner/ai-settings', { enabled: true });
     expect(res.statusCode).toBe(409);
     expect(res.json().code).toBe('AI_UNAVAILABLE');
+  });
+});
+
+describe('POST /documents/:id/read', () => {
+  let reading: App;
+  let answer: (input: { model: string }) => AiReading | Promise<AiReading>;
+  let fake: ReturnType<typeof createFakeReader>;
+  beforeAll(async () => {
+    fake = createFakeReader((input) => answer(input));
+    reading = await buildApp({ config: testConfig(t.url), pool: t.pool, ai: fake });
+    await reading.ready();
+  });
+  afterAll(async () => {
+    await reading.close();
+  });
+  const on = (co: { cookie: string }, method: string, url: string, payload?: object) =>
+    reading.inject({ method: method as 'GET', url, headers: { cookie: co.cookie }, payload });
+  const photo = (tag: string) =>
+    Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from(`photo ${tag}`)]);
+  const enabledCompany = async () => {
+    const co = await ledgerCompany(app, t);
+    expect((await on(co, 'PUT', '/owner/ai-settings', { enabled: true })).statusCode).toBe(200);
+    return co;
+  };
+  const uploadPhoto = async (co: Co, tag: string) =>
+    (await upload(co, `${tag}.jpg`, photo(tag), 'image/jpeg')).json() as DocumentView;
+  const readIt = (co: Co, id: string) => on(co, 'POST', `/documents/${id}/read`);
+  const events = async (co: Co) =>
+    t.db
+      .select({ action: auditEvents.action, details: auditEvents.details })
+      .from(auditEvents)
+      .where(eq(auditEvents.tenantId, co.tenantId));
+
+  it('I-716 merges the reading into the suggestions, and records it', async () => {
+    answer = () => CAFE_TICKET_READING;
+    const co = await enabledCompany();
+    const doc = await uploadPhoto(co, 'r1');
+    const res = await readIt(co, doc.id);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json();
+    expect(body.reading).toEqual({ outcome: 'ok', model: 'claude-haiku-5-5', retried: false });
+    expect(body.document.suggestions).toMatchObject({
+      partnerName: { value: 'Café des Arts', source: 'ai' },
+      reference: { value: '004512' },
+      totalTtc: { value: '12.500', confidence: 'high', source: 'ai' },
+      date: { value: '2026-12-04' },
+      ai: { model: 'claude-haiku-5-5', outcome: 'ok', retried: false },
+    });
+    expect(body.document.proposal).toMatchObject({ totalTtc: { value: '12.500' } });
+    expect(fake.calls.at(-1)).toMatchObject({ mime: 'image/jpeg', model: 'claude-haiku-5-5' });
+    expect(await events(co)).toContainEqual({
+      action: 'document.ai_read',
+      details: { model: 'claude-haiku-5-5', outcome: 'ok', retried: false },
+    });
+  });
+
+  it('I-717 refuses when the company has not turned it on', async () => {
+    answer = () => CAFE_TICKET_READING;
+    const co = await ledgerCompany(app, t);
+    const doc = await uploadPhoto(co, 'r2');
+    const before = fake.calls.length;
+    const res = await readIt(co, doc.id);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('AI_DISABLED');
+    expect(fake.calls.length).toBe(before);
+  });
+
+  it('I-718 only inbox receipts of the company', async () => {
+    answer = () => CAFE_TICKET_READING;
+    const co = await enabledCompany();
+    const other = await enabledCompany();
+    const doc = await uploadPhoto(co, 'r3');
+    expect((await readIt(other, doc.id)).statusCode).toBe(404);
+    await on(co, 'POST', `/documents/${doc.id}/discard`);
+    const res = await readIt(co, doc.id);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('DOCUMENT_NOT_READABLE');
+  });
+
+  it('I-719 failed checks get a second reading with the larger model', async () => {
+    answer = ({ model }) =>
+      model === 'claude-haiku-5-5'
+        ? { ...CAFE_TICKET_READING, totalTtc: { value: null, confidence: 'low', sourceText: '' } }
+        : CAFE_TICKET_READING;
+    const co = await enabledCompany();
+    const doc = await uploadPhoto(co, 'r4');
+    const body = (await readIt(co, doc.id)).json();
+    expect(body.reading).toEqual({ outcome: 'ok', model: 'claude-sonnet-5-5', retried: true });
+    expect(body.document.suggestions.totalTtc.value).toBe('12.500');
+  });
+
+  it('I-720 still failing: values are kept but marked unsure', async () => {
+    answer = () => ({
+      ...CAFE_TICKET_READING,
+      totalHt: { value: '100', confidence: 'high', sourceText: '' },
+      totalTva: { value: '19', confidence: 'high', sourceText: '' },
+      totalTtc: { value: '150', confidence: 'high', sourceText: '' },
+    });
+    const co = await enabledCompany();
+    const doc = await uploadPhoto(co, 'r5');
+    const body = (await readIt(co, doc.id)).json();
+    expect(body.reading.outcome).toBe('checks_failed');
+    expect(body.document.suggestions.totalTtc.confidence).toBe('low');
+    expect(body.document.proposal.unsure).toContain('totalTtc');
+  });
+
+  it('I-721 an error or a timeout leaves the document as it was', async () => {
+    const co = await enabledCompany();
+    answer = () => {
+      throw new Error('boom');
+    };
+    const doc = await uploadPhoto(co, 'r6');
+    const res = await readIt(co, doc.id);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().reading.outcome).toBe('error');
+    expect(res.json().document.suggestions.totalTtc).toBeUndefined();
+    answer = () => {
+      throw new AiTimeoutError();
+    };
+    const again = (await readIt(co, doc.id)).json();
+    expect(again.reading.outcome).toBe('timeout');
+    expect((await events(co)).filter((e) => e.action === 'document.ai_read')).toHaveLength(2);
+  });
+
+  it('I-722 a matricule read exactly in the PDF text is kept', async () => {
+    answer = () => ({
+      ...CAFE_TICKET_READING,
+      supplierMf: { value: '9999999B/A/M/000', confidence: 'high', sourceText: '' },
+    });
+    const co = await enabledCompany();
+    const doc = (await upload(co, 'tt.pdf', await invoicePdf('TX-1'), 'application/pdf')).json();
+    const body = (await readIt(co, doc.id)).json();
+    expect(body.document.suggestions.partnerMf).toMatchObject({
+      value: '1111111AAM000',
+      source: 'text',
+    });
+  });
+
+  it('I-723 no database transaction is open while the model reads', async () => {
+    let open = -1;
+    answer = async () => {
+      const r = await t.pool.query(
+        `select count(*)::int as n from pg_stat_activity
+         where datname = current_database() and state like 'idle in transaction%'`,
+      );
+      open = r.rows[0].n;
+      return CAFE_TICKET_READING;
+    };
+    const co = await enabledCompany();
+    const doc = await uploadPhoto(co, 'r7');
+    expect((await readIt(co, doc.id)).statusCode).toBe(200);
+    expect(open).toBe(0);
+  });
+
+  it('I-724 is limited to 60 readings per company every 10 minutes', async () => {
+    answer = () => CAFE_TICKET_READING;
+    const co = await enabledCompany();
+    const doc = await uploadPhoto(co, 'r8');
+    for (let i = 0; i < 60; i++) {
+      expect((await readIt(co, doc.id)).statusCode).toBe(200);
+    }
+    expect((await readIt(co, doc.id)).statusCode).toBe(429);
   });
 });

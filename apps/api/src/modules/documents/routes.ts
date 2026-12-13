@@ -19,6 +19,7 @@ import { pdfTextItems } from '../imports/pdfText.js';
 import { previewTeif } from '../imports/teif.js';
 import { confirmDocument, linkDocument, unlinkDocument } from './confirm.js';
 import { missingDocuments, yearRange } from './missing.js';
+import { readDocument } from './read.js';
 import { tunisToday } from '../dashboard/queries.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
@@ -225,6 +226,43 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       const { tenantId, userId } = auth(request);
       return request.tenantTx((tx) => unlinkDocument(tx, { tenantId, userId }, request.params.id));
+    },
+  );
+
+  /** Reads a receipt with the AI model (company setting on, key configured). */
+  app.post(
+    '/documents/:id/read',
+    {
+      schema: { params: IdParams },
+      config: {
+        rateLimit: {
+          max: 60,
+          timeWindow: '10 minutes',
+          hook: 'preHandler',
+          keyGenerator: (request: FastifyRequest) =>
+            request.auth?.tenantId ? `ai:${request.auth.tenantId}` : request.ip,
+        },
+      },
+    },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      if (!app.ai) {
+        throw new AppError(
+          409,
+          'AI_UNAVAILABLE',
+          'La lecture automatique n’est pas disponible sur ce serveur',
+        );
+      }
+      const { document, reading } = await readDocument({
+        inTenant: (fn) => request.tenantTx(fn),
+        reader: app.ai,
+        ids: { tenantId, userId },
+        id: request.params.id,
+        models: { main: app.config.AI_MODEL, fallback: app.config.AI_FALLBACK_MODEL },
+        today: tunisToday(),
+      });
+      const [withProposal] = await request.tenantTx((tx) => withProposals(tx, [document]));
+      return { document: withProposal, reading };
     },
   );
 
