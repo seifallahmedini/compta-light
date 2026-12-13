@@ -7,6 +7,13 @@ import {
   isValidIsoDate,
   YearEndForecastSchema,
 } from '@compta/domain';
+import {
+  CloseMonthInputSchema,
+  MonthDetailSchema,
+  MonthKeySchema,
+  MonthListSchema,
+  RemoteDeclarationInputSchema,
+} from '@compta/domain';
 import { requireRole } from '../auth/session.js';
 import { aiSettings, setAiReading } from './aiSettings.js';
 import { requireAuth } from '../auth/session.js';
@@ -14,6 +21,9 @@ import { tunisToday } from '../dashboard/queries.js';
 import { ownerForecast } from './forecast.js';
 import { auth } from '../auth/session.js';
 import { yearPack } from './pack.js';
+import { monthDetail, monthList, setRemoteDeclaration } from '../month/detail.js';
+import { closeMonth } from '../month/close.js';
+import { recordAudit } from '../../audit.js';
 
 /** The owner space: year-end forecast and, later, the year pack. */
 export async function ownerRoutes(fastify: FastifyInstance): Promise<void> {
@@ -90,6 +100,71 @@ export async function ownerRoutes(fastify: FastifyInstance): Promise<void> {
           request.body.enabled,
         ),
       );
+    },
+  );
+
+  const MonthParams = z.object({ month: MonthKeySchema });
+  const todayQuery = z.object({ today: z.string().optional() });
+
+  app.get(
+    '/owner/months',
+    { schema: { querystring: todayQuery, response: { 200: MonthListSchema } } },
+    async (request) => request.tenantTx((tx) => monthList(tx, today(request.query.today))),
+  );
+
+  app.get(
+    '/owner/months/:month',
+    {
+      schema: {
+        params: MonthParams,
+        querystring: todayQuery,
+        response: { 200: MonthDetailSchema },
+      },
+    },
+    async (request) =>
+      request.tenantTx((tx) => monthDetail(tx, request.params.month, today(request.query.today))),
+  );
+
+  /** Owner or accountant: locks the month through the period lock, with the gaps accepted. */
+  app.post(
+    '/owner/months/:month/close',
+    {
+      schema: { params: MonthParams, querystring: todayQuery, body: CloseMonthInputSchema },
+    },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx((tx) =>
+        closeMonth(
+          tx,
+          { tenantId, userId },
+          request.params.month,
+          today(request.query.today),
+          request.body.acceptGaps ?? false,
+        ),
+      );
+    },
+  );
+
+  app.patch(
+    '/owner/settings/remote-declaration',
+    {
+      preHandler: requireRole('owner'),
+      schema: { body: RemoteDeclarationInputSchema },
+    },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx(async (tx) => {
+        await setRemoteDeclaration(tx, tenantId, request.body.remoteDeclaration);
+        await recordAudit(tx, {
+          tenantId,
+          userId,
+          action: 'settings.remote_declaration',
+          targetType: 'company',
+          targetId: tenantId,
+          details: { remoteDeclaration: request.body.remoteDeclaration },
+        });
+        return { remoteDeclaration: request.body.remoteDeclaration };
+      });
     },
   );
 }

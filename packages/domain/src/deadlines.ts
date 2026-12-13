@@ -155,6 +155,9 @@ const dayNumber = (isoDate: string) => {
   return Date.UTC(y!, m! - 1, d!) / 86_400_000;
 };
 
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
+
 /** The next deadlines from `today` (inclusive), sorted by date. */
 export function upcomingDeadlines(
   today: string,

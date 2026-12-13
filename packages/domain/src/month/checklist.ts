@@ -14,6 +14,8 @@ export interface MonthChecklistInput {
   /** The comparison of RS booked on sales with the certificates received. */
   rs: { certified: number; missing: number; mismatch: number; ambiguous: number; orphans: number };
   statements: number;
+  /** Posted purchases of the month with no document attached. */
+  purchasesWithoutDocument?: number;
 }
 
 export type GapCode =
@@ -23,6 +25,7 @@ export type GapCode =
   | 'CERTIFICATE_MISSING'
   | 'CERTIFICATE_MISMATCH'
   | 'CERTIFICATE_AMBIGUOUS'
+  | 'PURCHASE_WITHOUT_DOCUMENT'
   | 'STATEMENT_MISSING';
 
 export interface MonthChecklist {
@@ -43,7 +46,10 @@ export function monthChecklist(i: MonthChecklistInput): MonthChecklist {
   const certState: SlotState =
     i.rs.missing > 0 ? 'missing' : i.rs.mismatch + i.rs.ambiguous > 0 ? 'todo' : 'ok';
   const slots: MonthChecklist['slots'] = {
-    purchases: { state: i.inbox.purchases > 0 ? 'todo' : 'ok', count: i.postedPurchases },
+    purchases: {
+      state: i.inbox.purchases > 0 || (i.purchasesWithoutDocument ?? 0) > 0 ? 'todo' : 'ok',
+      count: i.postedPurchases,
+    },
     sales: {
       state: i.inbox.sales > 0 || i.inbox.foreign > 0 ? 'todo' : 'ok',
       count: i.postedSales,
@@ -55,6 +61,7 @@ export function monthChecklist(i: MonthChecklistInput): MonthChecklist {
     { code: 'INBOX', count: inbox },
     { code: 'FOREIGN_WITHOUT_DINAR', count: i.inbox.foreign },
     { code: 'DRAFTS', count: i.drafts },
+    { code: 'PURCHASE_WITHOUT_DOCUMENT', count: i.purchasesWithoutDocument ?? 0 },
     { code: 'CERTIFICATE_MISSING', count: i.rs.missing },
     { code: 'CERTIFICATE_MISMATCH', count: i.rs.mismatch },
     { code: 'CERTIFICATE_AMBIGUOUS', count: i.rs.ambiguous },

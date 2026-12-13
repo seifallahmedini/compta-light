@@ -65,6 +65,13 @@ describe('month checklist', () => {
     ).toBe('todo');
   });
 
+  it('U-819 a posted purchase with no document keeps the purchases slot open', () => {
+    const c = monthChecklist(complete({ purchasesWithoutDocument: 2 }));
+    expect(c.slots.purchases.state).toBe('todo');
+    expect(c.gaps).toContainEqual({ code: 'PURCHASE_WITHOUT_DOCUMENT', count: 2 });
+    expect(c.ready).toBe(false);
+  });
+
   it('a month with no RS sale needs no certificate', () => {
     const c = monthChecklist(
       complete({ rs: { certified: 0, missing: 0, mismatch: 0, ambiguous: 0, orphans: 0 } }),

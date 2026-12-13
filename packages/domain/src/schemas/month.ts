@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { CertificateSuggestionsSchema } from './documents.js';
+import {
+  DocumentSchema,
+  CertificateSuggestionsSchema,
+  MissingDocumentSchema,
+} from './documents.js';
 
 const Money = z
   .string()
@@ -64,3 +68,121 @@ export const CertificateProposalSchema = z.object({
   suggestedEntryId: z.string().uuid().nullable(),
 });
 export type CertificateProposal = z.infer<typeof CertificateProposalSchema>;
+
+export const SlotSchema = z.object({
+  state: z.enum(['ok', 'missing', 'todo']),
+  count: z.number().int(),
+});
+export const GapSchema = z.object({
+  code: z.enum([
+    'INBOX',
+    'FOREIGN_WITHOUT_DINAR',
+    'DRAFTS',
+    'PURCHASE_WITHOUT_DOCUMENT',
+    'CERTIFICATE_MISSING',
+    'CERTIFICATE_MISMATCH',
+    'CERTIFICATE_AMBIGUOUS',
+    'STATEMENT_MISSING',
+  ]),
+  count: z.number().int(),
+});
+export const MonthChecklistSchema = z.object({
+  slots: z.object({
+    purchases: SlotSchema,
+    sales: SlotSchema,
+    certificates: SlotSchema,
+    statement: SlotSchema,
+  }),
+  blockers: z.object({
+    inbox: z.number().int(),
+    drafts: z.number().int(),
+    foreignWithoutDinar: z.number().int(),
+  }),
+  gaps: z.array(GapSchema),
+  ready: z.boolean(),
+});
+
+export const DeadlineInfoSchema = z.object({
+  dueDate: z.string(),
+  /** The 28th is assumed because the filing status is not known. */
+  assumed: z.boolean(),
+  daysLeft: z.number().int(),
+});
+
+export const RsLineViewSchema = z.object({
+  entryId: z.string().uuid(),
+  status: z.enum(['certified', 'missing', 'mismatch', 'ambiguous']),
+  partnerName: z.string(),
+  date: z.string(),
+  label: z.string(),
+  bookedAmount: z.string(),
+  certifiedAmount: z.string().optional(),
+  certificateIds: z.array(z.string().uuid()),
+  candidateEntryIds: z.array(z.string().uuid()).optional(),
+});
+
+export const MonthFiguresSchema = z.object({
+  tvaCollected: z.string(),
+  tvaDeductible: z.string(),
+  previousCredit: z.string(),
+  /** TVA to pay for the month (0 when there is a credit). */
+  tvaDue: z.string(),
+  /** TVA credit carried to the next month. */
+  newCredit: z.string(),
+  /** Retenue à la source withheld on suppliers: to pay over. */
+  rsToPay: z.string(),
+  /** Retenue withheld by customers on our invoices: a credit against the IS. */
+  rsSuffered: z.string(),
+  stampDuty: z.string(),
+  /** TVA due + retenue to pay over + stamp duty. */
+  totalToPay: z.string(),
+  /** The month is not closed and something is still open: the figures can still move. */
+  provisional: z.boolean(),
+});
+
+export const MonthDetailSchema = z.object({
+  month: MonthKeySchema,
+  closed: z.boolean(),
+  periodId: z.string().uuid().nullable(),
+  checklist: MonthChecklistSchema,
+  /** Documents of the month still to process (not booked). */
+  inbox: z.array(DocumentSchema),
+  certificates: z.array(DocumentSchema),
+  statements: z.array(DocumentSchema),
+  purchasesWithoutDocument: z.array(MissingDocumentSchema),
+  figures: MonthFiguresSchema,
+  /** The year's tax estimate as of the end of the month (acompte and IS); null without a year. */
+  estimate: z
+    .object({
+      tax: z.string(),
+      applied: z.enum(['IS', 'MINIMUM']),
+      rsSuffered: z.string(),
+      nextInstalment: z.object({ dueDate: z.string(), amount: z.string() }).nullable(),
+    })
+    .nullable(),
+  rs: z.object({
+    lines: z.array(RsLineViewSchema),
+    certificates: z.array(RsCertificateSchema),
+    /** Certificates that match no sale of the month. */
+    orphanIds: z.array(z.string().uuid()),
+  }),
+  deadline: DeadlineInfoSchema,
+  remoteDeclaration: z.boolean().nullable(),
+});
+export type MonthDetail = z.infer<typeof MonthDetailSchema>;
+
+export const MonthListItemSchema = z.object({
+  month: MonthKeySchema,
+  closed: z.boolean(),
+  ready: z.boolean(),
+  gapCount: z.number().int(),
+  deadline: DeadlineInfoSchema,
+});
+export const MonthListSchema = z.object({
+  months: z.array(MonthListItemSchema),
+  remoteDeclaration: z.boolean().nullable(),
+});
+export type MonthList = z.infer<typeof MonthListSchema>;
+
+export const CloseMonthInputSchema = z.object({ acceptGaps: z.boolean().optional() });
+export const RemoteDeclarationInputSchema = z.object({ remoteDeclaration: z.boolean() });
