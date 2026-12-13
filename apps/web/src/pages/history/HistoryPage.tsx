@@ -135,6 +135,7 @@ function describe(e: AuditEvent): { object: ReactNode; detail?: ReactNode } {
     case 'document.uploaded':
     case 'document.linked':
     case 'document.discarded':
+    case 'document.deleted':
       return { object: str(d.name) };
     case 'certificate.confirmed':
       return { object: str(d.payer), detail: formatAmount(str(d.amount)) };

@@ -9,6 +9,7 @@ import { useToast } from '../../components/toast/Toasts';
 import { fr } from '../../i18n/fr';
 import { formatAmount } from '../../lib/format';
 import { CertificateSheet } from './CertificateSheet';
+import { DeleteDocumentButton } from './DeleteDocument';
 import { CloseMonthDialog } from './CloseMonthDialog';
 import { explainMonth } from './explainMonth';
 import { longDate } from './explainForecast';
@@ -170,14 +171,27 @@ function Slot({
   );
 }
 
-function FileList({ names }: { names: string[] }) {
-  if (names.length === 0) return null;
+/** Refreshes the month and the documents after a deletion. */
+function useMonthRefresh() {
+  const client = useQueryClient();
+  return () => {
+    void client.invalidateQueries({ queryKey: ['owner'] });
+    void client.invalidateQueries({ queryKey: documentsQueryKey });
+  };
+}
+
+function StatementFiles({ d }: { d: MonthDetail }) {
+  const refresh = useMonthRefresh();
+  if (d.statements.length === 0) return null;
   return (
     <ul className="slot-files">
-      {names.map((n, i) => (
-        <li key={`${n}-${i}`}>
+      {d.statements.map((doc) => (
+        <li key={doc.id}>
           <Icon name="paperclip" size={14} />
-          {n}
+          <span>{doc.originalName}</span>
+          {!d.closed && (
+            <DeleteDocumentButton doc={doc} onDeleted={refresh} short className="link-button" />
+          )}
         </li>
       ))}
     </ul>
@@ -191,6 +205,7 @@ function CertificateFiles({
   d: MonthDetail;
   onCheck: (doc: DocumentView) => void;
 }) {
+  const refresh = useMonthRefresh();
   if (d.certificates.length === 0) return null;
   const saved = new Set(d.rs.certificates.map((c) => c.documentId));
   return (
@@ -210,6 +225,9 @@ function CertificateFiles({
                 {fr.owner.month.cert.verify}
               </button>
             )
+          )}
+          {!d.closed && (
+            <DeleteDocumentButton doc={doc} onDeleted={refresh} short className="link-button" />
           )}
         </li>
       ))}
@@ -302,7 +320,7 @@ function Slots({
         disabled={d.closed}
       >
         {d.statements.length === 0 ? <p>{c.statement.none}</p> : null}
-        <FileList names={d.statements.map((x) => x.originalName)} />
+        <StatementFiles d={d} />
       </Slot>
     </div>
   );

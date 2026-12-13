@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
-import type { DocumentKind, DocumentSuggestions, DocumentView } from '@compta/domain';
+import {
+  documentMonth,
+  type DocumentKind,
+  type DocumentSuggestions,
+  type DocumentView,
+} from '@compta/domain';
 import { documents, journalEntries, periods, rsCertificates } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
@@ -245,6 +250,50 @@ export async function setDiscarded(
     });
   }
   return getDocument(tx, id);
+}
+
+/**
+ * Deletes a document for good: its file, what was read from it and the certificate saved from
+ * it (cascade). Refused while it justifies an entry or a bank line, and once its month is
+ * closed, since the closed month's proofs must stay as they were declared.
+ */
+export async function deleteDocument(
+  tx: Tx,
+  ctx: { tenantId: string; userId: string },
+  id: string,
+): Promise<void> {
+  const [doc] = await withProposals(tx, [await getDocument(tx, id)]);
+  if (doc!.status === 'linked') {
+    throw new AppError(
+      409,
+      'DOCUMENT_LINKED',
+      'Ce document justifie une écriture : détachez-le avant de le supprimer',
+    );
+  }
+  const month = documentMonth({
+    kind: doc!.kind,
+    month: doc!.month,
+    proposalDate: doc!.proposal?.date?.value ?? doc!.suggestions.date?.value ?? null,
+    createdAt: doc!.createdAt,
+  });
+  const [locked] = await tx
+    .select({ id: periods.id })
+    .from(periods)
+    .where(
+      and(eq(periods.status, 'locked'), sql`to_char(${periods.startDate}, 'YYYY-MM') = ${month}`),
+    )
+    .limit(1);
+  if (locked) {
+    throw conflict('MONTH_CLOSED', 'Ce document appartient à un mois clôturé', { month });
+  }
+  await tx.delete(documents).where(eq(documents.id, id));
+  await recordAudit(tx, {
+    ...ctx,
+    action: 'document.deleted',
+    targetType: 'document',
+    targetId: id,
+    details: { name: doc!.originalName, kind: doc!.kind, month },
+  });
 }
 
 /** The stored file, for download. */

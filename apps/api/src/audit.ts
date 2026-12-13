@@ -23,6 +23,7 @@ export type AuditAction =
   | 'document.uploaded'
   | 'document.linked'
   | 'document.discarded'
+  | 'document.deleted'
   | 'pack.downloaded'
   | 'ai.reading_enabled'
   | 'ai.reading_disabled'

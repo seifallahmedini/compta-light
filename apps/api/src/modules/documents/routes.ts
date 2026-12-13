@@ -29,6 +29,7 @@ import { tunisToday } from '../dashboard/queries.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
 import {
+  deleteDocument,
   documentFile,
   getDocument,
   insertDocument,
@@ -365,4 +366,11 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
       return request.tenantTx((tx) => setDiscarded(tx, ctx, request.params.id, false));
     },
   );
+
+  /** Deletes a document and what was read from it, for good, while its month is open. */
+  app.delete('/documents/:id', { schema: { params: IdParams } }, async (request, reply) => {
+    const ctx = auth(request);
+    await request.tenantTx((tx) => deleteDocument(tx, ctx, request.params.id));
+    return reply.status(204).send();
+  });
 }

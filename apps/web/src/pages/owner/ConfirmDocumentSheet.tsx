@@ -32,6 +32,7 @@ import {
 import { CategoryPicker, categoryContext } from './CategoryPicker';
 import { ProposalCard } from './ProposalCard';
 import { AttachPicker } from './AttachPicker';
+import { DeleteDocumentButton } from './DeleteDocument';
 
 const t = fr.owner.documents.form;
 export const RATES = [
@@ -474,14 +475,17 @@ export function ConfirmDocumentSheet({
         <TeifForm doc={doc} />
       )}
       <AttachForm doc={doc} missing={missing} />
-      <button
-        type="button"
-        className="button-danger-quiet doc-discard"
-        disabled={discard.isPending}
-        onClick={() => discard.mutate()}
-      >
-        {t.discard}
-      </button>
+      <div className="doc-remove">
+        <button
+          type="button"
+          className="button-danger-quiet"
+          disabled={discard.isPending}
+          onClick={() => discard.mutate()}
+        >
+          {t.discard}
+        </button>
+        <DeleteDocumentButton doc={doc} onDeleted={refresh} />
+      </div>
     </section>
   );
 }

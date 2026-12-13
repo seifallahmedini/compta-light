@@ -5057,8 +5057,13 @@ a.tag:hover {
   flex: 1;
   min-width: 0;
 }
-.doc-discard,
 .doc-read {
+  justify-self: start;
+}
+.doc-remove {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-self: start;
 }
 .doc-missing td {

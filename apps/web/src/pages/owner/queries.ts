@@ -42,6 +42,8 @@ export const discardDocument = (id: string) =>
   api<DocumentView>(`/documents/${id}/discard`, { method: 'POST' });
 export const restoreDocument = (id: string) =>
   api<DocumentView>(`/documents/${id}/restore`, { method: 'POST' });
+/** Deletes a document and what was read from it, for good (its month must be open). */
+export const deleteDocument = (id: string) => api<void>(`/documents/${id}`, { method: 'DELETE' });
 
 export const aiSettingsQueryKey = ['owner', 'ai-settings'] as const;
 export const fetchAiSettings = () => api<AiSettings>('/owner/ai-settings');
