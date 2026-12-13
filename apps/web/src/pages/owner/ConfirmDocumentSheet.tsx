@@ -5,10 +5,9 @@ import {
   type DocumentView,
   type MissingDocument,
   type QuickEntryInput,
-  type SystemAccountRole,
+  type DocumentProposal,
 } from '@compta/domain';
 import { ApiError } from '../../api/client';
-import { AccountPicker } from '../../components/AccountPicker';
 import { Field } from '../../components/Field';
 import { Icon } from '../../components/Icon';
 import { MoneyInput } from '../../components/MoneyInput';
@@ -30,15 +29,17 @@ import {
   missingQueryKey,
   restoreDocument,
 } from './queries';
+import { CategoryPicker, categoryContext } from './CategoryPicker';
+import { ProposalCard } from './ProposalCard';
 
 const t = fr.owner.documents.form;
-const RATES = [
+export const RATES = [
   { code: 'TVA19', bp: 1900n },
   { code: 'TVA13', bp: 1300n },
   { code: 'TVA7', bp: 700n },
   { code: 'TVA0', bp: 0n },
 ] as const;
-type RateCode = (typeof RATES)[number]['code'];
+export type RateCode = (typeof RATES)[number]['code'];
 const STAMP = Money.fromString('1');
 
 /** HT and TVA inside a TTC amount (stamp duty taken out first), to the millime. */
@@ -68,69 +69,130 @@ const tidy = (text: string) => text.replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' 
 
 const message = (e: unknown) => (e instanceof ApiError ? e.message : fr.errors.generic);
 
-/** The form beside a receipt: what it is, in plain words, then one click to book it. */
-function ReceiptForm({ doc }: { doc: DocumentView }) {
+/** A ticket without a number still needs a reference unique to it. */
+export function ticketReference(date: string, docId: string) {
+  const d = date
+    ? new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : '';
+  return `${t.ticketPrefix} ${d} (${docId.slice(0, 4)})`.slice(0, 60);
+}
+
+export interface BookValues {
+  kind: 'purchase' | 'sale';
+  partnerId: string | null;
+  partnerName: string;
+  date: string;
+  reference: string;
+  total: string;
+  rate: RateCode;
+  stamp: boolean;
+  accountId: string;
+  rsCode: string | null;
+}
+
+/** Books a receipt from its values: the same quick entry the accountant's screen makes. */
+export function useBook(doc: DocumentView) {
   const toast = useToast();
   const refresh = useDocumentsRefresh();
-  const accounts = useQuery({ queryKey: accountsQueryKey, queryFn: fetchAccounts });
-  const system = useQuery({ queryKey: systemAccountsQueryKey, queryFn: fetchSystemAccounts });
-  const s = doc.suggestions;
-  const [kind, setKind] = useState<'purchase' | 'sale'>('purchase');
-  const [partnerName, setPartnerName] = useState('');
-  const [date, setDate] = useState(s.date?.value ?? '');
-  const [reference, setReference] = useState('');
-  const [total, setTotal] = useState<string | null>(s.totalTtc?.value ?? null);
-  const [rate, setRate] = useState<RateCode>('TVA19');
-  const [stamp, setStamp] = useState(Boolean(s.notes?.includes('TOTALS_WITH_STAMP')));
-  const [chosenAccount, setChosenAccount] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
-
-  const roles = useMemo(
-    () =>
-      Object.fromEntries((system.data ?? []).map((r) => [r.role, r.accountId])) as Partial<
-        Record<SystemAccountRole, string>
-      >,
-    [system.data],
-  );
-  const accountId =
-    chosenAccount ?? roles[kind === 'sale' ? 'DEFAULT_REVENUE' : 'DEFAULT_EXPENSE'] ?? null;
-  const classAccounts = (accounts.data ?? []).filter((a) =>
-    a.code.startsWith(kind === 'sale' ? '7' : '6'),
-  );
-  const split = total ? splitTtc(Money.fromString(total), rate, stamp) : null;
-
-  const save = useMutation({
-    mutationFn: (post: boolean) => {
+  return useMutation({
+    mutationFn: ({ v, post, remember }: { v: BookValues; post: boolean; remember: boolean }) => {
+      const split = splitTtc(Money.fromString(v.total), v.rate, v.stamp);
       const input: QuickEntryInput = {
-        kind,
-        date,
-        reference: reference.trim(),
-        partnerName: partnerName.trim() || null,
-        lines: [{ accountId: accountId!, ht: split!.ht.toString(), taxCode: rate, label: null }],
-        stamp: stamp ? '1.000' : null,
-        rsCode: null,
-        totalTtc: total,
+        kind: v.kind,
+        date: v.date,
+        reference: v.reference.trim() || ticketReference(v.date, doc.id),
+        partnerId: v.partnerId,
+        partnerName: v.partnerName.trim() || null,
+        lines: [{ accountId: v.accountId, ht: split.ht.toString(), taxCode: v.rate, label: null }],
+        stamp: v.stamp ? '1.000' : null,
+        rsCode: v.rsCode,
+        totalTtc: v.total,
       };
-      return confirmDocument(doc.id, { kind: 'quick', input, post });
+      return confirmDocument(doc.id, { kind: 'quick', input, post, remember });
     },
-    onSuccess: (_d, post) => {
+    onSuccess: (_d, { post }) => {
       toast(post ? t.saved : t.drafted);
       refresh();
     },
     onError: (e) => toast(message(e), 'error'),
   });
+}
 
-  const missingFields = !date || !reference.trim() || !total || !accountId || !split;
+const RATE_CODES = RATES.map((r) => r.code) as readonly string[];
+const asRate = (v: string | undefined): RateCode =>
+  v && RATE_CODES.includes(v) ? (v as RateCode) : 'TVA19';
+
+/** The form beside a receipt: what it is, in plain words, started from the proposal. */
+function ReceiptForm({ doc, proposal }: { doc: DocumentView; proposal?: DocumentProposal }) {
+  const accounts = useQuery({ queryKey: accountsQueryKey, queryFn: fetchAccounts });
+  const system = useQuery({ queryKey: systemAccountsQueryKey, queryFn: fetchSystemAccounts });
+  const book = useBook(doc);
+  const s = doc.suggestions;
+  const p = proposal;
+  const [kind, setKind] = useState<'purchase' | 'sale'>(p?.kind ?? 'purchase');
+  const [partnerName, setPartnerName] = useState(p?.partnerName?.value ?? '');
+  const [date, setDate] = useState(p?.date?.value ?? s.date?.value ?? '');
+  const [reference, setReference] = useState(p?.reference?.value ?? '');
+  const [total, setTotal] = useState<string | null>(
+    p?.totalTtc?.value ?? s.totalTtc?.value ?? null,
+  );
+  const [rate, setRate] = useState<RateCode>(asRate(p?.taxCode?.value));
+  const [stamp, setStamp] = useState(
+    p ? p.stamp.value : Boolean(s.notes?.includes('TOTALS_WITH_STAMP')),
+  );
+  const [chosenAccount, setChosenAccount] = useState<string | null>(p?.accountId?.value ?? null);
+  const [remember, setRemember] = useState(!p?.partnerId);
+  const [tried, setTried] = useState(false);
+
+  const ctx = useMemo(
+    () => categoryContext(accounts.data ?? [], system.data ?? []),
+    [accounts.data, system.data],
+  );
+  const accountId =
+    chosenAccount ??
+    (kind === 'sale' ? ctx.system.DEFAULT_REVENUE : ctx.system.DEFAULT_EXPENSE) ??
+    null;
+  const split = total ? splitTtc(Money.fromString(total), rate, stamp) : null;
+  // The remembered partner is kept while its name is unchanged.
+  const keptPartner = p?.partnerId && partnerName === p.partnerName?.value ? p.partnerId : null;
+
+  const missingFields = !date || !total || !accountId || !split;
   const submit = (post: boolean) => (e?: FormEvent) => {
     e?.preventDefault();
     setTried(true);
     if (missingFields || split?.ht.isNegative()) return;
-    save.mutate(post);
+    book.mutate({
+      v: {
+        kind,
+        partnerId: keptPartner,
+        partnerName,
+        date,
+        reference,
+        total: total!,
+        rate,
+        stamp,
+        accountId: accountId!,
+        rsCode: keptPartner ? (p?.rsCode ?? null) : null,
+      },
+      post,
+      remember,
+    });
   };
   const need = (ok: unknown) => (tried && !ok ? t.required : undefined);
+  const unsure = (key: string) => (p?.unsure.includes(key) ? t.unsureField : undefined);
 
   return (
     <form className="doc-form" onSubmit={submit(true)} noValidate>
+      {p && (p.unsure.length > 0 || p.missing.some((m) => m !== 'reference')) && (
+        <p className="notice" role="note">
+          <Icon name="alert" size={16} />
+          {t.checkNote}
+        </p>
+      )}
       <fieldset className="field segmented-field">
         <legend>{t.kind}</legend>
         <div className="segmented segmented-2" role="radiogroup">
@@ -156,7 +218,13 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
         placeholder={t.partnerPlaceholder}
         value={partnerName}
         onChange={(e) => setPartnerName(e.target.value)}
-        hint={s.partnerMf ? t.suggested(tidy(s.partnerMf.text)) : undefined}
+        hint={
+          keptPartner
+            ? t.knownPartner
+            : s.partnerMf
+              ? t.suggested(tidy(s.partnerMf.text))
+              : undefined
+        }
       />
       <div className="doc-form-row">
         <Field
@@ -164,14 +232,13 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          error={need(date)}
+          error={need(date) ?? unsure('date')}
           hint={s.date ? t.suggested(tidy(s.date.text)) : undefined}
         />
         <Field
           label={t.reference}
           value={reference}
           onChange={(e) => setReference(e.target.value)}
-          error={need(reference.trim())}
           hint={t.referenceHint}
         />
       </div>
@@ -183,10 +250,10 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
             className="money-input"
             value={total}
             onChange={setTotal}
-            aria-invalid={Boolean(need(total)) || undefined}
+            aria-invalid={Boolean(need(total) ?? unsure('totalTtc')) || undefined}
           />
-          {need(total) ? (
-            <p className="field-error">{need(total)}</p>
+          {need(total) || unsure('totalTtc') ? (
+            <p className="field-error">{need(total) ?? unsure('totalTtc')}</p>
           ) : (
             s.totalTtc && <p className="field-hint">{t.suggested(tidy(s.totalTtc.text))}</p>
           )}
@@ -222,27 +289,34 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
           {t.mismatchNote}
         </p>
       )}
-      <div className="field">
-        <span className="doc-field-label" aria-hidden="true">
-          {t.account}
-        </span>
-        <AccountPicker
-          label={t.account}
-          accounts={classAccounts}
-          value={accountId}
-          onChange={setChosenAccount}
-          invalid={Boolean(need(accountId))}
-        />
-      </div>
+      <CategoryPicker
+        id={`category-${doc.id}`}
+        kind={kind}
+        accountId={accountId}
+        onChange={setChosenAccount}
+        accounts={accounts.data ?? []}
+        ctx={ctx}
+        invalid={Boolean(need(accountId))}
+      />
+      {partnerName.trim() && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          {kind === 'sale' ? t.rememberClient : t.rememberSupplier}
+        </label>
+      )}
 
       <div className="doc-form-actions">
-        <button type="submit" className="button-primary" disabled={save.isPending}>
-          {save.isPending ? t.saving : kind === 'sale' ? t.saveSale : t.saveExpense}
+        <button type="submit" className="button-primary" disabled={book.isPending}>
+          {book.isPending ? t.saving : kind === 'sale' ? t.saveSale : t.saveExpense}
         </button>
         <button
           type="button"
           className="button-secondary"
-          disabled={save.isPending}
+          disabled={book.isPending}
           onClick={() => submit(false)()}
         >
           {t.keepDraft}
@@ -250,6 +324,14 @@ function ReceiptForm({ doc }: { doc: DocumentView }) {
       </div>
     </form>
   );
+}
+
+/** A receipt opens on its summary when everything needed was found; otherwise on the form. */
+function ReceiptPanel({ doc }: { doc: DocumentView }) {
+  const p = doc.proposal;
+  const [editing, setEditing] = useState(!p?.ready);
+  if (!p || editing) return <ReceiptForm doc={doc} proposal={p} />;
+  return <ProposalCard doc={doc} proposal={p} onEdit={() => setEditing(true)} />;
 }
 
 /** El Fatoora files are already structured: check the notes, then book. */
@@ -382,7 +464,7 @@ export function ConfirmDocumentSheet({
   });
   return (
     <section className="doc-sheet" aria-label={t.title}>
-      {doc.kind === 'receipt' ? <ReceiptForm doc={doc} /> : <TeifForm doc={doc} />}
+      {doc.kind === 'receipt' ? <ReceiptPanel doc={doc} /> : <TeifForm doc={doc} />}
       <AttachForm doc={doc} missing={missing} />
       <button
         type="button"

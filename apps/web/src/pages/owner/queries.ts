@@ -25,7 +25,9 @@ export function uploadDocument(file: File) {
 
 export const confirmDocument = (
   id: string,
-  body: { kind: 'quick'; input: QuickEntryInput; post: boolean } | { kind: 'teif'; post: boolean },
+  body:
+    | { kind: 'quick'; input: QuickEntryInput; post: boolean; remember?: boolean }
+    | { kind: 'teif'; post: boolean },
 ) => api<DocumentView>(`/documents/${id}/confirm`, { method: 'POST', body });
 
 export const linkDocument = (id: string, target: { entryId?: string; bankLineId?: string }) =>
