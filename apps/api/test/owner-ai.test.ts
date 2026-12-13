@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp, type App } from '../src/app.js';
-import { tenants } from '../src/db/schema/index.js';
+import { auditEvents, tenants } from '../src/db/schema/index.js';
 import { createTestDatabase, type TestDatabase } from './pg.js';
 import { signup, testConfig } from './helpers.js';
 import { ledgerCompany } from './ledger-fixtures.js';
@@ -9,6 +9,7 @@ import { renderPdf } from '../src/pdf/layout.js';
 import { partners } from '../src/db/schema/index.js';
 import type { DocumentView } from '@compta/domain';
 import { createAnthropicReader, readingRequest } from '../src/ai/anthropic.js';
+import { CAFE_TICKET_READING, createFakeReader } from '../src/ai/fake.js';
 
 let t: TestDatabase;
 let app: App;
@@ -338,5 +339,70 @@ describe('the Claude reader', () => {
 
   it('I-711 without a key there is no reader', async () => {
     expect(app.ai).toBeNull();
+  });
+});
+
+describe('automatic reading setting', () => {
+  let withAi: App;
+  beforeAll(async () => {
+    withAi = await buildApp({
+      config: testConfig(t.url),
+      pool: t.pool,
+      ai: createFakeReader(() => CAFE_TICKET_READING),
+    });
+    await withAi.ready();
+  });
+  afterAll(async () => {
+    await withAi.close();
+  });
+  const on = (co: { cookie: string }, method: string, url: string, payload?: object) =>
+    withAi.inject({ method: method as 'GET', url, headers: { cookie: co.cookie }, payload });
+
+  it('I-712 says whether the feature exists', async () => {
+    const co = await ledgerCompany(app, t);
+    expect((await call(co, 'GET', '/owner/ai-settings')).json()).toEqual({
+      available: false,
+      enabled: false,
+      enabledAt: null,
+      enabledBy: null,
+    });
+    expect((await on(co, 'GET', '/owner/ai-settings')).json()).toMatchObject({
+      available: true,
+      enabled: false,
+    });
+  });
+
+  it('I-713 the owner turns it on and off, both recorded', async () => {
+    const co = await ledgerCompany(app, t);
+    const res = await on(co, 'PUT', '/owner/ai-settings', { enabled: true });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ available: true, enabled: true });
+    expect(res.json().enabledAt).toBeTruthy();
+    expect(res.json().enabledBy).toBeTruthy();
+    const off = await on(co, 'PUT', '/owner/ai-settings', { enabled: false });
+    expect(off.json()).toMatchObject({ enabled: false, enabledAt: null });
+    const events = await t.db
+      .select({ action: auditEvents.action })
+      .from(auditEvents)
+      .where(eq(auditEvents.tenantId, co.tenantId));
+    expect(events.map((e) => e.action)).toEqual(
+      expect.arrayContaining(['ai.reading_enabled', 'ai.reading_disabled']),
+    );
+  });
+
+  it('I-714 an accountant cannot change it', async () => {
+    const co = await ledgerCompany(app, t);
+    await t.pool.query(`update memberships set role = 'accountant' where user_id = $1`, [
+      co.userId,
+    ]);
+    expect((await on(co, 'PUT', '/owner/ai-settings', { enabled: true })).statusCode).toBe(403);
+    expect((await on(co, 'GET', '/owner/ai-settings')).statusCode).toBe(200);
+  });
+
+  it('I-715 cannot be turned on without a key', async () => {
+    const co = await ledgerCompany(app, t);
+    const res = await call(co, 'PUT', '/owner/ai-settings', { enabled: true });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe('AI_UNAVAILABLE');
   });
 });

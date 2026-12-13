@@ -23,14 +23,25 @@ export type AuditAction =
   | 'document.uploaded'
   | 'document.linked'
   | 'document.discarded'
-  | 'pack.downloaded';
+  | 'pack.downloaded'
+  | 'ai.reading_enabled'
+  | 'ai.reading_disabled'
+  | 'document.ai_read';
 
 export interface AuditInput {
   tenantId: string;
   userId: string | null;
   action: AuditAction;
   targetType:
-    'entry' | 'import' | 'period' | 'invitation' | 'member' | 'firm' | 'fiscal_year' | 'document';
+    | 'entry'
+    | 'import'
+    | 'period'
+    | 'invitation'
+    | 'member'
+    | 'firm'
+    | 'fiscal_year'
+    | 'document'
+    | 'company';
   targetId?: string | null;
   details?: Record<string, unknown>;
 }

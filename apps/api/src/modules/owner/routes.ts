@@ -1,7 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { isValidIsoDate, YearEndForecastSchema } from '@compta/domain';
+import {
+  AiSettingsInputSchema,
+  AiSettingsSchema,
+  isValidIsoDate,
+  YearEndForecastSchema,
+} from '@compta/domain';
+import { requireRole } from '../auth/session.js';
+import { aiSettings, setAiReading } from './aiSettings.js';
 import { requireAuth } from '../auth/session.js';
 import { tunisToday } from '../dashboard/queries.js';
 import { ownerForecast } from './forecast.js';
@@ -56,6 +63,27 @@ export async function ownerRoutes(fastify: FastifyInstance): Promise<void> {
         .header('content-type', 'application/zip')
         .header('content-disposition', `attachment; filename="${fileName}"`)
         .send(Buffer.from(zip));
+    },
+  );
+
+  /** Automatic reading of documents: its state for everyone, changed by the owner only. */
+  app.get(
+    '/owner/ai-settings',
+    { schema: { response: { 200: AiSettingsSchema } } },
+    async (request) => request.tenantTx((tx) => aiSettings(tx, app.db, app.ai !== null)),
+  );
+
+  app.put(
+    '/owner/ai-settings',
+    {
+      preHandler: requireRole('owner'),
+      schema: { body: AiSettingsInputSchema, response: { 200: AiSettingsSchema } },
+    },
+    async (request) => {
+      const { tenantId, userId } = auth(request);
+      return request.tenantTx((tx) =>
+        setAiReading(tx, app.db, { tenantId, userId }, app.ai !== null, request.body.enabled),
+      );
     },
   );
 }
