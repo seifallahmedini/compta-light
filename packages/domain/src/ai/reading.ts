@@ -204,7 +204,8 @@ export function checkReading(r: AiReading, today: string, companyMf = ''): Check
  * Merges an AI reading into what the text layer already gave: exact text-layer values stay,
  * the AI fills the rest. The partner's name is the exception: on the text layer it is a guess
  * from the first lines, while the model reads the layout, so the AI's name wins. A sale seen by
- * either side stays a sale. Notes are joined.
+ * either side stays a sale, unless the model read another company's matricule as the issuer's:
+ * then it is that company's invoice to us, a purchase. Notes are joined.
  */
 export function mergeSuggestions(
   text: DocumentSuggestions,
@@ -212,7 +213,9 @@ export function mergeSuggestions(
 ): DocumentSuggestions {
   const merged: DocumentSuggestions = { ...ai, ...stripNotes(text) };
   if (ai.partnerName) merged.partnerName = ai.partnerName;
-  if (text.direction?.value === 'sale' || ai.direction?.value === 'sale') {
+  // On a purchase, the AI's partner matricule is the issuer's, checked as well-formed.
+  if (ai.direction?.value === 'purchase' && ai.partnerMf) merged.direction = ai.direction;
+  else if (text.direction?.value === 'sale' || ai.direction?.value === 'sale') {
     merged.direction = text.direction?.value === 'sale' ? text.direction : ai.direction;
   }
   const notes = [...new Set([...(text.notes ?? []), ...(ai.notes ?? [])])];

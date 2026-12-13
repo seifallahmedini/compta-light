@@ -82,6 +82,8 @@ const NOT_A_NAME =
 const CONTACT = /@|www\.|https?:|^\+?[\d\s().-]{8,}$/i;
 /** Where the client's block starts: "Facturé à", "Client", "Bill to". */
 const CLIENT_LABEL = /^(factur[ée]\s*[àa]|client|doit|bill\s*to|sold\s*to)\b\s*:?\s*/i;
+/** The same label printed at the end of a line, e.g. "Date 30-04-2026 CLIENT". */
+const CLIENT_LABEL_AT_END = /\b(factur[ée]\s*[àa]|client|doit|bill\s*to|sold\s*to)\s*:?\s*$/i;
 
 /** "PAPETERIE DU LAC" → "Papeterie du Lac"; names already in mixed case are kept. */
 function displayName(line: string): string {
@@ -109,9 +111,11 @@ function nameLine(lines: string[]): string | null {
 
 /** The client's name: on the label's line, or the line after it, before any "Date" on it. */
 function clientLine(lines: string[]): string | null {
-  const i = lines.findIndex((l) => CLIENT_LABEL.test(l));
+  const i = lines.findIndex((l) => CLIENT_LABEL.test(l) || CLIENT_LABEL_AT_END.test(l));
   if (i < 0) return null;
-  const candidates = [lines[i]!.replace(CLIENT_LABEL, ''), ...lines.slice(i + 1, i + 3)];
+  // A label ending its line has the name on the lines after it.
+  const own = CLIENT_LABEL.test(lines[i]!) ? lines[i]!.replace(CLIENT_LABEL, '') : '';
+  const candidates = [own, ...lines.slice(i + 1, i + 3)];
   for (const raw of candidates) {
     const line = raw.replace(/\s*(invoice\s*)?date\b.*$/i, '').trim();
     if (!line || CONTACT.test(line) || MF_ANY.test(line.toUpperCase())) continue;
@@ -237,14 +241,20 @@ export function suggestFromText(text: string, companyMf: string): DocumentSugges
   }
 
   const ours = normalizeMf(companyMf);
-  // Our own matricule above the client's block: we issued it, it is a sale.
-  const clientAt = lines.findIndex((l) => CLIENT_LABEL.test(l));
-  const issuerLines = clientAt >= 0 ? lines.slice(0, clientAt) : lines.slice(0, 8);
-  const ownLine = ours
-    ? issuerLines.find((l) =>
-        [...l.toUpperCase().matchAll(MF)].some((m) => normalizeMf(m.slice(1, 6).join('')) === ours),
-      )
-    : undefined;
+  // Our own matricule above the client's block: we issued it, it is a sale. Without a client
+  // label the text cannot tell the issuer from the client (an invoice sent to us often names us
+  // at the top), so it does not decide: the AI reading, which reads the layout, does.
+  const clientAt = lines.findIndex((l) => CLIENT_LABEL.test(l) || CLIENT_LABEL_AT_END.test(l));
+  const ownLine =
+    ours && clientAt >= 0
+      ? lines
+          .slice(0, clientAt)
+          .find((l) =>
+            [...l.toUpperCase().matchAll(MF)].some(
+              (m) => normalizeMf(m.slice(1, 6).join('')) === ours,
+            ),
+          )
+      : undefined;
   if (ownLine) s.direction = { value: 'sale', text: ownLine };
   outerMf: for (const line of lines) {
     for (const m of line.toUpperCase().matchAll(MF)) {
