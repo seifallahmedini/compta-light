@@ -213,6 +213,33 @@ export const fr = {
       taxes: 'Impôts',
       accountant: 'Mon comptable',
     },
+    month: {
+      explain: {
+        provisional: (n: number) =>
+          n === 1
+            ? 'Chiffres provisoires : 1 document est encore à traiter.'
+            : `Chiffres provisoires : ${n} documents sont encore à traiter.`,
+        tvaDue: (month: string, amount: string, date: string) =>
+          `TVA à payer pour ${month} : ${amount}, avant le ${date}.`,
+        tvaCredit: (month: string, amount: string) =>
+          `Pas de TVA à payer pour ${month} : vous avez un crédit de ${amount}, reporté sur le mois suivant.`,
+        tvaNone: (month: string, date: string) =>
+          `Pas de TVA à payer pour ${month}. La déclaration reste à déposer avant le ${date}.`,
+        rsToPay: (amount: string) =>
+          `Retenues à la source à reverser : ${amount}, prélevées sur vos fournisseurs.`,
+        rsSuffered: (amount: string) =>
+          `Vos clients ont retenu ${amount} sur vos factures. Cette somme sera déduite de votre impôt.`,
+        certificateMissing: (names: string[]) =>
+          names.length === 1
+            ? `Il manque le certificat de retenue de ${names[0]}.`
+            : `Il manque les certificats de retenue de ${names.join(', ')}.`,
+        instalment: (amount: string, date: string) =>
+          `Prochain acompte : ${amount}, avant le ${date}.`,
+        estimate: (amount: string) => `Impôt estimé pour l’année : ${amount}.`,
+        assumed:
+          'La date limite suppose une déclaration papier, le 28 du mois suivant. Si vous déclarez en ligne (télédéclaration), indiquez-le pour passer au 20.',
+      },
+    },
     home: {
       title: 'Mon espace',
       setAside: 'À mettre de côté',
