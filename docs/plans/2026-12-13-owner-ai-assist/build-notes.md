@@ -9,7 +9,7 @@
 | Step | Title                                           | Commit  | Tests                   |
 | ---- | ----------------------------------------------- | ------- | ----------------------- |
 | 1    | Owner categories and the document proposal      | 1979d39 | U-701–710               |
-| 2    | Richer reading of PDF text                      | de762ee | U-711–719               |
+| 2    | Richer reading of PDF text                      | de762ee | U-711–715               |
 | 3    | Supplier memory and AI consent columns          | 0488081 | I-701, I-702            |
 | 4    | Proposals and supplier memory                   | 04ab8f8 | I-703–709               |
 | 5    | AI reader, Claude client and checks             | 1ce557d | U-720–727, I-710, I-711 |
@@ -21,7 +21,7 @@
 | 11   | The tax estimate in sentences                   | 0af01e1 | W-718–723               |
 | 12   | Owner home                                      | c01ed6f | W-724–728               |
 | 13   | Evaluation script                               | cc730ad | U-728, U-729            |
-| 14   | End-to-end, screenshots and docs                | (this)  | E-701–704, W-729        |
+| 14   | End-to-end, screenshots and docs                | 745b0bb | E-701–704, W-729        |
 
 ## Deviations from the plan
 
