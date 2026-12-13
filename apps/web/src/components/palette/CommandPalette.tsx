@@ -61,6 +61,15 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         run: go('/gerant/documents'),
       },
       {
+        id: 'p-owner-months',
+        group: t.pages,
+        label: fr.owner.month.nav,
+        icon: 'calendar',
+        keywords:
+          'mois mensuel cloture clotuer releve bancaire certificats retenue tva declaration',
+        run: go('/gerant/mois'),
+      },
+      {
         id: 'p-owner-taxes',
         group: t.pages,
         label: fr.owner.nav.taxes,

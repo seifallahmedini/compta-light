@@ -327,6 +327,19 @@ export const fr = {
           saved: 'Noté : la date limite est mise à jour.',
         },
       },
+      next: {
+        statement: (month: string) => `Il manque le relevé de ${month}`,
+        inbox: (n: number, month: string) =>
+          n === 1
+            ? `1 document de ${month} est à traiter`
+            : `${n} documents de ${month} sont à traiter`,
+        certificates: (n: number, month: string) =>
+          n === 1
+            ? `Il manque 1 certificat de retenue pour ${month}`
+            : `Il manque ${n} certificats de retenue pour ${month}`,
+        other: (month: string) => `${month} : il reste des points à compléter`,
+        ready: (month: string, date: string) => `${month} est prêt : à déposer avant le ${date}`,
+      },
       cert: {
         title: 'Certificat de retenue',
         verify: 'Vérifier et enregistrer',

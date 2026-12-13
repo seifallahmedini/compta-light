@@ -51,6 +51,7 @@ export const OWNER_NAV: NavGroup[] = [
     items: [
       { to: '/', label: fr.owner.nav.home, end: true, icon: 'home' },
       { to: '/gerant/documents', label: fr.owner.nav.documents, icon: 'inbox' },
+      { to: '/gerant/mois', label: fr.owner.month.nav, icon: 'calendar' },
       { to: '/gerant/impots', label: fr.owner.nav.taxes, icon: 'percent' },
       { to: '/gerant/comptable', label: fr.owner.nav.accountant, icon: 'users' },
     ],

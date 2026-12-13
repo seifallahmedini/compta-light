@@ -47,3 +47,29 @@ export function explainMonth(d: MonthDetail): string[] {
   if (d.deadline.assumed) out.push(t.assumed);
   return out;
 }
+
+const capitalize = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+/** The one line Mon espace shows for the month being declared, with where to act on it. */
+export function monthAction(d: Pick<MonthDetail, 'month' | 'checklist' | 'deadline'>): {
+  text: string;
+  to: string;
+} {
+  const n = fr.owner.month.next;
+  const name = monthName(Number(d.month.slice(5, 7)) - 1);
+  const to = `/gerant/mois/${d.month}`;
+  const gap = d.checklist.gaps[0];
+  if (!gap) {
+    return { text: n.ready(capitalize(name), longDate(d.deadline.dueDate)), to };
+  }
+  switch (gap.code) {
+    case 'STATEMENT_MISSING':
+      return { text: n.statement(name), to };
+    case 'INBOX':
+      return { text: n.inbox(gap.count, name), to };
+    case 'CERTIFICATE_MISSING':
+      return { text: n.certificates(gap.count, name), to };
+    default:
+      return { text: n.other(capitalize(name)), to };
+  }
+}

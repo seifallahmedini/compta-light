@@ -80,12 +80,32 @@ export async function yearPack(
       left join journal_entries e on e.id = d.entry_id
       left join bank_lines b on b.id = d.bank_line_id
       where d.discarded_at is null
+        and d.kind not in ('rs_certificate', 'bank_statement')
         and coalesce(e.entry_date, b.date, d.created_at::date)
           between ${fy.from}::date and ${fy.to}::date
       order by day, d.created_at`,
   );
 
-  const size = docs.reduce((n, d) => n + d.content.length, 0);
+  const proofs = await rows<{
+    name: string;
+    mime: string;
+    content: Buffer;
+    kind: 'rs_certificate' | 'bank_statement';
+    month: string;
+  }>(
+    tx,
+    sql`
+      select d.original_name as name, d.mime, d.content, d.kind::text as kind, d.month
+      from documents d
+      where d.discarded_at is null
+        and d.kind in ('rs_certificate', 'bank_statement')
+        and d.month between ${fy.from.slice(0, 7)} and ${fy.to.slice(0, 7)}
+      order by d.month, d.kind, d.created_at`,
+  );
+
+  const size =
+    docs.reduce((n, d) => n + d.content.length, 0) +
+    proofs.reduce((n, d) => n + d.content.length, 0);
   if (size > maxBytes) {
     throw new AppError(
       413,
@@ -108,6 +128,16 @@ export async function yearPack(
       ? `documents/${d.day}_${slug(d.who ?? d.name)}${d.amount ? `_${printed(d.amount)}` : ''}.${ext}`
       : `documents/a-traiter/${d.day}_${slug(d.name.replace(/\.\w+$/, ''))}.${ext}`;
     files[unique(path)] = new Uint8Array(d.content);
+  }
+
+  // The month's proofs: certificates from customers and the bank statement, by month.
+  const PROOF_NAME = { rs_certificate: 'certificat-retenue', bank_statement: 'releve-bancaire' };
+  for (const d of proofs) {
+    const ext = EXT[d.mime] ?? 'bin';
+    const stem = slug(d.name.replace(/\.\w+$/, ''));
+    files[unique(`justificatifs/${d.month}/${PROOF_NAME[d.kind]}_${stem}.${ext}`)] = new Uint8Array(
+      d.content,
+    );
   }
 
   const range = { from: fy.from, to: fy.to };
@@ -137,6 +167,7 @@ export async function yearPack(
     '',
     `Documents : ${docs.length} (${linked} rattachés à une écriture ou un paiement, ${docs.length - linked} à traiter dans documents/a-traiter).`,
     'Chaque document est nommé date_tiers_montant TTC.',
+    `Pièces des mois : ${proofs.length}, dans justificatifs/<mois> (certificats de retenue à la source reçus de vos clients et relevés bancaires).`,
     '',
     'États au format CSV (séparateur point-virgule, montants à la française) :',
     '- balance-generale.csv',
@@ -156,7 +187,7 @@ export async function yearPack(
     ...ids,
     action: 'pack.downloaded',
     targetType: 'fiscal_year',
-    details: { year, documents: docs.length, missing: missing.length },
+    details: { year, documents: docs.length, proofs: proofs.length, missing: missing.length },
   });
 
   return {

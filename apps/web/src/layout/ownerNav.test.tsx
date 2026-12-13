@@ -25,7 +25,7 @@ afterEach(() => localStorage.clear());
 describe('owner navigation', () => {
   it('W-601 an owner sees the owner space', async () => {
     renderApp('/gerant/documents', handler(me));
-    expect(await navLinks()).toEqual(['Accueil', 'Documents', 'Impôts', 'Mon comptable']);
+    expect(await navLinks()).toEqual(['Accueil', 'Documents', 'Mois', 'Impôts', 'Mon comptable']);
   });
 
   it('W-602 an accountant sees the full books', async () => {

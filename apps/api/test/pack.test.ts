@@ -88,6 +88,67 @@ describe('GET /owner/pack', () => {
     expect(strFromU8(files['documents/2027-03-04_papeterie-du-lac_120,000.pdf']!)).toContain('p1');
   });
 
+  it('I-817 holds each month’s certificates and statements under justificatifs/<month>', async () => {
+    const co = await company();
+    const proof = async (kind: string, month: string, name: string, tag: string) => {
+      const boundary = '----q' + Math.random().toString(16).slice(2);
+      const res = await app.inject({
+        method: 'POST',
+        url: `/documents?kind=${kind}&month=${month}`,
+        headers: { cookie: co.cookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+        payload: Buffer.concat([
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: application/pdf\r\n\r\n`,
+          ),
+          pdf(tag),
+          Buffer.from(`\r\n--${boundary}--\r\n`),
+        ]),
+      });
+      expect(res.statusCode, res.body).toBe(201);
+    };
+    await proof('rs_certificate', '2027-03', 'certificat lac.pdf', 'cert-march');
+    await proof('bank_statement', '2027-03', 'releve mars.pdf', 'stmt-march');
+    const res = await pack(co);
+    expect(res.statusCode, res.body).toBe(200);
+    const files = unzipSync(new Uint8Array(res.rawPayload));
+    const names = Object.keys(files);
+    const cert = names.find((n) =>
+      /^justificatifs\/2027-03\/certificat-retenue_.*certificat-lac\.pdf$/.test(n),
+    );
+    const stmt = names.find((n) =>
+      /^justificatifs\/2027-03\/releve-bancaire_.*releve-mars\.pdf$/.test(n),
+    );
+    expect(cert).toBeDefined();
+    expect(stmt).toBeDefined();
+    expect(strFromU8(files[cert!]!)).toContain('cert-march');
+    expect(strFromU8(files[stmt!]!)).toContain('stmt-march');
+    // Proofs are not "à traiter".
+    expect(
+      names.some((n) => n.startsWith('documents/a-traiter/') && /certificat|releve/.test(n)),
+    ).toBe(false);
+    expect(strFromU8(files['lisez-moi.txt']!)).toContain('justificatifs/<mois>');
+  });
+
+  it('I-817 proofs count toward the size cap', async () => {
+    const co = await company();
+    expect((await pack(co, '&maxBytes=50')).statusCode).toBe(200);
+    const boundary = '----r' + Math.random().toString(16).slice(2);
+    await app.inject({
+      method: 'POST',
+      url: '/documents?kind=bank_statement&month=2027-03',
+      headers: { cookie: co.cookie, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="s.pdf"\r\nContent-Type: application/pdf\r\n\r\n`,
+        ),
+        pdf('big'),
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+      ]),
+    });
+    // The two documents (40 bytes) fit under 50; with the statement (21 more) they do not.
+    expect((await pack(co, '&maxBytes=50')).statusCode).toBe(413);
+  });
+
   it('I-631 keeps to the year asked for', async () => {
     const co = await company();
     const res = await call(co, 'GET', '/owner/pack?year=2026');

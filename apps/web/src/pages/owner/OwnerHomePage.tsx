@@ -11,13 +11,17 @@ import { periodName } from '../dashboard/queries';
 import { formatAmount } from '../../lib/format';
 import { useDocumentsRefresh } from './ConfirmDocumentSheet';
 import { longDate, nextActions } from './explainForecast';
+import { monthAction } from './explainMonth';
 import {
   documentsQueryKey,
   fetchDocuments,
   fetchForecast,
   fetchMissing,
+  fetchMonth,
+  fetchMonths,
   forecastQueryKey,
   missingQueryKey,
+  monthsQueryKey,
   uploadDocument,
 } from './queries';
 
@@ -50,7 +54,17 @@ export function OwnerHomePage() {
     { ...DEFAULT_DEADLINE_PROFILE, instalmentsDue: Boolean(f?.instalments.length) },
     2,
   );
-  const action = f ? nextActions(f, missing.data?.length ?? 0)[0] : undefined;
+  // The month being declared: the latest one before the current month that is not closed yet.
+  const months = useQuery({ queryKey: monthsQueryKey, queryFn: fetchMonths, retry: false });
+  const declared = months.data?.months.slice(1).find((m) => !m.closed)?.month;
+  const declaredDetail = useQuery({
+    queryKey: [...monthsQueryKey, declared],
+    queryFn: () => fetchMonth(declared!),
+    enabled: Boolean(declared),
+    retry: false,
+  });
+  const forecastAction = f ? nextActions(f, missing.data?.length ?? 0)[0] : undefined;
+  const action = declaredDetail.data ? monthAction(declaredDetail.data) : forecastAction;
 
   const add = async (files: FileList) => {
     let done = 0;
