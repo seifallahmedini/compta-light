@@ -33,6 +33,8 @@ export const SUGGESTION_NOTES = [
   'DATE_IMPLAUSIBLE',
   'MF_INVALID',
   'MIXED_RATES',
+  /** Amounts in a currency other than the dinar: the owner enters the dinar amount. */
+  'FOREIGN_CURRENCY',
 ] as const;
 
 /**
@@ -48,6 +50,10 @@ export const DocumentSuggestionsSchema = z.object({
   totalHt: read.optional(),
   tva: read.optional(),
   taxCode: read.optional(),
+  /** "sale" when the document is one we issued (our matricule fiscal as the issuer). */
+  direction: read.optional(),
+  /** ISO code of the totals' currency, only when not the dinar (e.g. "USD"). */
+  currency: read.optional(),
   notes: z.array(z.enum(SUGGESTION_NOTES)).optional(),
   /** Set when an AI reading ran: which model, and how it went. */
   ai: z

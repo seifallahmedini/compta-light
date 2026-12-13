@@ -51,6 +51,17 @@
   returns `provider`, and the consent dialog names Microsoft Azure (30-day abuse monitoring)
   instead of Anthropic. The evaluation script works with both. Tests I-730–735, W-730.
 
+- **Own invoices, foreign currency, English amounts** (found testing a real invoice): amounts
+  like "4,670.000" are read; a document showing the company's own matricule as the issuer is
+  a sale to the client named under "Facturé à / Client / Bill to" (text layer and AI, which now
+  also returns `clientName`, `clientMf` and `currency`); e-mail addresses, phones and "Bill to"
+  are never taken as a name, and the AI's name wins over the text-layer guess; English labels
+  (Balance due, Subtotal, Total tax), month-name dates and a 0 % rate are read. A total in
+  another currency is flagged (`FOREIGN_CURRENCY`): no dinar total is proposed, and the form
+  asks for the dinar amount. Tests U-740–745, I-736, W-731. Reading fixtures gained the three
+  new schema fields.
+- Follow-up: converting foreign amounts automatically (BCT rate) is not done.
+
 ## Bug found by the e2e and fixed
 
 A reading that finished while the unread document was already open left the empty form on

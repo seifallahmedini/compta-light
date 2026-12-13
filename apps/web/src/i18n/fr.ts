@@ -328,6 +328,8 @@ export const fr = {
         suggested: (text: string) => `Lu sur le document : « ${text} »`,
         stampNote: 'Le total lu sur le document comprend le timbre fiscal.',
         mismatchNote: 'Les totaux lus sur le document ne concordent pas : vérifiez le montant.',
+        foreignNote: (currency: string, amount: string) =>
+          `Facture en ${currency} : ${amount} ${currency} lus. Saisissez le montant en dinars, au cours du jour de la facture.`,
         saveExpense: 'Enregistrer la dépense',
         saveSale: 'Enregistrer la vente',
         saveTeif: 'Enregistrer la facture',
@@ -353,6 +355,7 @@ export const fr = {
         knownSupplier: 'Fournisseur connu',
         knownClient: 'Client connu',
         newPartner: 'Nouveau fournisseur, il sera ajouté',
+        newClient: 'Nouveau client, il sera ajouté',
         date: 'Date',
         reference: 'Numéro',
         noNumber: 'Sans numéro',

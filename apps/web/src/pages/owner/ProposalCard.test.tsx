@@ -122,6 +122,39 @@ describe('one-tap confirm', () => {
     });
   });
 
+  it('W-731 our own invoice in dollars opens as a sale, asking for the dinar amount', async () => {
+    const { handler } = server([
+      doc(
+        proposal({
+          kind: 'sale',
+          partnerId: null,
+          partnerName: field('Globex Corporation', 'high', 'ai'),
+          totalTtc: null,
+          currency: 'USD',
+          taxCode: field('TVA0'),
+          missing: ['totalTtc'],
+          ready: false,
+        }),
+        {
+          suggestions: {
+            totalTtc: { value: '4670.000', text: 'Balance Due 4,670.000 USD' },
+            currency: { value: 'USD', text: 'Balance Due 4,670.000 USD' },
+            direction: { value: 'sale', text: 'Tax Id' },
+            notes: ['FOREIGN_CURRENCY'],
+          },
+        },
+      ),
+    ]);
+    renderApp('/gerant/documents', handler);
+    expect(await screen.findByRole('radio', { name: 'Une vente' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Client' })).toHaveValue('Globex Corporation');
+    expect(
+      screen.getByText(/Facture en USD : 4 670,000 USD lus\. Saisissez le montant en dinars/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'À valider' })).toBeNull();
+    expect(screen.getByLabelText(/Montant total/)).toHaveValue('');
+  });
+
   it('W-702 values to check are marked', async () => {
     const { handler } = server([
       doc(proposal({ date: field('2026-11-18', 'medium', 'ai'), taxCode: field('TVA19', 'high') })),

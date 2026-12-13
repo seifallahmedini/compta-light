@@ -44,7 +44,13 @@ const REQUIRED = ['partnerName', 'date', 'reference', 'totalTtc', 'taxCode', 'ac
  */
 export function buildProposal(input: ProposalInput): DocumentProposal {
   const { suggestions: s, partner } = input;
-  const kind: EntryKind = partner?.kind === 'client' ? 'sale' : 'purchase';
+  // A document we issued is a sale; otherwise what the partner usually is.
+  const kind: EntryKind =
+    s.direction?.value === 'sale' || (!s.direction && partner?.kind === 'client')
+      ? 'sale'
+      : 'purchase';
+  // A foreign-currency total is not a dinar amount: the owner enters the dinar amount.
+  const currency = s.currency?.value ?? null;
 
   const partnerName: Field<string> = partner
     ? { value: partner.name, confidence: 'high', source: 'memory' }
@@ -52,7 +58,7 @@ export function buildProposal(input: ProposalInput): DocumentProposal {
   const partnerMf = fromRead(s.partnerMf);
   const date = fromRead(s.date);
   const reference = fromRead(s.reference);
-  const totalTtc = fromRead(s.totalTtc);
+  const totalTtc = currency ? null : fromRead(s.totalTtc);
 
   const mixed = s.notes?.includes('MIXED_RATES') ?? false;
   const readRate = fromRead(s.taxCode);
@@ -101,6 +107,7 @@ export function buildProposal(input: ProposalInput): DocumentProposal {
     accountId,
     categoryCode,
     rsCode: partner?.rsCode ?? null,
+    currency,
     missing,
     unsure,
     ready: blocking.length === 0 && unsure.length === 0,

@@ -279,8 +279,11 @@ describe('the Claude reader', () => {
     },
     supplierNameLatin: { value: 'Café des Arts', confidence: 'high', sourceText: 'CAFÉ DES ARTS' },
     supplierMf: { value: null, confidence: 'low', sourceText: '' },
+    clientName: { value: null, confidence: 'low', sourceText: '' },
+    clientMf: { value: null, confidence: 'low', sourceText: '' },
     date: { value: '2026-12-04', confidence: 'high', sourceText: '04/12/2026' },
     number: { value: '004512', confidence: 'high', sourceText: 'Ticket 004512' },
+    currency: { value: 'TND', confidence: 'high', sourceText: 'DT' },
     rates: [],
     totalHt: { value: null, confidence: 'low', sourceText: '' },
     totalTva: { value: null, confidence: 'low', sourceText: '' },
@@ -478,6 +481,52 @@ describe('POST /documents/:id/read', () => {
     expect(await events(co)).toContainEqual({
       action: 'document.ai_read',
       details: { model: 'claude-haiku-5-5', outcome: 'ok', retried: false },
+    });
+  });
+
+  it('I-736 our own invoice to a foreign client becomes a sale proposal, without a dinar total', async () => {
+    const ownMf = `${String(Date.now()).slice(-7)}B/A/M/000`;
+    const co = await ledgerCompany(app, t, { matriculeFiscal: ownMf });
+    expect((await on(co, 'PUT', '/owner/ai-settings', { enabled: true })).statusCode).toBe(200);
+    const company = { mf: ownMf };
+    const f = (value: string | null) => ({
+      value,
+      confidence: 'high' as const,
+      sourceText: value ?? '',
+    });
+    answer = () => ({
+      ...CAFE_TICKET_READING,
+      documentType: 'invoice',
+      supplierNamePrinted: f('NOTRE SOCIÉTÉ'),
+      supplierNameLatin: f('NOTRE SOCIÉTÉ'),
+      supplierMf: f(company.mf),
+      clientName: f('Globex Corporation'),
+      clientMf: { value: null, confidence: 'low', sourceText: '' },
+      number: f('2026-11'),
+      currency: f('USD'),
+      rates: [{ ratePercent: '0', base: '4670.00', tva: '0.00' }],
+      totalHt: f('4670.00'),
+      totalTva: f('0.00'),
+      stamp: f('0'),
+      totalTtc: f('4,670.000'),
+    });
+    const doc = await uploadPhoto(co, 'own-invoice');
+    const res = await readIt(co, doc.id);
+    expect(res.statusCode, res.body).toBe(200);
+    const body = res.json();
+    expect(body.reading.outcome).toBe('ok');
+    expect(fake.calls.at(-1)?.model).toBe('claude-haiku-5-5');
+    expect(body.document.suggestions).toMatchObject({
+      direction: { value: 'sale' },
+      currency: { value: 'USD' },
+      totalTtc: { value: '4670.000' },
+    });
+    expect(body.document.proposal).toMatchObject({
+      kind: 'sale',
+      partnerName: { value: 'Globex Corporation' },
+      totalTtc: null,
+      currency: 'USD',
+      ready: false,
     });
   });
 

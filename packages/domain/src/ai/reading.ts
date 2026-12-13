@@ -25,8 +25,17 @@ export const AiReadingSchema = z.strictObject({
   supplierNamePrinted: field(z.string(), 'Nom du fournisseur tel qu’imprimé (toute écriture)'),
   supplierNameLatin: field(z.string(), 'Nom du fournisseur en lettres latines'),
   supplierMf: field(z.string(), 'Matricule fiscal du fournisseur, ex. 1234567A/A/M/000'),
+  clientName: field(
+    z.string(),
+    'Nom du client destinataire (« Facturé à », « Client », « Bill to »)',
+  ),
+  clientMf: field(z.string(), 'Matricule fiscal ou identifiant fiscal du client, s’il est imprimé'),
   date: field(z.string(), 'Date du document au format AAAA-MM-JJ'),
   number: field(z.string(), 'Numéro de facture ou de ticket, tel qu’imprimé'),
+  currency: field(
+    z.string(),
+    'Code ISO de la devise des montants : TND pour les dinars (DT), sinon USD, EUR…',
+  ),
   rates: z
     .array(
       z.strictObject({
@@ -66,8 +75,10 @@ const lower = (c: Confidence, worse: boolean): Confidence => (worse ? 'low' : c)
  * Turns a model's reading into suggestions, checked in code: amounts parsed to millimes, totals
  * that add up (HT + TVA + stamp = TTC), known TVA rates, a plausible date, a well-formed
  * matricule fiscal. A failed check lowers the value's confidence; nothing is corrected.
+ * When the issuer's matricule is the company's own, the document is a sale and the partner is
+ * the client. A currency other than the dinar is flagged.
  */
-export function checkReading(r: AiReading, today: string): CheckedReading {
+export function checkReading(r: AiReading, today: string, companyMf = ''): CheckedReading {
   const s: DocumentSuggestions = {};
   const notes = new Set<NonNullable<DocumentSuggestions['notes']>[number]>();
   const put = (
@@ -79,7 +90,9 @@ export function checkReading(r: AiReading, today: string): CheckedReading {
       | 'totalTtc'
       | 'totalHt'
       | 'tva'
-      | 'taxCode',
+      | 'taxCode'
+      | 'direction'
+      | 'currency',
     value: string,
     text: string,
     confidence: Confidence,
@@ -88,18 +101,37 @@ export function checkReading(r: AiReading, today: string): CheckedReading {
   };
   const amount = (v: string | null) => (v ? parsePrintedAmount(v) : null);
 
-  // Supplier
-  const latin = r.supplierNameLatin.value?.trim();
-  const printed = r.supplierNamePrinted.value?.trim();
+  // Who issued it: our own matricule as the issuer means we sold, and the partner is the client.
+  const ours = normalizeMf(companyMf);
+  const issuerMf = r.supplierMf.value ? normalizeMf(r.supplierMf.value) : null;
+  const sale = Boolean(ours && issuerMf === ours);
+  put(
+    'direction',
+    sale ? 'sale' : 'purchase',
+    sale ? r.supplierMf.sourceText : '',
+    sale ? r.supplierMf.confidence : 'medium',
+  );
+
+  // Partner: the supplier, or the client of our own invoice.
+  const latin = (sale ? r.clientName : r.supplierNameLatin).value?.trim();
+  const printed = (sale ? r.clientName : r.supplierNamePrinted).value?.trim();
   if (latin || printed) {
-    const use = latin ? r.supplierNameLatin : r.supplierNamePrinted;
+    const use = sale ? r.clientName : latin ? r.supplierNameLatin : r.supplierNamePrinted;
     put('partnerName', (latin ?? printed)!, printed ?? use.sourceText, use.confidence);
   }
-  if (r.supplierMf.value) {
-    const mf = normalizeMf(r.supplierMf.value);
+  const partnerMf = sale ? r.clientMf : r.supplierMf;
+  if (partnerMf.value) {
+    const mf = normalizeMf(partnerMf.value);
     if (mf && !validateMf(mf) && MF_CONTROL.test(mf)) {
-      put('partnerMf', mf, r.supplierMf.sourceText, r.supplierMf.confidence);
-    } else notes.add('MF_INVALID');
+      put('partnerMf', mf, partnerMf.sourceText, partnerMf.confidence);
+    } else if (!sale) notes.add('MF_INVALID');
+  }
+
+  // Currency: the dinar is the default; anything else is flagged.
+  const currency = r.currency.value?.trim().toUpperCase();
+  if (currency && !['TND', 'DT', 'TD'].includes(currency)) {
+    put('currency', currency, r.currency.sourceText, r.currency.confidence);
+    notes.add('FOREIGN_CURRENCY');
   }
   if (r.number.value?.trim()) {
     put('reference', r.number.value.trim().slice(0, 60), r.number.sourceText, r.number.confidence);
@@ -170,13 +202,19 @@ export function checkReading(r: AiReading, today: string): CheckedReading {
 
 /**
  * Merges an AI reading into what the text layer already gave: exact text-layer values stay,
- * the AI fills the rest. Notes are joined.
+ * the AI fills the rest. The partner's name is the exception: on the text layer it is a guess
+ * from the first lines, while the model reads the layout, so the AI's name wins. A sale seen by
+ * either side stays a sale. Notes are joined.
  */
 export function mergeSuggestions(
   text: DocumentSuggestions,
   ai: DocumentSuggestions,
 ): DocumentSuggestions {
   const merged: DocumentSuggestions = { ...ai, ...stripNotes(text) };
+  if (ai.partnerName) merged.partnerName = ai.partnerName;
+  if (text.direction?.value === 'sale' || ai.direction?.value === 'sale') {
+    merged.direction = text.direction?.value === 'sale' ? text.direction : ai.direction;
+  }
   const notes = [...new Set([...(text.notes ?? []), ...(ai.notes ?? [])])];
   if (notes.length) merged.notes = notes;
   else delete merged.notes;

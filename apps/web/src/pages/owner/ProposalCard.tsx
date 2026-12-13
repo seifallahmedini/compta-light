@@ -84,7 +84,13 @@ export function ProposalCard({
         <div>
           <p className="slip-who">{p.partnerName!.value}</p>
           <p className="slip-sub">
-            {p.partnerId ? (p.kind === 'sale' ? t.knownClient : t.knownSupplier) : t.newPartner}
+            {p.partnerId
+              ? p.kind === 'sale'
+                ? t.knownClient
+                : t.knownSupplier
+              : p.kind === 'sale'
+                ? t.newClient
+                : t.newPartner}
           </p>
         </div>
         <p className="slip-amount num">{formatAmount(p.totalTtc!.value)} DT</p>

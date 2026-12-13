@@ -9,16 +9,31 @@ import type { DocumentSuggestions } from '../schemas/documents.js';
  * suggestions: the owner confirms every value before anything is posted.
  */
 
-/** An amount as printed on Tunisian invoices: "1.234,500", "1 234,500", "1234.500", "59,5". */
-const AMOUNT = /\d{1,3}(?:[ \u00a0\u202f.]\d{3})+(?:,\d{1,3})?|\d+(?:[.,]\d{1,3})?/g;
+/**
+ * An amount as printed: Tunisian "1.234,500", "1 234,500", "1234.500", "59,5", or English
+ * "4,670.000" (foreign clients' invoices).
+ */
+const AMOUNT =
+  /\d{1,3}(?:,\d{3})+\.\d{1,3}|\d{1,3}(?:[ \u00a0\u202f.]\d{3})+(?:,\d{1,3})?|\d+(?:[.,]\d{1,3})?/g;
 
-/** Reads one printed amount; the last separator followed by 1 to 3 digits is the decimal one. */
+/**
+ * Reads one printed amount. With both separators, the last one is the decimal one ("1.234,500",
+ * "4,670.000"); a single comma is decimal ("12,500"), several are thousands ("1,234,567").
+ */
 export function parsePrintedAmount(raw: string): Money | null {
   const s = raw.replace(/[\s\u00a0\u202f]/g, '');
   let intPart = s;
   let dec = '';
   const comma = s.lastIndexOf(',');
-  if (comma >= 0) {
+  const dot = s.lastIndexOf('.');
+  const commas = s.split(',').length - 1;
+  if (comma >= 0 && dot > comma) {
+    // English: commas group thousands, the dot is decimal.
+    intPart = s.slice(0, dot).replace(/,/g, '');
+    dec = s.slice(dot + 1);
+  } else if (commas > 1 && dot < 0) {
+    intPart = s.replace(/,/g, '');
+  } else if (comma >= 0) {
     intPart = s.slice(0, comma).replace(/\./g, '');
     dec = s.slice(comma + 1);
   } else {
@@ -35,9 +50,10 @@ export function parsePrintedAmount(raw: string): Money | null {
 }
 
 const LABELS = {
-  totalTtc: /(total\s*t\.?t\.?c|montant\s*t\.?t\.?c|net\s*[àa]\s*payer|total\s*[àa]\s*payer)/i,
-  totalHt: /(total\s*h\.?t|montant\s*h\.?t|total\s*hors\s*taxes?)/i,
-  tva: /(total\s*t\.?v\.?a|montant\s*t\.?v\.?a|^\s*t\.?v\.?a\b)/i,
+  totalTtc:
+    /(total\s*t\.?t\.?c|montant\s*t\.?t\.?c|net\s*[àa]\s*payer|total\s*[àa]\s*payer|balance\s*due|amount\s*due|total\s*due)/i,
+  totalHt: /(total\s*h\.?t|montant\s*h\.?t|total\s*hors\s*taxes?|^\s*sub\s*-?total)/i,
+  tva: /(total\s*t\.?v\.?a|montant\s*t\.?v\.?a|^\s*t\.?v\.?a\b|total\s*tax\b)/i,
 } as const;
 
 /** The last amount on a line after its label (the label may carry a rate, e.g. "TVA 19 %"). */
@@ -61,7 +77,11 @@ const pad = (n: string) => n.padStart(2, '0');
 
 /** Words that start a document's labels, never a supplier's name. */
 const NOT_A_NAME =
-  /^(facture|note|devis|bon|ticket|re[çc]u|date|n[°o]|num[ée]ro|client|t[ée]l|fax|e-?mail|adresse|rue|avenue|av\.|route|bp|code|mf|m\.f|matricule|page|total|montant|tva|timbre|r[ée]f|www\.|http)(?=$|[\s:.°'’-])/i;
+  /^(facture|note|devis|bon|ticket|re[çc]u|date|n[°o]|num[ée]ro|client|t[ée]l|fax|e-?mail|adresse|rue|avenue|av\.|route|bp|code|mf|m\.f|matricule|page|total|montant|tva|timbre|r[ée]f|www\.|http|bill\s*to|ship\s*to|invoice|tax|factur[ée]\s*[àa]|doit)(?=$|[\s:.°'’-])/i;
+/** E-mail addresses, web addresses and phone numbers are contact lines, never names. */
+const CONTACT = /@|www\.|https?:|^\+?[\d\s().-]{8,}$/i;
+/** Where the client's block starts: "Facturé à", "Client", "Bill to". */
+const CLIENT_LABEL = /^(factur[ée]\s*[àa]|client|doit|bill\s*to|sold\s*to)\b\s*:?\s*/i;
 
 /** "PAPETERIE DU LAC" → "Papeterie du Lac"; names already in mixed case are kept. */
 function displayName(line: string): string {
@@ -78,6 +98,7 @@ function displayName(line: string): string {
 function nameLine(lines: string[]): string | null {
   for (const line of lines.slice(0, 6)) {
     if (NOT_A_NAME.test(line)) continue;
+    if (CONTACT.test(line)) continue;
     if (MF_ANY.test(line.toUpperCase())) continue;
     const letters = (line.match(/\p{L}/gu) ?? []).length;
     const digits = (line.match(/\d/g) ?? []).length;
@@ -86,7 +107,80 @@ function nameLine(lines: string[]): string | null {
   return null;
 }
 
+/** The client's name: on the label's line, or the line after it, before any "Date" on it. */
+function clientLine(lines: string[]): string | null {
+  const i = lines.findIndex((l) => CLIENT_LABEL.test(l));
+  if (i < 0) return null;
+  const candidates = [lines[i]!.replace(CLIENT_LABEL, ''), ...lines.slice(i + 1, i + 3)];
+  for (const raw of candidates) {
+    const line = raw.replace(/\s*(invoice\s*)?date\b.*$/i, '').trim();
+    if (!line || CONTACT.test(line) || MF_ANY.test(line.toUpperCase())) continue;
+    if ((line.match(/\p{L}/gu) ?? []).length >= 3 && line.length <= 60) return line;
+  }
+  return null;
+}
+
+const MONTHS: Record<string, number> = {
+  jan: 1,
+  janv: 1,
+  janvier: 1,
+  january: 1,
+  feb: 2,
+  fev: 2,
+  fév: 2,
+  fevr: 2,
+  févr: 2,
+  février: 2,
+  fevrier: 2,
+  february: 2,
+  mar: 3,
+  mars: 3,
+  march: 3,
+  apr: 4,
+  avr: 4,
+  avril: 4,
+  april: 4,
+  may: 5,
+  mai: 5,
+  jun: 6,
+  juin: 6,
+  june: 6,
+  jul: 7,
+  juil: 7,
+  juillet: 7,
+  july: 7,
+  aug: 8,
+  aou: 8,
+  aoû: 8,
+  aout: 8,
+  août: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  septembre: 9,
+  september: 9,
+  oct: 10,
+  octobre: 10,
+  october: 10,
+  nov: 11,
+  novembre: 11,
+  november: 11,
+  dec: 12,
+  déc: 12,
+  decembre: 12,
+  décembre: 12,
+  december: 12,
+};
+/** "November 30, 2026" or "30 novembre 2026". */
+const DATE_WORDS =
+  /\b(?:(\p{L}{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})|(\d{1,2})\s+(\p{L}{3,9})\.?\s+(\d{4}))\b/gu;
+
+/** ISO codes and symbols of the currencies foreign clients and suppliers invoice in. */
+const CURRENCY = /(?:\b(USD|EUR|GBP|CHF|CAD|SAR|AED|QAR|LYD|DZD|MAD)\b|([$€£]))/;
+const SYMBOLS: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP' };
+
 const REFERENCE = [
+  /\binvoice\s*(?:#|n[°o]\.?|no\.?|number)\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
   /(?:facture|note d[’']honoraires|avoir)\s*(?:n[°o]\.?|num[ée]ro)\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
   /\b(?:ticket|re[çc]u)\s*(?:n[°o]\.?)?\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
   /\br[ée]f(?:[ée]rence)?\.?\s*:?\s*([A-Z0-9][\w\-/.]{0,29})/i,
@@ -96,6 +190,7 @@ const RATES = [
   { code: 'TVA19', bp: 1900n },
   { code: 'TVA13', bp: 1300n },
   { code: 'TVA7', bp: 700n },
+  { code: 'TVA0', bp: 0n },
 ] as const;
 
 export function suggestFromText(text: string, companyMf: string): DocumentSuggestions {
@@ -118,7 +213,10 @@ export function suggestFromText(text: string, companyMf: string): DocumentSugges
     }
   }
 
-  const dated = [...lines].sort((a, b) => Number(/date/i.test(b)) - Number(/date/i.test(a)));
+  // Lines that say "date" first, due dates last.
+  const rank = (l: string) =>
+    /(due|[ée]ch[ée]ance|limite)/i.test(l) ? 2 : /date/i.test(l) ? 0 : 1;
+  const dated = [...lines].sort((a, b) => rank(a) - rank(b));
   outer: for (const line of dated) {
     for (const m of line.matchAll(DATE)) {
       const iso = `${m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`;
@@ -127,9 +225,27 @@ export function suggestFromText(text: string, companyMf: string): DocumentSugges
         break outer;
       }
     }
+    for (const m of line.matchAll(DATE_WORDS)) {
+      const [month, day, year] = m[1] ? [m[1], m[2]!, m[3]!] : [m[5]!, m[4]!, m[6]!];
+      const n = MONTHS[month.toLowerCase()];
+      const iso = n ? `${year}-${pad(String(n))}-${pad(day)}` : '';
+      if (n && isValidIsoDate(iso)) {
+        s.date = { value: iso, text: line };
+        break outer;
+      }
+    }
   }
 
   const ours = normalizeMf(companyMf);
+  // Our own matricule above the client's block: we issued it, it is a sale.
+  const clientAt = lines.findIndex((l) => CLIENT_LABEL.test(l));
+  const issuerLines = clientAt >= 0 ? lines.slice(0, clientAt) : lines.slice(0, 8);
+  const ownLine = ours
+    ? issuerLines.find((l) =>
+        [...l.toUpperCase().matchAll(MF)].some((m) => normalizeMf(m.slice(1, 6).join('')) === ours),
+      )
+    : undefined;
+  if (ownLine) s.direction = { value: 'sale', text: ownLine };
   outerMf: for (const line of lines) {
     for (const m of line.toUpperCase().matchAll(MF)) {
       const mf = normalizeMf(m.slice(1, 6).join(''));
@@ -149,8 +265,8 @@ export function suggestFromText(text: string, companyMf: string): DocumentSugges
 
   // A name only when the text also reads like a receipt or an invoice.
   const looksLikeReceipt = Object.keys(s).length > 0 || REFERENCE.some((re) => re.test(text));
-  const name = looksLikeReceipt ? nameLine(lines) : null;
-  if (name) s.partnerName = { value: displayName(name), text: name };
+  const name = !looksLikeReceipt ? null : s.direction ? clientLine(lines) : nameLine(lines);
+  if (name) s.partnerName = { value: s.direction ? name : displayName(name), text: name };
 
   refs: for (const line of lines) {
     for (const re of REFERENCE) {
@@ -171,6 +287,14 @@ export function suggestFromText(text: string, companyMf: string): DocumentSugges
       return (diff < 0n ? -diff : diff) <= 10n;
     });
     if (rate) s.taxCode = { value: rate.code, text: `${s.totalHt.text} / ${s.tva.text}` };
+  }
+
+  // A foreign currency on the total's line (or anywhere near "total" when not on it).
+  const totalLine = s.totalTtc?.text ?? lines.find((l) => /total|due|payer/i.test(l)) ?? '';
+  const cur = CURRENCY.exec(totalLine) ?? null;
+  if (cur && !/\b(TND|DT)\b/.test(totalLine)) {
+    s.currency = { value: cur[1] ?? SYMBOLS[cur[2]!]!, text: totalLine };
+    s.notes = [...(s.notes ?? []), 'FOREIGN_CURRENCY'];
   }
 
   // Read from the text layer: exact, so sure.

@@ -6,7 +6,7 @@ import {
   type DocumentSuggestions,
   type DocumentView,
 } from '@compta/domain';
-import { documents } from '../../db/schema/index.js';
+import { documents, tenants } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { AppError, conflict } from '../../errors.js';
 import { recordAudit } from '../../audit.js';
@@ -55,16 +55,23 @@ export async function readDocument(opts: {
         'Seuls les PDF et les photos à traiter peuvent être lus automatiquement',
       );
     }
-    return { bytes: f.content, mime: f.mime as ReadableMime };
+    // Our own matricule tells a sale we issued from a supplier's invoice.
+    const [company] = await tx.select({ mf: tenants.matriculeFiscal }).from(tenants);
+    return { bytes: f.content, mime: f.mime as ReadableMime, companyMf: company?.mf ?? '' };
   });
 
   let result: ReadResult = { outcome: 'ok', model: models.main, retried: false };
   let checked: CheckedReading | null = null;
   try {
-    checked = checkReading(await reader.read({ ...file, model: models.main }), today);
+    const { companyMf, ...input } = file;
+    checked = checkReading(await reader.read({ ...input, model: models.main }), today, companyMf);
     if (checked.failed) {
       result = { outcome: 'ok', model: models.fallback, retried: true };
-      const second = checkReading(await reader.read({ ...file, model: models.fallback }), today);
+      const second = checkReading(
+        await reader.read({ ...input, model: models.fallback }),
+        today,
+        companyMf,
+      );
       // Keep the second reading unless it is worse (it failed and the first had a total).
       if (!second.failed || !checked.suggestions.totalTtc) checked = second;
       if (checked.failed) result.outcome = 'checks_failed';

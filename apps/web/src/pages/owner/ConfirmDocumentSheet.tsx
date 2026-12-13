@@ -138,8 +138,10 @@ function ReceiptForm({ doc, proposal }: { doc: DocumentView; proposal?: Document
   const [partnerName, setPartnerName] = useState(p?.partnerName?.value ?? '');
   const [date, setDate] = useState(p?.date?.value ?? s.date?.value ?? '');
   const [reference, setReference] = useState(p?.reference?.value ?? '');
+  // A total in another currency is not a dinar amount: the owner enters it.
+  const foreign = p?.currency ?? s.currency?.value ?? null;
   const [total, setTotal] = useState<string | null>(
-    p?.totalTtc?.value ?? s.totalTtc?.value ?? null,
+    p?.totalTtc?.value ?? (foreign ? null : (s.totalTtc?.value ?? null)),
   );
   const [rate, setRate] = useState<RateCode>(asRate(p?.taxCode?.value));
   const [stamp, setStamp] = useState(
@@ -282,6 +284,12 @@ function ReceiptForm({ doc, proposal }: { doc: DocumentView; proposal?: Document
       {split && (
         <p className="doc-form-split num">
           {t.breakdown(formatAmount(split.ht.toString()), formatAmount(split.tva.toString()))}
+        </p>
+      )}
+      {foreign && (
+        <p className="notice" role="note">
+          <Icon name="alert" size={16} />
+          {t.foreignNote(foreign, s.totalTtc ? formatAmount(s.totalTtc.value) : '?')}
         </p>
       )}
       {s.notes?.includes('TOTALS_MISMATCH') && (

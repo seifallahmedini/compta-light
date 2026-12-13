@@ -19,6 +19,8 @@ export const DocumentProposalSchema = z.object({
   accountId: field(z.string()),
   categoryCode: z.string().nullable(),
   rsCode: z.string().nullable(),
+  /** Currency of the document when not the dinar: no dinar total is proposed. */
+  currency: z.string().nullable().optional(),
   /** Required values not found. */
   missing: z.array(z.string()),
   /** Values found but doubtful (low confidence or a failed check). */
