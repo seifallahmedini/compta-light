@@ -42,3 +42,4 @@ export * from './rs/certificate.js';
 export * from './month/attribution.js';
 export * from './month/checklist.js';
 export * from './month/matching.js';
+export * from './schemas/month.js';

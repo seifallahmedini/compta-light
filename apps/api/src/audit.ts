@@ -26,7 +26,11 @@ export type AuditAction =
   | 'pack.downloaded'
   | 'ai.reading_enabled'
   | 'ai.reading_disabled'
-  | 'document.ai_read';
+  | 'document.ai_read'
+  | 'certificate.confirmed'
+  | 'certificate.removed'
+  | 'month.closed'
+  | 'settings.remote_declaration';
 
 export interface AuditInput {
   tenantId: string;

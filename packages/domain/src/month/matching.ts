@@ -8,6 +8,7 @@ export interface RsSale {
   partnerMf?: string | null;
   partnerName: string;
   date: string;
+  label?: string;
   /** Amount withheld, TND. */
   amount: string;
 }

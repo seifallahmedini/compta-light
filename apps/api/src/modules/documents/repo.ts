@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { and, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from 'drizzle-orm';
 import type { DocumentKind, DocumentSuggestions, DocumentView } from '@compta/domain';
-import { documents, journalEntries, periods } from '../../db/schema/index.js';
+import { documents, journalEntries, periods, rsCertificates } from '../../db/schema/index.js';
 import type { Tx } from '../../db/withTenant.js';
 import { pgErrorCode, UNIQUE_VIOLATION } from '../../db/pgError.js';
 import { AppError, conflict, notFound } from '../../errors.js';
@@ -224,6 +224,17 @@ export async function setDiscarded(
     .update(documents)
     .set({ discardedAt: discarded ? new Date() : null })
     .where(eq(documents.id, id));
+  if (discarded && doc.kind === 'rs_certificate') {
+    // A discarded certificate no longer counts for its month.
+    await tx.delete(rsCertificates).where(eq(rsCertificates.documentId, id));
+    await recordAudit(tx, {
+      ...ctx,
+      action: 'certificate.removed',
+      targetType: 'document',
+      targetId: id,
+      details: { name: doc.originalName },
+    });
+  }
   if (discarded) {
     await recordAudit(tx, {
       ...ctx,

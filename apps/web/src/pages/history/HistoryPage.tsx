@@ -136,6 +136,10 @@ function describe(e: AuditEvent): { object: ReactNode; detail?: ReactNode } {
     case 'document.linked':
     case 'document.discarded':
       return { object: str(d.name) };
+    case 'certificate.confirmed':
+      return { object: str(d.payer), detail: formatAmount(str(d.amount)) };
+    case 'certificate.removed':
+      return { object: str(d.name) };
     case 'pack.downloaded':
       return { object: String(d.year ?? '') };
     case 'fiscal_year.previous_is_set':

@@ -3,7 +3,10 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  CertificateProposalSchema,
+  ConfirmCertificateInputSchema,
   DOCUMENT_MAX_BYTES,
+  RsCertificateSchema,
   DocumentListQuerySchema,
   DocumentSchema,
   isValidIsoDate,
@@ -21,6 +24,7 @@ import { confirmDocument, linkDocument, unlinkDocument } from './confirm.js';
 import { missingDocuments, yearRange } from './missing.js';
 import { readDocument } from './read.js';
 import { readCertificateDocument } from './readCertificate.js';
+import { certificateProposal, confirmCertificate } from './certificates.js';
 import { tunisToday } from '../dashboard/queries.js';
 import { AppError } from '../../errors.js';
 import { auth, requireAuth } from '../auth/session.js';
@@ -265,6 +269,32 @@ export async function documentsRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       const { tenantId, userId } = auth(request);
       return request.tenantTx((tx) => unlinkDocument(tx, { tenantId, userId }, request.params.id));
+    },
+  );
+
+  /** What the sheet needs to confirm a certificate: its reading, the payer, the candidate sales. */
+  app.get(
+    '/documents/:id/certificate-proposal',
+    { schema: { params: IdParams, response: { 200: CertificateProposalSchema } } },
+    async (request) => request.tenantTx((tx) => certificateProposal(tx, request.params.id)),
+  );
+
+  /** The owner confirms a certificate (evidence only: nothing is booked). */
+  app.post(
+    '/documents/:id/confirm-certificate',
+    {
+      schema: {
+        params: IdParams,
+        body: ConfirmCertificateInputSchema,
+        response: { 201: RsCertificateSchema },
+      },
+    },
+    async (request, reply) => {
+      const { tenantId, userId } = auth(request);
+      const certificate = await request.tenantTx((tx) =>
+        confirmCertificate(tx, { tenantId, userId }, request.params.id, request.body),
+      );
+      return reply.status(201).send(certificate);
     },
   );
 
